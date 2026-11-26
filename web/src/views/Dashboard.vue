@@ -1,0 +1,102 @@
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { api, stream } from '../api.js'
+import ThroughputChart from '../components/ThroughputChart.vue'
+
+const props = defineProps({ id: Number })
+const campaign = ref(null)
+const status = ref(null)
+const rates = ref([])
+const closers = []
+
+onMounted(async () => {
+  campaign.value = await api.get(props.id).catch(() => null)
+  closers.push(stream(`/campaigns/${props.id}/events`, { status: (s) => (status.value = s) }))
+  closers.push(stream('/stats/stream', { rate: (r) => (rates.value = [...rates.value.slice(-59), r]) }))
+})
+onBeforeUnmount(() => closers.forEach((c) => c()))
+
+const order = ['queued', 'sending', 'retrying', 'sent', 'failed']
+const labels = { queued: 'waiting', sending: 'sending', retrying: 'retrying', sent: 'sent', failed: 'failed' }
+const channels = computed(() =>
+  Object.entries(status.value?.per_channel ?? {}).map(([name, counts]) => {
+    const total = Object.values(counts).reduce((a, b) => a + b, 0)
+    return { name, counts, total, pct: total ? Math.round(((counts.sent + counts.failed) / total) * 100) : 0 }
+  }),
+)
+const stateText = { approved: 'Queued', sending: 'Sending', done: 'Finished' }
+</script>
+
+<template>
+  <div class="dash">
+    <p><a href="#/campaigns">All campaigns</a></p>
+    <h2>Campaign {{ id }}</h2>
+    <p v-if="campaign" class="brief">{{ campaign.brief }}</p>
+    <p v-if="status" class="state" aria-live="polite">{{ stateText[status.campaign_status] ?? status.campaign_status }}</p>
+    <p v-else class="muted">Connecting…</p>
+
+    <section class="channels">
+      <article v-for="c in channels" :key="c.name" :data-test="`channel-${c.name}`" class="channel">
+        <h3>{{ c.name === 'sms' ? 'SMS' : 'Email' }}</h3>
+        <p class="big">{{ c.counts.sent.toLocaleString('tr-TR') }} <span>of {{ c.total.toLocaleString('tr-TR') }} sent</span></p>
+        <div class="bar" role="progressbar" :aria-valuenow="c.pct" aria-valuemin="0" aria-valuemax="100"
+          :aria-label="`${c.name} progress`">
+          <span class="sent" :style="{ width: (c.counts.sent / c.total) * 100 + '%' }" />
+          <span class="failed" :style="{ width: (c.counts.failed / c.total) * 100 + '%' }" />
+        </div>
+        <p class="pct">{{ c.pct }}% finished</p>
+        <dl>
+          <template v-for="k in order" :key="k">
+            <dt>{{ labels[k] }}</dt>
+            <dd :class="k">{{ c.counts[k].toLocaleString('tr-TR') }}</dd>
+          </template>
+        </dl>
+      </article>
+    </section>
+
+    <ThroughputChart :points="rates" />
+
+    <section data-test="failures">
+      <h3>Recent problems</h3>
+      <p v-if="!status?.recent_failures.length" class="muted">No delivery problems so far.</p>
+      <table v-else>
+        <thead><tr><th>Channel</th><th>User</th><th>Reason</th><th>Attempts</th><th>Next</th></tr></thead>
+        <tbody>
+          <tr v-for="(f, i) in status.recent_failures" :key="i">
+            <td>{{ f.channel }}</td>
+            <td>{{ f.user_id }}</td>
+            <td>{{ f.reason }}</td>
+            <td>{{ f.attempts }}/5<span v-if="f.throttles"> · {{ f.throttles }} throttled</span></td>
+            <td>{{ f.status === 'failed' ? 'gave up' : f.next_attempt_at ? new Date(f.next_attempt_at).toLocaleTimeString() : 'soon' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.dash { max-width: 1080px; margin: 0 auto; padding: 24px; display: grid; gap: 18px; }
+.dash > p { margin: 0; }
+h2 { margin: 0; font-size: 28px; }
+.brief { color: var(--muted); max-width: 72ch; }
+.state { font-weight: 600; }
+.channels { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.channel { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: grid; gap: 8px; }
+h3 { margin: 0; font-size: 16px; }
+.big { margin: 0; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.big span { font-size: 16px; font-weight: 400; color: var(--muted); }
+.bar { display: flex; height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
+.bar .sent { background: var(--ok); }
+.bar .failed { background: var(--error); }
+.pct { margin: 0; color: var(--muted); font-size: 14px; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; margin: 0; font-size: 14px; }
+dt { color: var(--muted); }
+dd { margin: 0; font-variant-numeric: tabular-nums; }
+dd.retrying { color: var(--warn); }
+dd.failed { color: var(--error); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; background: #fff; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+.muted { color: var(--muted); }
+</style>
