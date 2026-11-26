@@ -65,7 +65,7 @@ function write() {
   problem.value = ''
   draft.value = {}
   attempt.value = 1
-  lang.value = languages.value[0] ?? 'tr'
+  lang.value = languages.value.includes('tr') ? 'tr' : (languages.value[0] ?? 'tr')
   let buf = ''
   closeStream = stream(`/campaigns/${campaign.value.id}/generate`, {
     delta: (d) => {

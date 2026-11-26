@@ -98,4 +98,10 @@ describe('Composer', () => {
     expect(w.text()).toContain('Nobody matches this audience.')
     expect(w.findAll('button').some((b) => b.text() === 'Write drafts')).toBe(true)
   })
+
+  it('opens the Turkish drafts first when the audience has Turkish users', async () => {
+    const w = await ready({ languages: ['en', 'tr'], content: { ...content, en: content.tr } })
+    const tab = w.findAll('[role=tab]').find((t) => t.attributes('aria-selected') === 'true')
+    expect(tab.text()).toBe('Turkish')
+  })
 })

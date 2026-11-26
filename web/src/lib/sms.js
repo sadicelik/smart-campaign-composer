@@ -44,7 +44,10 @@ export function localErrors(text, max, longest) {
   if (malformed) errs.push('Fix the placeholder: use exactly {{first_name}} or {{city}}.')
   for (const n of names) if (!ALLOWED.includes(n)) errs.push(`{{${n}}} is not available. Use {{first_name}} or {{city}}.`)
   const len = expandedLength(text, longest)
-  if (len > max) errs.push(`${len - max} characters too long with the longest real name filled in.`)
+  if (len > max) {
+    const n = len - max
+    errs.push(`${n} character${n === 1 ? '' : 's'} too long with the longest real name filled in.`)
+  }
   return errs
 }
 
