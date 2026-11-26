@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5"
 )
 
 // Where builds a WHERE clause over users aliased "u". Call only on a validated rule:
@@ -61,6 +61,12 @@ func Where(r Rule) (clause string, args []any) {
 	return strings.Join(parts, " AND "), args
 }
 
+// Querier is satisfied by *pgxpool.Pool and pgx.Tx, so callers inside a
+// transaction reuse its connection instead of taking a second one from the pool.
+type Querier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
 type Counts struct {
 	Total int `json:"total"`
 	SMS   int `json:"sms"`
@@ -69,7 +75,7 @@ type Counts struct {
 
 // Count returns the audience size and, per requested channel, how many users
 // consented. Consent is applied here, never by the LLM.
-func Count(ctx context.Context, db *pgxpool.Pool, r Rule) (Counts, error) {
+func Count(ctx context.Context, db Querier, r Rule) (Counts, error) {
 	where, args := Where(r)
 	var c Counts
 	err := db.QueryRow(ctx, `SELECT count(*),
@@ -87,7 +93,7 @@ func Count(ctx context.Context, db *pgxpool.Pool, r Rule) (Counts, error) {
 
 // Stats returns the sorted languages present in the audience and the longest
 // rune length of each placeholder value, used to check channel limits.
-func Stats(ctx context.Context, db *pgxpool.Pool, r Rule) (langs []string, longest map[string]int, err error) {
+func Stats(ctx context.Context, db Querier, r Rule) (langs []string, longest map[string]int, err error) {
 	where, args := Where(r)
 	var fn, city int
 	err = db.QueryRow(ctx, `SELECT COALESCE(array_agg(DISTINCT u.language ORDER BY u.language), '{}'),
