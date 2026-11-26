@@ -80,7 +80,7 @@ func (g Generator) Content(ctx context.Context, brief string, r audience.Rule, l
 		if errs := strictUnmarshal(raw, &c); errs != nil {
 			return errs, nil
 		}
-		return content.Validate(c, langs, longest, allowLinks), nil
+		return content.ValidateChannels(c, langs, r.Channels, longest, allowLinks), nil
 	})
 	return c, err
 }

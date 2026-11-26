@@ -4,6 +4,7 @@ package content
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -38,11 +39,20 @@ type FieldError = audience.FieldError
 // Longest maps a placeholder name to the longest rune length of its value in the audience.
 type Longest map[string]int
 
-var unsafeBody = []string{"<script", "<iframe", "javascript:"}
+var (
+	// Copy is plain text: any tag-like "<x", "</" or "<!" is rejected, as is a javascript: URL.
+	markupRe = regexp.MustCompile(`<[A-Za-z/!]|(?i)javascript:`)
+	linkRe   = regexp.MustCompile(`(?i)https?://|www\.|//[a-z0-9]`)
+)
 
-// Validate checks every limit. langs must be exactly the audience languages.
-// allowLinks is true only when the marketer's brief itself contained a URL.
+// Validate checks every field of both channels. See ValidateChannels.
 func Validate(c Content, langs []string, longest Longest, allowLinks bool) []FieldError {
+	return ValidateChannels(c, langs, []string{"sms", "email"}, longest, allowLinks)
+}
+
+// ValidateChannels checks the limits of the channels that will be sent. langs must be
+// exactly the audience languages. allowLinks is true only when the brief itself had a URL.
+func ValidateChannels(c Content, langs, channels []string, longest Longest, allowLinks bool) []FieldError {
 	var errs []FieldError
 	add := func(path, format string, a ...any) {
 		errs = append(errs, FieldError{Path: path, Msg: fmt.Sprintf(format, a...)})
@@ -74,19 +84,22 @@ func Validate(c Content, langs []string, longest Longest, allowLinks bool) []Fie
 			if n := expandedLen(s, longest); n > max {
 				add(path, "%d characters after filling placeholders with the longest real values, max %d", n, max)
 			}
-		}
-		text(l+".sms.body", v.SMS.Body, MaxSMS)
-		text(l+".email.subject", v.Email.Subject, MaxSubject)
-		text(l+".email.body", v.Email.Body, MaxBody)
-
-		low := strings.ToLower(v.Email.Body)
-		for _, bad := range unsafeBody {
-			if strings.Contains(low, bad) {
-				add(l+".email.body", "must not contain %q", bad)
+			if markupRe.MatchString(s) {
+				add(path, "must be plain text: no HTML tags or javascript: links")
+			}
+			if !allowLinks && linkRe.MatchString(s) {
+				add(path, "links are only allowed when the brief contains one")
 			}
 		}
-		if !allowLinks && (strings.Contains(low, "http://") || strings.Contains(low, "https://")) {
-			add(l+".email.body", "links are only allowed when the brief contains one")
+		if slices.Contains(channels, "sms") {
+			text(l+".sms.body", v.SMS.Body, MaxSMS)
+		}
+		if slices.Contains(channels, "email") {
+			text(l+".email.subject", v.Email.Subject, MaxSubject)
+			text(l+".email.body", v.Email.Body, MaxBody)
+			if strings.ContainsAny(v.Email.Subject, "\r\n") {
+				add(l+".email.subject", "must be one line")
+			}
 		}
 	}
 	slices.SortFunc(errs, func(a, b FieldError) int { return strings.Compare(a.Path, b.Path) })

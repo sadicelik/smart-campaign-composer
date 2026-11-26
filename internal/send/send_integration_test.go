@@ -276,3 +276,21 @@ func TestRateLimit(t *testing.T) {
 		t.Fatalf("%d SMS in %v: faster than 100/s (min %v)", eligible, elapsed, min)
 	}
 }
+
+func TestApproveIgnoresContentOfUnsentChannel(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 50, "sms")
+	c := content.Content{}
+	for l, x := range copyAll {
+		x.Email.Subject = "" // empty email: would fail, but email is not being sent
+		c[l] = x
+	}
+	v, err := store.SetContent(ctx, db, id, v, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := send.Approve(ctx, db, id, v); err != nil {
+		t.Fatalf("SMS-only approve blocked by email fields: %v", err)
+	}
+}

@@ -99,7 +99,7 @@ func TestContentRepairsUnknownPlaceholder(t *testing.T) {
 func TestContentTooLongGivesUp(t *testing.T) {
 	long := `{"tr":{"sms":{"body":"` + strings.Repeat("a", 170) + `"},"email":{"subject":"S","body":"B"}}}`
 	f := llm.NewFake(llm.Reply{Text: long}, llm.Reply{Text: long}, llm.Reply{Text: long})
-	_, err := Generator{LLM: f}.Content(context.Background(), brief, audience.Rule{}, []string{"tr"}, longest, nil)
+	_, err := Generator{LLM: f}.Content(context.Background(), brief, audience.Rule{Channels: []string{"sms", "email"}}, []string{"tr"}, longest, nil)
 	var ve *ValidationError
 	if !errors.As(err, &ve) || len(f.Requests) != 3 {
 		t.Fatalf("err=%v calls=%d", err, len(f.Requests))

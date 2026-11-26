@@ -122,3 +122,52 @@ func TestRender(t *testing.T) {
 		t.Fatalf("Render = %q", got)
 	}
 }
+
+func TestOnlySelectedChannelsAreValidated(t *testing.T) {
+	c := valid()
+	v := c["tr"]
+	v.Email.Subject = strings.Repeat("a", 200) // invalid, but email is not being sent
+	c["tr"] = v
+	if errs := ValidateChannels(c, []string{"tr", "en"}, []string{"sms"}, longest, false); len(errs) != 0 {
+		t.Fatalf("SMS-only campaign must ignore email fields: %v", errs)
+	}
+	if errs := ValidateChannels(c, []string{"tr", "en"}, []string{"sms", "email"}, longest, false); !hasErr(errs, "tr.email.subject") {
+		t.Fatal("email selected: subject must be checked")
+	}
+}
+
+func TestMarkupAndLinksRejectedInEveryField(t *testing.T) {
+	bad := []string{`<img src=x onerror=alert(1)>`, `<svg onload=x>`, `</b>`, `see //evil.example`, `go to www.evil.example`, `https://x.example`}
+	for _, s := range bad {
+		for _, set := range []func(*Variant){
+			func(v *Variant) { v.SMS.Body = "Hi " + s },
+			func(v *Variant) { v.Email.Subject = "Hi " + s },
+			func(v *Variant) { v.Email.Body = "Hi " + s },
+		} {
+			c := valid()
+			v := c["en"]
+			set(&v)
+			c["en"] = v
+			if errs := Validate(c, []string{"tr", "en"}, longest, false); len(errs) == 0 {
+				t.Errorf("%q must be rejected (%+v)", s, v)
+			}
+		}
+	}
+	c := valid()
+	v := c["en"]
+	v.Email.Body = "Price < 100 TL and 3 < 4"
+	c["en"] = v
+	if errs := Validate(c, []string{"tr", "en"}, longest, false); len(errs) != 0 {
+		t.Fatalf("a plain '<' followed by a space is fine: %v", errs)
+	}
+}
+
+func TestSubjectRejectsNewlines(t *testing.T) {
+	c := valid()
+	v := c["en"]
+	v.Email.Subject = "Hi\r\nBcc: x@example.com"
+	c["en"] = v
+	if errs := Validate(c, []string{"tr", "en"}, longest, false); !hasErr(errs, "en.email.subject") {
+		t.Fatal("subject with CR/LF must fail")
+	}
+}
