@@ -1,0 +1,328 @@
+package send_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"math/rand/v2"
+	"net/http"
+	"net/http/httptest"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/sadicelik/smart-campaign-composer/internal/audience"
+	"github.com/sadicelik/smart-campaign-composer/internal/content"
+	"github.com/sadicelik/smart-campaign-composer/internal/mockprovider"
+	"github.com/sadicelik/smart-campaign-composer/internal/send"
+	"github.com/sadicelik/smart-campaign-composer/internal/store"
+	"github.com/sadicelik/smart-campaign-composer/internal/testutil"
+	"golang.org/x/time/rate"
+)
+
+var copyAll = content.Content{
+	"tr": {SMS: content.SMS{Body: "Merhaba {{first_name}}, %30 indirim seni bekliyor."},
+		Email: content.Email{Subject: "{{first_name}}, sepetine %30 indirim", Body: "Merhaba {{first_name}}, {{city}} için indirim."}},
+	"en": {SMS: content.SMS{Body: "Hi {{first_name}}, 30% off is waiting."},
+		Email: content.Email{Subject: "{{first_name}}, 30% off your cart", Body: "Hi {{first_name}}, a deal for {{city}}."}},
+}
+
+// approvedCampaign seeds n users, creates a campaign for everyone on both channels and returns its id/version.
+func draftCampaign(t *testing.T, db *pgxpool.Pool, n int, channels ...string) (id int64, version int, eligible int) {
+	t.Helper()
+	ctx := context.Background()
+	if err := store.Seed(ctx, db, n, rand.New(rand.NewPCG(7, 8))); err != nil {
+		t.Fatal(err)
+	}
+	if len(channels) == 0 {
+		channels = []string{"sms", "email"}
+	}
+	r := audience.Rule{Channels: channels}
+	id, version, err := store.CreateCampaign(ctx, db, "test brief", r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	version, err = store.SetContent(ctx, db, id, version, copyAll)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := audience.Count(ctx, db, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id, version, c.SMS + c.Email
+}
+
+type harness struct {
+	db      *pgxpool.Pool
+	mock    *httptest.Server
+	workers *send.Workers
+}
+
+func newHarness(t *testing.T, db *pgxpool.Pool, cfg mockprovider.Config, timeout time.Duration) *harness {
+	srv := httptest.NewServer(mockprovider.New(cfg))
+	t.Cleanup(srv.Close)
+	return &harness{db: db, mock: srv, workers: &send.Workers{
+		DB: db, P: send.NewHTTPProvider(srv.URL, timeout), PerChannel: 4, Lease: 5 * time.Second,
+		Limiters: map[string]*rate.Limiter{"sms": rate.NewLimiter(100, 1), "email": rate.NewLimiter(100, 1)},
+		Metrics:  send.NewMetrics(),
+	}}
+}
+
+// runUntilDone runs workers until the campaign is done or the deadline passes.
+func (h *harness) runUntilDone(t *testing.T, id int64, deadline time.Duration) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- h.workers.Run(ctx) }()
+	defer func() { cancel(); <-done }()
+	end := time.Now().Add(deadline)
+	for time.Now().Before(end) {
+		var status string
+		h.db.QueryRow(context.Background(), `SELECT status FROM campaigns WHERE id=$1`, id).Scan(&status)
+		if status == "done" {
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	t.Fatalf("campaign %d not done within %v", id, deadline)
+}
+
+func (h *harness) stats(t *testing.T) mockprovider.Stats {
+	resp, err := http.Get(h.mock.URL + "/stats")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var s mockprovider.Stats
+	json.NewDecoder(resp.Body).Decode(&s)
+	return s
+}
+
+func assertNoDuplicates(t *testing.T, s mockprovider.Stats) {
+	t.Helper()
+	for k, n := range s.ByRecipient {
+		if n > 1 {
+			t.Fatalf("%s received %d messages", k, n)
+		}
+	}
+}
+
+func TestSendHappyPath(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, eligible := draftCampaign(t, db, 200)
+	created, err := send.Approve(ctx, db, id, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if created != eligible {
+		t.Fatalf("created %d, want %d eligible", created, eligible)
+	}
+	h := newHarness(t, db, mockprovider.Config{}, 2*time.Second)
+	h.runUntilDone(t, id, 30*time.Second)
+
+	s := h.stats(t)
+	if len(s.ByRecipient) != eligible {
+		t.Fatalf("delivered to %d recipients, want %d", len(s.ByRecipient), eligible)
+	}
+	assertNoDuplicates(t, s)
+
+	// Nobody without consent got anything on that channel.
+	var leaks int
+	db.QueryRow(ctx, `SELECT count(*) FROM messages m JOIN users u ON u.id=m.user_id
+		WHERE (m.channel='sms' AND NOT u.sms_opt_in) OR (m.channel='email' AND NOT u.email_opt_in)`).Scan(&leaks)
+	if leaks != 0 {
+		t.Fatalf("%d messages to users without consent", leaks)
+	}
+	// Placeholders were rendered per user language.
+	var raw int
+	db.QueryRow(ctx, `SELECT count(*) FROM messages WHERE body LIKE '%{{%' OR subject LIKE '%{{%'`).Scan(&raw)
+	if raw != 0 {
+		t.Fatalf("%d messages with unrendered placeholders", raw)
+	}
+	var wrongLang int
+	db.QueryRow(ctx, `SELECT count(*) FROM messages m JOIN users u ON u.id=m.user_id
+		WHERE m.channel='sms' AND ((u.language='tr' AND m.body NOT LIKE 'Merhaba%') OR (u.language='en' AND m.body NOT LIKE 'Hi%'))`).Scan(&wrongLang)
+	if wrongLang != 0 {
+		t.Fatalf("%d messages in the wrong language", wrongLang)
+	}
+}
+
+func TestApproveConcurrent(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, eligible := draftCampaign(t, db, 100)
+
+	var wg sync.WaitGroup
+	results := make([]int, 10)
+	errs := make([]error, 10)
+	for i := range 10 {
+		wg.Add(1)
+		go func() { defer wg.Done(); results[i], errs[i] = send.Approve(ctx, db, id, v) }()
+	}
+	wg.Wait()
+	wins := 0
+	for i := range 10 {
+		switch {
+		case errs[i] == nil && results[i] > 0:
+			wins++
+		case errors.Is(errs[i], send.ErrConflict):
+		default:
+			t.Fatalf("goroutine %d: created=%d err=%v", i, results[i], errs[i])
+		}
+	}
+	var rows int
+	db.QueryRow(ctx, `SELECT count(*) FROM messages WHERE campaign_id=$1`, id).Scan(&rows)
+	if wins != 1 || rows != eligible {
+		t.Fatalf("wins=%d rows=%d eligible=%d", wins, rows, eligible)
+	}
+}
+
+func TestApproveRejectsInvalidContentAndEmptyAudience(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 50)
+	bad := content.Content{"tr": copyAll["tr"], "en": {SMS: content.SMS{Body: "Hi {{last_name}}"}, Email: copyAll["en"].Email}}
+	v, err := store.SetContent(ctx, db, id, v, bad)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := send.Approve(ctx, db, id, v); !errors.Is(err, send.ErrInvalidContent) {
+		t.Fatalf("err = %v, want ErrInvalidContent", err)
+	}
+
+	empty := audience.Rule{Conditions: []audience.Condition{{Field: "city", Op: "eq", Value: json.RawMessage(`"Atlantis"`)}}, Channels: []string{"sms"}}
+	id2, v2, err := store.CreateCampaign(ctx, db, "nobody", empty)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v2, err = store.SetContent(ctx, db, id2, v2, content.Content{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := send.Approve(ctx, db, id2, v2); !errors.Is(err, send.ErrEmptyAudience) {
+		t.Fatalf("err = %v, want ErrEmptyAudience", err)
+	}
+}
+
+func TestFaultyProvider(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, eligible := draftCampaign(t, db, 150)
+	if _, err := send.Approve(ctx, db, id, v); err != nil {
+		t.Fatal(err)
+	}
+	h := newHarness(t, db, mockprovider.Config{FailRate: 0.3, RateLimitRate: 0.2, TimeoutRate: 0.1,
+		TimeoutSleep: time.Second, Seed: 42}, 200*time.Millisecond)
+	h.runUntilDone(t, id, 60*time.Second)
+
+	var notFinal int
+	db.QueryRow(ctx, `SELECT count(*) FROM messages WHERE campaign_id=$1 AND status NOT IN ('sent','failed')`, id).Scan(&notFinal)
+	if notFinal != 0 {
+		t.Fatalf("%d messages not in a final state", notFinal)
+	}
+	s := h.stats(t)
+	assertNoDuplicates(t, s)
+	var sent int
+	db.QueryRow(ctx, `SELECT count(*) FROM messages WHERE campaign_id=$1 AND status='sent'`, id).Scan(&sent)
+	if sent < eligible*9/10 {
+		t.Fatalf("only %d/%d sent despite retries", sent, eligible)
+	}
+	if s.RateLimited == 0 || s.Failed == 0 || s.Replayed == 0 {
+		t.Fatalf("faults not exercised: %+v", s)
+	}
+}
+
+func TestLeaseRecovery(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, eligible := draftCampaign(t, db, 60, "sms")
+	if _, err := send.Approve(ctx, db, id, v); err != nil {
+		t.Fatal(err)
+	}
+	// A "crashed" worker claims everything and never reports back.
+	claimed, err := store.ClaimBatch(ctx, db, "sms", 1000, 500*time.Millisecond)
+	if err != nil || len(claimed) != eligible {
+		t.Fatalf("claimed %d err %v, want %d", len(claimed), err, eligible)
+	}
+	h := newHarness(t, db, mockprovider.Config{}, 2*time.Second)
+	h.runUntilDone(t, id, 20*time.Second)
+	s := h.stats(t)
+	if len(s.ByRecipient) != eligible {
+		t.Fatalf("delivered %d, want %d", len(s.ByRecipient), eligible)
+	}
+	assertNoDuplicates(t, s)
+}
+
+func TestRateLimit(t *testing.T) {
+	if testing.Short() {
+		t.Skip("takes ~15s")
+	}
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, eligible := draftCampaign(t, db, 2200, "sms")
+	if eligible < 1500 {
+		t.Fatalf("fixture too small: %d", eligible)
+	}
+	if _, err := send.Approve(ctx, db, id, v); err != nil {
+		t.Fatal(err)
+	}
+	h := newHarness(t, db, mockprovider.Config{}, 2*time.Second)
+	start := time.Now()
+	h.runUntilDone(t, id, 60*time.Second)
+	elapsed := time.Since(start)
+	if min := time.Duration(eligible-100) * 10 * time.Millisecond; elapsed < min {
+		t.Fatalf("%d SMS in %v: faster than 100/s (min %v)", eligible, elapsed, min)
+	}
+}
+
+func TestApproveIgnoresContentOfUnsentChannel(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 50, "sms")
+	c := content.Content{}
+	for l, x := range copyAll {
+		x.Email.Subject = "" // empty email: would fail, but email is not being sent
+		c[l] = x
+	}
+	v, err := store.SetContent(ctx, db, id, v, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := send.Approve(ctx, db, id, v); err != nil {
+		t.Fatalf("SMS-only approve blocked by email fields: %v", err)
+	}
+}
+
+func TestStaleLeaseCannotUpdate(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 20, "sms")
+	if _, err := send.Approve(ctx, db, id, v); err != nil {
+		t.Fatal(err)
+	}
+	old, err := store.ClaimBatch(ctx, db, "sms", 1, 200*time.Millisecond)
+	if err != nil || len(old) != 1 {
+		t.Fatalf("claim: %v %d", err, len(old))
+	}
+	time.Sleep(300 * time.Millisecond) // lease expires; another worker takes the row
+	fresh, err := store.ClaimBatch(ctx, db, "sms", 1, time.Minute)
+	if err != nil || len(fresh) != 1 || fresh[0].ID != old[0].ID {
+		t.Fatalf("reclaim: %v %+v", err, fresh)
+	}
+	if ok, err := store.Renew(ctx, db, old[0], time.Minute); ok || err != nil {
+		t.Fatalf("stale Renew = %v, %v; want false", ok, err)
+	}
+	if err := store.MarkSent(ctx, db, old[0], "prov-x"); !errors.Is(err, store.ErrLeaseLost) {
+		t.Fatalf("stale MarkSent err = %v, want ErrLeaseLost", err)
+	}
+	var status, provider string
+	db.QueryRow(ctx, `SELECT status, COALESCE(provider_message_id,'') FROM messages WHERE id=$1`, old[0].ID).Scan(&status, &provider)
+	if status != "sending" || provider != "" {
+		t.Fatalf("row changed by stale worker: %s %q", status, provider)
+	}
+	if ok, err := store.Renew(ctx, db, fresh[0], time.Minute); !ok || err != nil {
+		t.Fatalf("owner Renew = %v, %v; want true", ok, err)
+	}
+}

@@ -1,0 +1,95 @@
+package send
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/sadicelik/smart-campaign-composer/internal/audience"
+	"github.com/sadicelik/smart-campaign-composer/internal/content"
+)
+
+var (
+	ErrConflict       = errors.New("campaign is not a draft or was changed; reload and retry")
+	ErrEmptyAudience  = errors.New("no consenting users in the audience")
+	ErrInvalidContent = errors.New("content does not pass validation")
+	ErrInvalidRule    = errors.New("rule does not pass validation")
+)
+
+// Approve freezes a draft and creates one message row per consenting (user, channel).
+// The row lock + version check make concurrent approvals safe; UNIQUE(campaign_id,
+// user_id, channel) with ON CONFLICT DO NOTHING makes duplicate rows impossible.
+func Approve(ctx context.Context, db *pgxpool.Pool, campaignID int64, version int) (int, error) {
+	tx, err := db.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback(ctx)
+
+	var r audience.Rule
+	var c content.Content
+	var brief, status string
+	var v int
+	err = tx.QueryRow(ctx, `SELECT brief, rule, content, status, version FROM campaigns WHERE id=$1 FOR UPDATE`, campaignID).
+		Scan(&brief, &r, &c, &status, &v)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (status != "draft" || v != version)) {
+		return 0, ErrConflict
+	}
+	if err != nil {
+		return 0, err
+	}
+	if len(audience.Validate(r)) > 0 || len(r.Unsupported) > 0 {
+		return 0, ErrInvalidRule
+	}
+	counts, err := audience.Count(ctx, tx, r)
+	if err != nil {
+		return 0, err
+	}
+	if counts.SMS+counts.Email == 0 {
+		return 0, ErrEmptyAudience
+	}
+	langs, longest, err := audience.Stats(ctx, tx, r)
+	if err != nil {
+		return 0, err
+	}
+	if errs := content.ValidateChannels(c, langs, r.Channels, longest, brief); len(errs) > 0 {
+		return 0, fmt.Errorf("%w: %v", ErrInvalidContent, errs)
+	}
+
+	created := 0
+	for _, ch := range r.Channels {
+		where, args := audience.Where(r)
+		p := func(v any) string { args = append(args, v); return fmt.Sprintf("$%d", len(args)) }
+		// Render placeholders in SQL so one statement inserts the whole channel.
+		render := func(field func(content.Variant) string) string {
+			cases := ""
+			for _, l := range langs {
+				cases += fmt.Sprintf(" WHEN %s::text THEN %s::text", p(l), p(field(c[l])))
+			}
+			return "replace(replace(CASE u.language" + cases + " END, '{{first_name}}', u.first_name), '{{city}}', u.city)"
+		}
+		var recipient, subject, body string
+		if ch == "email" {
+			recipient = "u.email"
+			subject = render(func(v content.Variant) string { return v.Email.Subject })
+			body = render(func(v content.Variant) string { return v.Email.Body })
+		} else {
+			recipient, subject = "u.phone", "NULL"
+			body = render(func(v content.Variant) string { return v.SMS.Body })
+		}
+		sql := fmt.Sprintf(`INSERT INTO messages (campaign_id, user_id, channel, language, recipient, subject, body)
+			SELECT %s::bigint, u.id, %s::text, u.language, %s, %s, %s FROM users u WHERE %s AND u.%s_opt_in
+			ON CONFLICT DO NOTHING`, p(campaignID), p(ch), recipient, subject, body, where, ch)
+		tag, err := tx.Exec(ctx, sql, args...)
+		if err != nil {
+			return 0, err
+		}
+		created += int(tag.RowsAffected())
+	}
+	if _, err := tx.Exec(ctx, `UPDATE campaigns SET status='approved', version=version+1, approved_at=now() WHERE id=$1`, campaignID); err != nil {
+		return 0, err
+	}
+	return created, tx.Commit(ctx)
+}
