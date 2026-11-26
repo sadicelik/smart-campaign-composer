@@ -1,0 +1,105 @@
+package store
+
+import (
+	"context"
+	"fmt"
+	"math/rand/v2"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+var (
+	trFirst = []string{"Ayşe", "Fatma", "Zeynep", "Elif", "Şule", "Gülşen", "Çağla", "Özge", "Ümran", "Büşra",
+		"Mehmet", "Ahmet", "Mustafa", "Emre", "Barış", "Çağrı", "Doğan", "Gökhan", "İbrahim", "Oğuz",
+		"Ilgaz", "Ömer", "Şahin", "Ufuk", "Yiğit", "Ece", "Defne", "Irmak", "Kübra", "Selin",
+		"Abdurrahmanşükrü"} // deliberately long: exercises the longest-placeholder SMS check
+	trLast = []string{"Yılmaz", "Kaya", "Demir", "Şahin", "Çelik", "Yıldız", "Öztürk", "Aydın", "Özdemir", "Arslan",
+		"Doğan", "Kılıç", "Aslan", "Çetin", "Koç", "Kurt", "Özkan", "Şimşek", "Polat", "Güneş"}
+	enFirst = []string{"Emma", "Olivia", "Liam", "Noah", "James", "Sophia", "Lucas", "Mia", "Ethan", "Grace"}
+	enLast  = []string{"Smith", "Brown", "Wilson", "Taylor", "Clark", "Walker", "Hall", "Young"}
+
+	// Weighted toward İstanbul so the sample brief hits a realistic audience.
+	cities = []struct {
+		name   string
+		weight int
+	}{
+		{"İstanbul", 35}, {"Ankara", 14}, {"İzmir", 11}, {"Bursa", 7}, {"Antalya", 7}, {"Adana", 5},
+		{"Konya", 5}, {"Gaziantep", 4}, {"Eskişehir", 4}, {"Trabzon", 3}, {"Muğla", 3}, {"Iğdır", 2},
+	}
+)
+
+// Seed inserts n fake users with events over the last 90 days. It is a no-op when users exist.
+func Seed(ctx context.Context, pool *pgxpool.Pool, n int, rnd *rand.Rand) error {
+	var existing int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM users`).Scan(&existing); err != nil {
+		return err
+	}
+	if existing > 0 {
+		return nil
+	}
+
+	totalWeight := 0
+	for _, c := range cities {
+		totalWeight += c.weight
+	}
+	pickCity := func() string {
+		w := rnd.IntN(totalWeight)
+		for _, c := range cities {
+			if w < c.weight {
+				return c.name
+			}
+			w -= c.weight
+		}
+		return cities[0].name
+	}
+	pick := func(s []string) string { return s[rnd.IntN(len(s))] }
+
+	now := time.Now()
+	users := make([][]any, 0, n)
+	var events [][]any
+	for i := 1; i <= n; i++ {
+		lang, first, last := "tr", pick(trFirst), pick(trLast)
+		if rnd.Float64() >= 0.85 {
+			lang, first, last = "en", pick(enFirst), pick(enLast)
+		}
+		users = append(users, []any{
+			int64(i), first, last,
+			fmt.Sprintf("user%d@example.com", i),
+			fmt.Sprintf("+90555%07d", i),
+			pickCity(), 18 + rnd.IntN(53), lang,
+			rnd.Float64() < 0.7, rnd.Float64() < 0.8,
+		})
+		for range rnd.IntN(9) {
+			typ := "product_view"
+			switch r := rnd.Float64(); {
+			case r < 0.35:
+				typ = "cart_add"
+			case r < 0.50:
+				typ = "purchase"
+			}
+			at := now.Add(-time.Duration(rnd.Int64N(int64(90 * 24 * time.Hour))))
+			events = append(events, []any{int64(i), typ, at})
+		}
+	}
+
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.CopyFrom(ctx, pgx.Identifier{"users"},
+		[]string{"id", "first_name", "last_name", "email", "phone", "city", "age", "language", "sms_opt_in", "email_opt_in"},
+		pgx.CopyFromRows(users)); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `SELECT setval(pg_get_serial_sequence('users', 'id'), $1)`, n); err != nil {
+		return err
+	}
+	if _, err := tx.CopyFrom(ctx, pgx.Identifier{"events"}, []string{"user_id", "type", "created_at"},
+		pgx.CopyFromRows(events)); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
