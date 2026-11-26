@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/sadicelik/smart-campaign-composer/internal/audience"
 )
 
 var (
@@ -64,11 +65,12 @@ func Seed(ctx context.Context, pool *pgxpool.Pool, n int, rnd *rand.Rand) error 
 		if rnd.Float64() >= 0.85 {
 			lang, first, last = "en", pick(enFirst), pick(enLast)
 		}
+		city := pickCity()
 		users = append(users, []any{
 			int64(i), first, last,
 			fmt.Sprintf("user%d@example.com", i),
 			fmt.Sprintf("+90555%07d", i),
-			pickCity(), 18 + rnd.IntN(53), lang,
+			city, audience.FoldTR(city), 18 + rnd.IntN(53), lang,
 			rnd.Float64() < 0.7, rnd.Float64() < 0.8,
 		})
 		for range rnd.IntN(9) {
@@ -90,7 +92,7 @@ func Seed(ctx context.Context, pool *pgxpool.Pool, n int, rnd *rand.Rand) error 
 	}
 	defer tx.Rollback(ctx)
 	if _, err := tx.CopyFrom(ctx, pgx.Identifier{"users"},
-		[]string{"id", "first_name", "last_name", "email", "phone", "city", "age", "language", "sms_opt_in", "email_opt_in"},
+		[]string{"id", "first_name", "last_name", "email", "phone", "city", "city_fold", "age", "language", "sms_opt_in", "email_opt_in"},
 		pgx.CopyFromRows(users)); err != nil {
 		return err
 	}

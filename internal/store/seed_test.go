@@ -39,6 +39,9 @@ func TestSeed(t *testing.T) {
 			t.Errorf("no users with consent %q", name)
 		}
 	}
+	if n := count(`SELECT count(*) FROM users WHERE city_fold <> lower(translate(city, 'İIı', 'iii'))`); n != 0 {
+		t.Errorf("%d users with wrong city_fold", n)
+	}
 	tr := float64(count(`SELECT count(*) FROM users WHERE language = 'tr'`)) / 5000
 	if tr < 0.80 || tr > 0.90 {
 		t.Errorf("tr share = %.2f, want 0.80-0.90", tr)
