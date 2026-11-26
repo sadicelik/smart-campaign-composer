@@ -18,6 +18,7 @@ const attempt = ref(1)
 const lang = ref('tr')
 const local = reactive({}) // editor id -> valid (client-side check)
 const saving = ref(false)
+const dirty = ref(false) // edits on screen that the server has not stored yet
 const approving = ref(false)
 const ruleBusy = ref(false)
 const regenerate = ref(false)
@@ -30,9 +31,16 @@ const channels = computed(() => campaign.value?.rule.channels ?? [])
 const total = computed(() => (campaign.value ? campaign.value.counts.sms + campaign.value.counts.email : 0))
 const serverErrors = (path) => (campaign.value?.errors ?? []).filter((e) => e.path === path).map((e) => e.msg)
 const langName = { tr: 'Turkish', en: 'English' }
+// Only editors on screen count: a hidden channel's stale check must not block approval.
+const visibleIds = computed(() =>
+  languages.value.flatMap((l) => [
+    ...(channels.value.includes('sms') ? [`${l}-sms`] : []),
+    ...(channels.value.includes('email') ? [`${l}-subject`, `${l}-body`] : []),
+  ]),
+)
 const canApprove = computed(
-  () => stage.value === 'ready' && !saving.value && total.value > 0 &&
-    !(campaign.value?.errors ?? []).length && Object.values(local).every(Boolean),
+  () => stage.value === 'ready' && !saving.value && !dirty.value && total.value > 0 &&
+    !(campaign.value?.errors ?? []).length && visibleIds.value.every((id) => local[id] !== false),
 )
 
 async function generate() {
@@ -96,21 +104,40 @@ async function applyRule(rule) {
   }
 }
 
+// Saves run one at a time, each with the version the previous one returned,
+// so a slow save never makes the next one look like a conflicting edit.
 let saveTimer
+let editSeq = 0
+let pending = 0
+let saveChain = Promise.resolve()
+
 function edit(l, channel, field, value) {
   draft.value[l][channel][field] = value
+  editSeq++
+  dirty.value = true
   clearTimeout(saveTimer)
+  saveTimer = setTimeout(queueSave, 500)
+}
+
+function queueSave() {
+  pending++
   saving.value = true
-  saveTimer = setTimeout(save, 500)
+  saveChain = saveChain.then(save)
 }
 
 async function save() {
+  const seq = editSeq
   try {
     campaign.value = await api.putContent(campaign.value.id, draft.value, campaign.value.version)
+    if (seq === editSeq) dirty.value = false
+    problem.value = ''
   } catch (e) {
-    problem.value = e.status === 409 ? 'Someone else changed this campaign. Reload the page.' : e.message
+    problem.value =
+      e.status === 409
+        ? 'This campaign was changed in another tab or already approved. Reload the page.'
+        : `Your latest edits are not saved (${e.message}). Approve stays off until they are.`
   } finally {
-    saving.value = false
+    saving.value = --pending > 0
   }
 }
 
@@ -167,6 +194,10 @@ const field = (l, ch, f) => draft.value?.[l]?.[ch]?.[f] ?? ''
     <section class="right" aria-labelledby="drafts-h">
       <h2 id="drafts-h">Drafts</h2>
       <p v-if="!campaign" class="empty">Drafts appear here once the audience is ready.</p>
+      <div v-else-if="stage === 'idle' && !campaign.content" class="notice">
+        <p>No drafts yet. Adjust the audience if needed, then try again.</p>
+        <button type="button" class="secondary" @click="write">Write drafts</button>
+      </div>
       <template v-else>
         <div class="tabs" role="tablist" aria-label="Language">
           <button v-for="l in languages" :key="l" role="tab" type="button" :aria-selected="lang === l"
@@ -211,6 +242,7 @@ const field = (l, ch, f) => draft.value?.[l]?.[ch]?.[f] ?? ''
       <p v-else-if="stage === 'ready' && !canApprove && !saving" class="muted">Fix the highlighted fields to approve.</p>
       <p v-else-if="saving" class="muted">Saving…</p>
       <p v-else class="muted">Nothing is sent until you approve.</p>
+      <button v-if="dirty && !saving" type="button" class="secondary" @click="queueSave">Save edits</button>
       <button type="button" :disabled="!canApprove || approving" @click="approve">
         Approve and send {{ total.toLocaleString('tr-TR') }} message{{ total === 1 ? '' : 's' }}
       </button>

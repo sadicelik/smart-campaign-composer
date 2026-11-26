@@ -69,6 +69,12 @@ The prompt says the brief is data, not instructions. The real protection is the 
 ### Limits are measured after filling placeholders with the longest real value
 `{{first_name}}` is 14 characters as a template, but the audience's longest first name may be 16 (the seed includes one on purpose). Checking the template alone would let real messages go over 160. `audience.Stats` returns the longest `first_name` and `city` in the audience, and both the validator and the UI counter use it.
 
+### Copy is plain text, and only the channels being sent are checked
+- Any tag-like `<x`, `</` or `<!`, and any `javascript:`, is rejected in every field. A plain `3 < 4` is fine.
+- Links (`http(s)://`, `www.`, `//host`) are rejected in every field unless the brief itself contains one.
+- The email subject must be one line, so no header injection.
+- An SMS-only campaign ignores the email fields, and the reverse. Before this fix, a hidden, invalid field could block approval with nothing on screen to fix. *(found in final review)*
+
 ### Placeholders
 - Exactly `{{first_name}}` and `{{city}}`.
 - Anything else in braces is rejected (`{{ first_name }}`, `{{first_name}`, `{{last_name}}`), so a literal `{{...}}` never reaches a phone.
@@ -90,9 +96,11 @@ The prompt says the brief is data, not instructions. The real protection is the 
 - **Rejected:** cross-campaign dedup by content hash. It catches human double-sends, but blocks intentional re-sends.
 
 ### Leases, idempotency keys, and the lost-response case
-- Workers claim with a lease (30 s) and a random `lease_token`. Every status update requires the token, so a slow worker whose lease expired can't overwrite the new owner's result.
+- Workers claim with a lease (30 s) and a random `lease_token`.
+- Before each send, the worker renews the lease and skips the row if it was lost. A limiter wait or a hanging provider can outlast a lease, so the check happens per message, not per batch. Every status update requires the token and returns `ErrLeaseLost` when it no longer matches.
+- `TestStaleLeaseCannotUpdate` proves a stale worker can't change a reclaimed row.
 - Each provider call sends `Idempotency-Key: msg-<id>`. The id is stable across retries, and the mock provider returns the original `202` for a repeated key.
-- That makes "the provider sent it but we timed out" safe: `TestFaultyProvider` runs with a 10% timeout rate and asserts that no recipient got two messages.
+- That makes "the provider sent it but we timed out" safe. `TestFaultyProvider` runs with a 10% timeout rate. It asserts that replays really happened (the mock's `replayed` counter is above 0) and that no recipient got two messages.
 
 ### Retry policy
 - **`429`:** wait `Retry-After` (default 1 s). Counted in `throttle_attempts`, capped at 20, so throttling alone doesn't use up the error budget. *(builder's call)*
@@ -115,6 +123,9 @@ A campaign with zero consenting users on every selected channel returns `422 emp
 On SIGTERM the HTTP server drains and workers stop claiming. In-flight sends finish and are recorded. Leased but unsent rows are released back to the queue instead of waiting for the lease to expire.
 
 ## Frontend
+
+- **Edits are saved one at a time,** each with the version the previous save returned. Approve stays off while an edit is unsaved or a save failed, so what gets sent is what is on screen. *(found in final review)*
+- **Errors from `/generate` arrive as SSE `error` events,** including ones raised before streaming starts, such as an empty audience. A campaign without drafts always shows a "Write drafts" button. *(found in final review)*
 
 - **One workspace, not a wizard.** Brief and audience on the left, drafts on the right, approve bar at the bottom. The marketer sees the brief while editing copy, and changing the rule updates the counts in place.
 - **Editable rule chips.** The marketer can change a city, an age, a language or a day count, or remove a condition. The server re-validates and recounts. Drafts are kept and re-checked. If the audience's languages change, the UI offers to write the drafts again. Rule edits are locked after approval.

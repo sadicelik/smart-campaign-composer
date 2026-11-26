@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"time"
 
@@ -43,26 +44,29 @@ func (s *Server) generate(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// Every outcome, including early ones, is an SSE event: a plain JSON error would
+	// surface in the browser's EventSource only as an anonymous connection error.
+	out := startSSE(w)
 	ctx := r.Context()
 	c, err := store.GetCampaign(ctx, s.DB, id)
 	if err != nil {
-		internal(w, err)
+		out.send("error", apiError{Error: "not_found", Message: "no such campaign"})
 		return
 	}
 	if c.Status != "draft" {
-		fail(w, 409, "conflict", "campaign is already approved", nil)
+		out.send("error", apiError{Error: "conflict", Message: "campaign is already approved"})
 		return
 	}
 	langs, longest, err := audience.Stats(ctx, s.DB, c.Rule)
 	if err != nil {
-		internal(w, err)
+		log.Printf("generate stats: %v", err)
+		out.send("error", apiError{Error: "internal", Message: "could not read the audience"})
 		return
 	}
 	if len(langs) == 0 {
-		fail(w, 422, "empty_audience", "nobody matches this rule", nil)
+		out.send("error", apiError{Error: "empty_audience", Message: "Nobody matches this audience. Loosen the rule, then write drafts."})
 		return
 	}
-	out := startSSE(w)
 	cont, err := s.Gen.Content(ctx, c.Brief, c.Rule, langs, longest, func(attempt int, text string) {
 		out.send("delta", map[string]any{"attempt": attempt, "text": text})
 	})

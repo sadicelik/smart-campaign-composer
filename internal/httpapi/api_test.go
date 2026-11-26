@@ -221,3 +221,12 @@ func hasPath(errs any, path string) bool {
 }
 
 func itoa(n int) string { b, _ := json.Marshal(n); return string(b) }
+
+func TestGenerateErrorsArriveAsSSE(t *testing.T) {
+	srv := newServer(t, llm.NewFake(llm.Reply{Text: `{"conditions":[{"field":"city","op":"eq","value":"Atlantis"}],"channels":["sms"],"unsupported":[]}`}))
+	_, c := do(t, "POST", srv.URL+"/api/campaigns", map[string]any{"brief": "Atlantis"})
+	names, data := sse(t, srv.URL+"/api/campaigns/"+itoa(num(c["id"]))+"/generate", "done")
+	if len(names) != 1 || names[0] != "error" || data[0]["error"] != "empty_audience" {
+		t.Fatalf("names=%v data=%v", names, data)
+	}
+}

@@ -18,11 +18,11 @@ Smart Campaign Composer: a brief goes to Claude, which returns a validated audie
 
 - LLM output never becomes SQL. SQL text comes only from the whitelists in `internal/audience/rule.go`. Every value is a `$n` parameter.
 - The consent filter (`sms_opt_in` / `email_opt_in`) is applied in code (`audience.Count`, `send.Approve`), never by the prompt.
-- Every LLM answer is parsed strictly (`DisallowUnknownFields`) and validated. Prompts and validators share the same constants, so if you change a whitelist, both follow.
+- Every LLM answer is parsed strictly (`DisallowUnknownFields`) and validated. The JSON schema sent to Claude is built from the validator's whitelist constants. The prompt prose in `internal/compose/prompts/rule.tmpl` repeats some of them by hand, so update it too when a whitelist changes.
 - `UNIQUE (campaign_id, user_id, channel)` is the dedup guarantee. Don't send outside `send.Workers`, and keep `Idempotency-Key: msg-<id>` on provider calls.
-- Mark* updates only apply while the caller holds the lease (`lease_token`).
+- Mark* updates only apply while the caller holds the lease (`lease_token`); they return `store.ErrLeaseLost` otherwise. Workers `store.Renew` before each send.
 - Inside a transaction, query through the tx (`audience.Querier`). Taking a second pool connection deadlocked concurrent approvals once.
-- Content limits are measured after placeholders are filled with the longest real value in the audience.
+- Content limits are measured after placeholders are filled with the longest real value in the audience. Use `content.ValidateChannels` with the rule's channels wherever the rule is known.
 
 ## Working rules
 
