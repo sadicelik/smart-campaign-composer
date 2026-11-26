@@ -46,8 +46,9 @@ func main() {
 	}
 
 	metrics := send.NewMetrics()
+	// 16 goroutines per channel keep ~100/s in flight against 20-200ms provider latency; the limiter caps it.
 	workers := &send.Workers{
-		DB: db, P: send.NewHTTPProvider(cfg.ProviderURL, 3*time.Second), PerChannel: 4, Lease: 30 * time.Second,
+		DB: db, P: send.NewHTTPProvider(cfg.ProviderURL, 3*time.Second), PerChannel: 16, Lease: 30 * time.Second,
 		Limiters: map[string]*rate.Limiter{"sms": rate.NewLimiter(100, 1), "email": rate.NewLimiter(100, 1)},
 		Metrics:  metrics,
 	}

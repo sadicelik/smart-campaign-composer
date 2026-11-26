@@ -26,6 +26,15 @@ services:
       postgres-test: { condition: service_healthy }
     command: go test ./... -race -count=1
 
+  web-test:
+    image: node:22-alpine
+    working_dir: /web
+    volumes:
+      - ./web:/web
+      - webmodules:/web/node_modules
+    command: sh -c "npm ci --no-audit --no-fund >/dev/null && npx vitest run"
+
 volumes:
+  webmodules:
   gomod:
   gobuild:

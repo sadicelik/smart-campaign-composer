@@ -1,0 +1,41 @@
+# One command: docker compose up --build  ->  http://localhost:8080
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: scc
+      POSTGRES_PASSWORD: scc
+      POSTGRES_DB: scc
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scc"]
+      interval: 2s
+      retries: 30
+
+  mock-provider:
+    build: { context: ., dockerfile: deploy/Dockerfile.go, args: { CMD: mockprovider } }
+    environment:
+      FAIL_RATE: "0.05"
+      RATE_LIMIT_RATE: "0.05"
+      TIMEOUT_RATE: "0.02"
+      MAX_RPS: "100"
+
+  api:
+    build: { context: ., dockerfile: deploy/Dockerfile.go, args: { CMD: api } }
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://scc:scc@postgres:5432/scc?sslmode=disable
+      PROVIDER_URL: http://mock-provider:9090
+    depends_on:
+      postgres: { condition: service_healthy }
+      mock-provider: { condition: service_started }
+
+  web:
+    build: { context: ., dockerfile: deploy/Dockerfile.web }
+    ports: ["8080:80"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
