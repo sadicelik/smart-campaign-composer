@@ -1,7 +1,10 @@
 // Package config reads runtime settings from the environment.
 package config
 
-import "os"
+import (
+	"os"
+	"strings"
+)
 
 type Config struct {
 	DatabaseURL  string
@@ -9,6 +12,7 @@ type Config struct {
 	Model        string
 	ProviderURL  string
 	Addr         string
+	AllowedHosts []string // ALLOWED_HOSTS, comma-separated, in addition to localhost
 }
 
 func Load() Config {
@@ -18,6 +22,7 @@ func Load() Config {
 		Model:        env("ANTHROPIC_MODEL", "claude-opus-5-5"),
 		ProviderURL:  env("PROVIDER_URL", "http://localhost:9090"),
 		Addr:         env("ADDR", ":8000"),
+		AllowedHosts: strings.FieldsFunc(strings.ToLower(os.Getenv("ALLOWED_HOSTS")), func(r rune) bool { return r == ',' || r == ' ' }),
 	}
 }
 

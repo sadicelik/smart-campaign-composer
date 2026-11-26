@@ -9,6 +9,7 @@ import (
 	"embed"
 	"encoding/json"
 	"fmt"
+	"io"
 	"strings"
 	"text/template"
 
@@ -65,10 +66,9 @@ func (g Generator) Rule(ctx context.Context, brief string) (audience.Rule, error
 // Content streams copy for langs; onDelta(attempt, text) lets the UI restart its preview on a repair attempt.
 func (g Generator) Content(ctx context.Context, brief string, r audience.Rule, langs []string,
 	longest content.Longest, onDelta func(attempt int, text string)) (content.Content, error) {
-	allowLinks := strings.Contains(brief, "http://") || strings.Contains(brief, "https://")
 	system := render("content.tmpl", map[string]any{
 		"Langs": strings.Join(langs, ", "), "MaxSMS": content.MaxSMS, "MaxSubject": content.MaxSubject,
-		"LongestName": longest["first_name"], "AllowLinks": allowLinks,
+		"LongestName": longest["first_name"], "AllowLinks": content.BriefLinks(brief) != nil,
 		"Audience": strings.Join(audience.Describe(r), "; "),
 	})
 	req := llm.Request{Kind: "content", System: system, Schema: content.Schema(langs),
@@ -80,7 +80,7 @@ func (g Generator) Content(ctx context.Context, brief string, r audience.Rule, l
 		if errs := strictUnmarshal(raw, &c); errs != nil {
 			return errs, nil
 		}
-		return content.ValidateChannels(c, langs, r.Channels, longest, allowLinks), nil
+		return content.ValidateChannels(c, langs, r.Channels, longest, brief), nil
 	})
 	return c, err
 }
@@ -122,6 +122,9 @@ func strictUnmarshal(raw string, v any) []audience.FieldError {
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
 		return []audience.FieldError{{Path: "$", Msg: "invalid JSON: " + err.Error()}}
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return []audience.FieldError{{Path: "$", Msg: "return exactly one JSON object and nothing after it"}}
 	}
 	return nil
 }

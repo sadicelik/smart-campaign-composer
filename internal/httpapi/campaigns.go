@@ -41,13 +41,9 @@ func (s *Server) view(ctx context.Context, c store.Campaign) (campaignView, erro
 		return v, err
 	}
 	if c.Content != nil {
-		v.Errors = append(v.Errors, content.ValidateChannels(c.Content, v.Languages, c.Rule.Channels, v.Longest, hasLink(c.Brief))...)
+		v.Errors = append(v.Errors, content.ValidateChannels(c.Content, v.Languages, c.Rule.Channels, v.Longest, c.Brief)...)
 	}
 	return v, nil
-}
-
-func hasLink(brief string) bool {
-	return strings.Contains(brief, "http://") || strings.Contains(brief, "https://")
 }
 
 func (s *Server) createCampaign(w http.ResponseWriter, r *http.Request) {
@@ -72,29 +68,38 @@ func (s *Server) createCampaign(w http.ResponseWriter, r *http.Request) {
 	s.respond(w, r.Context(), 201, id, nil)
 }
 
-// llmFailed maps generator errors to HTTP answers and counts outcomes.
-func (s *Server) llmFailed(w http.ResponseWriter, kind string, err error) bool {
+// llmError counts the outcome of a generator call and maps a failure to an HTTP
+// status and body; it returns nil on success. Used for JSON and SSE answers alike.
+func (s *Server) llmError(kind string, err error) (int, *apiError) {
 	var ue *compose.UnsupportedError
 	var ve *compose.ValidationError
-	outcome := "ok"
+	outcome, status, e := "ok", 0, (*apiError)(nil)
 	switch {
 	case err == nil:
 	case errors.As(err, &ue):
-		outcome = "unsupported"
-		fail(w, 422, "unsupported", "Bu kısmı anlayamadım: "+strings.Join(ue.Parts, "; "), ue.Parts)
+		outcome, status = "unsupported", 422
+		e = &apiError{Error: "unsupported", Message: "Bu kısmı anlayamadım: " + strings.Join(ue.Parts, "; "), Details: ue.Parts}
 	case errors.As(err, &ve):
-		outcome = "invalid"
+		outcome, status = "invalid", 422
 		s.count("llm_validation_failures_total", fmt.Sprintf("kind=%q", kind))
-		fail(w, 422, "invalid_"+kind, "the model's answer did not pass validation", ve.Errors)
+		e = &apiError{Error: "invalid_" + kind, Message: "the model's answer did not pass validation", Details: ve.Errors}
 	case errors.Is(err, llm.ErrRefused):
-		outcome = "refused"
-		fail(w, 502, "llm_refused", "the model declined this brief", nil)
+		outcome, status = "refused", 502
+		e = &apiError{Error: "llm_refused", Message: "the model declined this brief"}
 	default:
-		outcome = "error"
-		fail(w, 502, "llm_error", "the model could not be reached; try again", nil)
+		outcome, status = "error", 502
+		e = &apiError{Error: "llm_error", Message: "the model could not be reached; try again"}
 	}
 	s.count("llm_requests_total", fmt.Sprintf("kind=%q,outcome=%q", kind, outcome))
-	return err != nil
+	return status, e
+}
+
+func (s *Server) llmFailed(w http.ResponseWriter, kind string, err error) bool {
+	status, e := s.llmError(kind, err)
+	if e != nil {
+		writeJSON(w, status, e)
+	}
+	return e != nil
 }
 
 func (s *Server) respond(w http.ResponseWriter, ctx context.Context, status int, id int64, prevLangs []string) {

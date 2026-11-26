@@ -122,3 +122,13 @@ func TestCannedSamplePassesValidators(t *testing.T) {
 		}
 	}
 }
+
+func TestTrailingTextAfterJSONIsRepaired(t *testing.T) {
+	f := llm.NewFake(llm.Reply{Text: validRule + `{"extra":1}`}, llm.Reply{Text: validRule})
+	if _, err := (Generator{LLM: f}).Rule(context.Background(), brief); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Requests) != 2 {
+		t.Fatalf("calls = %d, want 2 (trailing JSON must trigger a repair)", len(f.Requests))
+	}
+}

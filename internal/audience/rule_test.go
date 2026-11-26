@@ -74,3 +74,14 @@ func TestFoldTR(t *testing.T) {
 		t.Error("ğ must not fold to g")
 	}
 }
+
+func TestDuplicateChannelsRejected(t *testing.T) {
+	r := sampleRule()
+	r.Channels = []string{"sms", "sms"}
+	for _, e := range Validate(r) {
+		if e.Path == "channels[1]" {
+			return
+		}
+	}
+	t.Fatalf("duplicate channel must fail: %v", Validate(r))
+}

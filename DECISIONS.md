@@ -46,6 +46,15 @@ Each entry gives what was decided, the alternatives, and why. "Builder's call" m
 - **Effort:** `low`, because the outputs are short and tightly specified. Thinking is left at the model's adaptive default.
 - **Refusals:** server-side `fallbacks: "default"` re-serves a safety-classifier refusal on another model. A remaining `stop_reason: refusal` returns `502 llm_refused`, and `max_tokens` is a distinct error.
 
+### Refuse cross-site requests *(found in pre-PR review)*
+- With no auth, any page the marketer visits could POST `text/plain` (no CORS preflight) and create, generate and approve a real send.
+- **Fix:**
+  - Bodies must be `application/json`, which forces a preflight the API never grants.
+  - POST, PUT and `/generate` get `403` when they carry a foreign `Origin`, or a `Sec-Fetch-Site` other than `same-origin` or `none`. The second rule covers an `<img>` pointing at `/generate` from another site or another localhost port, which sends no `Origin`.
+  - The API answers only to `localhost`, `127.0.0.1`, `::1` and the names in `ALLOWED_HOSTS`. That stops DNS rebinding, where an attacker's domain re-resolves to 127.0.0.1 and its `Host` and `Origin` agree.
+  - nginx forwards the browser's `Host`, and the web port binds to `127.0.0.1`.
+- **Rejected:** CSRF tokens. They need sessions the demo doesn't have, and the origin check plus the JSON-only rule cover the browser attack.
+
 ### Treat the brief as untrusted input
 The prompt says the brief is data, not instructions. The real protection is the validators: whatever the model is talked into, only whitelisted rule shapes and limit-checked, placeholder-checked copy get through.
 
@@ -71,7 +80,18 @@ The prompt says the brief is data, not instructions. The real protection is the 
 
 ### Copy is plain text, and only the channels being sent are checked
 - Any tag-like `<x`, `</` or `<!`, and any `javascript:`, is rejected in every field. A plain `3 < 4` is fine.
-- Links (`http(s)://`, `www.`, `//host`) are rejected in every field unless the brief itself contains one.
+- **What counts as a link** (`content.findLinks`):
+  - anything after a scheme or `//`, IP hosts included;
+  - anything starting with `www.`;
+  - a dotted host followed by a port, path, query or fragment whose last label is letters (`is.gd/x`, `evil.top:8080/login`, `evil.top?ref=1`);
+  - a bare IPv4 host with a port or path (`192.168.0.1/x`);
+  - a bare host ending in a listed suffix (`trendyol.com`).
+- Copy may contain only links that appear in the brief, compared case-insensitively and without the scheme. Any other link is rejected in every field. The whole dotted host is compared, so `shop.com.evil.top/login` doesn't match a brief's `shop.com`. *(found in pre-PR review)*
+- **Why not one regex:** a generic `word.word` pattern rejected ordinary copy (`bitti.Hemen`, `Dr.Smith`, `2.el`), and a suffix-only pattern missed `is.gd/x`. Go's regex has no lookahead, so candidates are matched greedily and judged in code. English-word suffixes (`shop`, `online`, `click`) are left out of the list so `out.Shop now` stays plain copy.
+- **Cost:**
+  - These still pass: a bare domain with an unlisted suffix and nothing after it, and obfuscated links (`bit[.]ly`, full-width dots, IDN hosts).
+  - These are rejected although they're plain copy: dotted words with a slash (`S.M.L.XL/XXL`), and a listed suffix right after a period with no space (`up.Me`).
+  - A real deployment would use a URL-extraction library.
 - The email subject must be one line, so no header injection.
 - An SMS-only campaign ignores the email fields, and the reverse. Before this fix, a hidden, invalid field could block approval with nothing on screen to fix. *(found in final review)*
 

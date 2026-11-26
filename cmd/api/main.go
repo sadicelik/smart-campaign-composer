@@ -55,7 +55,7 @@ func main() {
 	workersDone := make(chan struct{})
 	go func() { workers.Run(ctx); close(workersDone) }()
 
-	api := &httpapi.Server{DB: db, Gen: compose.Generator{LLM: model}, LLMName: model.Name(), Workers: workers, Metrics: metrics}
+	api := &httpapi.Server{DB: db, Gen: compose.Generator{LLM: model}, LLMName: model.Name(), Workers: workers, Metrics: metrics, AllowedHosts: cfg.AllowedHosts}
 	srv := &http.Server{Addr: cfg.Addr, Handler: api.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		log.Printf("api listening on %s (llm: %s)", cfg.Addr, model.Name())

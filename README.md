@@ -31,7 +31,7 @@ The default model is `claude-opus-5-5`. Set `ANTHROPIC_MODEL` to override it.
 
 ```sh
 make test         # everything, inside Docker: Go (with -race) + web tests. No API key needed.
-make test-local   # same, on the host (needs Go 1.27 and Node 22); Postgres still runs in Docker
+make test-local   # same, on the host (needs Go 1.27 and Node 22; runs npm ci); Postgres still runs in Docker
 ```
 
 The Go integration tests use a real Postgres and the mock provider with high fault rates. They cover:
@@ -65,7 +65,7 @@ The Go integration tests use a real Postgres and the mock provider with high fau
 
 ```
 cmd/api            wiring: config, migrations, seed, workers, HTTP
-cmd/mockprovider   fake provider (env: FAIL_RATE, RATE_LIMIT_RATE, TIMEOUT_RATE, LATENCY_*_MS, MAX_RPS)
+cmd/mockprovider   fake provider (env: FAIL_RATE, RATE_LIMIT_RATE, TIMEOUT_RATE, TIMEOUT_SLEEP_MS, LATENCY_MIN_MS, LATENCY_MAX_MS, MAX_RPS, SEED, PORT)
 internal/audience  rule types, validation, Turkish-aware city folding, SQL builder
 internal/content   copy validation, SMS encoding/segments, rendering
 internal/llm       LLM interface, Claude client, scripted Fake
@@ -89,6 +89,7 @@ web/               Vue 3 app (composer, dashboard, campaigns list)
 | POST | `/api/campaigns/{id}/approve` `{version}` | 202, or 409 (stale or already approved), or 422 (invalid or empty audience) |
 | GET | `/api/campaigns/{id}/events` | SSE: per-channel status counts and recent failures, every second |
 | GET | `/api/stats/stream` | SSE: messages per second per channel |
+| GET | `/api/meta` | `{"llm": "mock"}` or `{"llm": "claude:<model>"}`; drives the mock banner |
 | GET | `/healthz`, `/metrics` | health and Prometheus metrics |
 
 ## Known limits and what I left out
@@ -99,9 +100,9 @@ web/               Vue 3 app (composer, dashboard, campaigns list)
 - **SMS limit is a literal 160 characters,** as the brief says. The UI shows the encoding and segment count as information. Turkish letters such as `ş ğ ı İ` force UCS-2, where one segment holds 70 characters. See DECISIONS.md.
 - **The mock LLM ignores the brief.** It always returns the sample campaign, which keeps `docker compose up` usable without a key.
 - **The rule editor** changes or removes existing conditions and channels. It can't add new conditions; rewrite the brief for that.
-- **No authentication.** It's a single-tenant demo.
+- **No authentication.** It's a single-tenant demo. The web port binds to `127.0.0.1` only. The API refuses cross-site requests: POST/PUT need `application/json`, and a foreign `Origin` gets `403`. It answers only to `localhost`; set `ALLOWED_HOSTS` in `.env` to serve another host name.
 - **Measured throughput is 70–85 msgs/s per channel against the mock** (16 workers per channel). The injected 429s and their backoff keep it under the 100/s cap.
 
 ## Working with AI on this repo
 
-`CLAUDE.md` holds the commands, layout and invariants. `.claude/settings.json` runs `gofmt` and `go vet` after every Go edit Claude makes. The Claude Code sessions used to build this are exported in [`ai-sessions/`](ai-sessions/).
+`CLAUDE.md` holds the commands, layout and invariants. `.claude/settings.json` runs `gofmt` and `go vet` after every Go edit Claude makes (the hook needs `python3`). The Claude Code sessions used to build this are exported in [`ai-sessions/`](ai-sessions/).

@@ -42,17 +42,78 @@ type Longest map[string]int
 var (
 	// Copy is plain text: any tag-like "<x", "</" or "<!" is rejected, as is a javascript: URL.
 	markupRe = regexp.MustCompile(`<[A-Za-z/!]|(?i)javascript:`)
-	linkRe   = regexp.MustCompile(`(?i)https?://|www\.|//[a-z0-9]`)
+	// linkCandRe finds things that might be links; isLink decides. RE2 has no lookahead,
+	// so the whole dotted host is matched greedily and judged in code.
+	linkCandRe = regexp.MustCompile(`(?i)(?:https?:)?//\S+|\bwww\.\S+|\b[a-z0-9_-]+(?:\.[a-z0-9_-]+)+(?:(?::\d+)?[/?#]\S*|:\d+)?`)
+	ipv4Re     = regexp.MustCompile(`^\d{1,3}(?:\.\d{1,3}){3}$`)
+	// Bare-host suffixes that count as a link even without a path. English words
+	// (shop, online, click…) are left out so "out.Shop now" stays plain copy.
+	linkSuffixes = []string{"com", "net", "org", "info", "biz", "io", "co", "me", "ly", "gl", "to", "gg", "dev", "ai", "xyz", "tr", "uk", "de", "eu", "us", "ru"}
 )
 
+// findLinks returns the links in s. A link is anything after a scheme or "//" (IP
+// hosts included), anything starting with "www.", a dotted host followed by a port,
+// path, query or fragment whose last label is letters (is.gd/x, evil.top:8080/x), or a bare host ending in a
+// listed suffix (trendyol.com). Prices, times and "bitti.Hemen" are not links.
+// shortcut: obfuscated links (bit[.]ly, full-width dots, IDN hosts) still pass; a real deployment would use a URL-extraction library.
+func findLinks(s string) []string {
+	var out []string
+	for _, m := range linkCandRe.FindAllString(s, -1) {
+		low := strings.ToLower(m)
+		if strings.Contains(low, "//") || strings.HasPrefix(low, "www.") {
+			out = append(out, m)
+			continue
+		}
+		// A port, path, query or fragment after the host makes it a link, whatever the suffix.
+		host, tail := low, ""
+		if k := strings.IndexAny(low, ":/?#"); k >= 0 {
+			host, tail = low[:k], low[k:]
+		}
+		labels := strings.Split(host, ".")
+		if tail != "" && ipv4Re.MatchString(host) {
+			out = append(out, m) // 192.168.0.1/x, 10.0.0.7:8080
+			continue
+		}
+		last := labels[len(labels)-1]
+		if strings.Trim(last, "abcdefghijklmnopqrstuvwxyz") != "" || len(last) < 2 {
+			continue // "99.99", "v2.0", "3.5gb": last label is not a word
+		}
+		if tail != "" || slices.Contains(linkSuffixes, last) {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// BriefLinks returns the normalized links the marketer's brief contains; copy may use only these.
+func BriefLinks(brief string) []string {
+	var out []string
+	for _, m := range findLinks(brief) {
+		out = append(out, normLink(m))
+	}
+	return out
+}
+
+// normLink lowercases and drops scheme, "www." and trailing punctuation, so
+// "HTTPS://Shop.example/sale." and "shop.example/sale" compare equal.
+func normLink(s string) string {
+	s = strings.ToLower(s)
+	for _, p := range []string{"https://", "http://", "//"} {
+		s = strings.TrimPrefix(s, p)
+	}
+	s = strings.TrimPrefix(s, "www.")
+	return strings.TrimRight(s, ".,;:!?)'\"")
+}
+
 // Validate checks every field of both channels. See ValidateChannels.
-func Validate(c Content, langs []string, longest Longest, allowLinks bool) []FieldError {
-	return ValidateChannels(c, langs, []string{"sms", "email"}, longest, allowLinks)
+func Validate(c Content, langs []string, longest Longest, brief string) []FieldError {
+	return ValidateChannels(c, langs, []string{"sms", "email"}, longest, brief)
 }
 
 // ValidateChannels checks the limits of the channels that will be sent. langs must be
-// exactly the audience languages. allowLinks is true only when the brief itself had a URL.
-func ValidateChannels(c Content, langs, channels []string, longest Longest, allowLinks bool) []FieldError {
+// exactly the audience languages. Copy may only contain links that appear in brief.
+func ValidateChannels(c Content, langs, channels []string, longest Longest, brief string) []FieldError {
+	allowed := BriefLinks(brief)
 	var errs []FieldError
 	add := func(path, format string, a ...any) {
 		errs = append(errs, FieldError{Path: path, Msg: fmt.Sprintf(format, a...)})
@@ -87,8 +148,10 @@ func ValidateChannels(c Content, langs, channels []string, longest Longest, allo
 			if markupRe.MatchString(s) {
 				add(path, "must be plain text: no HTML tags or javascript: links")
 			}
-			if !allowLinks && linkRe.MatchString(s) {
-				add(path, "links are only allowed when the brief contains one")
+			for _, m := range findLinks(s) {
+				if !slices.Contains(allowed, normLink(m)) {
+					add(path, "link %q is not in the brief; only links the brief contains are allowed", m)
+				}
 			}
 		}
 		if slices.Contains(channels, "sms") {

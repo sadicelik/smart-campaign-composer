@@ -5,9 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
+	"mime"
+	"net"
 	"net/http"
+	"net/url"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -21,6 +27,8 @@ type Server struct {
 	LLMName string
 	Workers *send.Workers // nil in tests that don't send
 	Metrics *send.Metrics
+	// AllowedHosts are extra Host names (besides localhost) the API answers to.
+	AllowedHosts []string
 }
 
 func (s *Server) Handler() http.Handler {
@@ -39,7 +47,7 @@ func (s *Server) Handler() http.Handler {
 	})
 	mux.HandleFunc("GET /healthz", s.health)
 	mux.HandleFunc("GET /metrics", s.metrics)
-	return mux
+	return s.sameOrigin(mux)
 }
 
 type apiError struct {
@@ -58,11 +66,56 @@ func fail(w http.ResponseWriter, status int, code, msg string, details any) {
 	writeJSON(w, status, apiError{Error: code, Message: msg, Details: details})
 }
 
-// readJSON decodes a size-limited body, rejecting unknown fields.
+// sameOrigin blocks requests from other sites. Without it any page the marketer
+// visits could POST text/plain (no CORS preflight) or load /generate in an <img>,
+// and create, generate and approve a send. Three checks:
+//   - Host must be ours, which stops DNS rebinding (evil.example resolving to 127.0.0.1);
+//   - a state-changing request must not carry a foreign Origin;
+//   - and Sec-Fetch-Site must be same-origin, none or absent (covers <img>/<script>, which send no Origin).
+func (s *Server) sameOrigin(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.ownHost(r.Host) {
+			fail(w, 403, "unknown_host", "this host name is not served here", nil)
+			return
+		}
+		changes := r.Method != http.MethodGet || strings.HasSuffix(r.URL.Path, "/generate")
+		if changes {
+			o := r.Header.Get("Origin")
+			u, err := url.Parse(o)
+			if o != "" && (err != nil || u.Host != r.Host) || !slices.Contains([]string{"", "same-origin", "none"}, r.Header.Get("Sec-Fetch-Site")) {
+				fail(w, 403, "cross_origin", "requests from other sites are not allowed", nil)
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) ownHost(hostport string) bool {
+	h := hostport
+	if host, _, err := net.SplitHostPort(hostport); err == nil {
+		h = host
+	}
+	h = strings.Trim(strings.ToLower(h), "[]")
+	return h == "localhost" || h == "127.0.0.1" || h == "::1" || slices.Contains(s.AllowedHosts, h)
+}
+
+// readJSON decodes exactly one size-limited JSON value, rejecting unknown fields.
+// Requiring application/json also forces a CORS preflight for cross-site callers.
 func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
+	if mt, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); mt != "application/json" {
+		fail(w, 415, "unsupported_media_type", "send Content-Type: application/json", nil)
+		return false
+	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(v); err != nil {
+	err := dec.Decode(v)
+	if err == nil {
+		if _, tail := dec.Token(); tail != io.EOF {
+			err = errors.New("body must be exactly one JSON object")
+		}
+	}
+	if err != nil {
 		fail(w, 400, "bad_request", err.Error(), nil)
 		return false
 	}

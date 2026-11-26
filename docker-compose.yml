@@ -34,7 +34,7 @@ services:
 
   web:
     build: { context: ., dockerfile: deploy/web.Dockerfile }
-    ports: ["8080:80"]
+    ports: ["127.0.0.1:8080:80"] # localhost only: no auth, so not exposed to the network
     depends_on: [api]
 
 volumes:

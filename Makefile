@@ -15,7 +15,7 @@ test-web:
 test-local:
 	$(TEST_COMPOSE) up -d --wait postgres-test
 	TEST_DATABASE_URL=postgres://test:test@localhost:5433/test?sslmode=disable go test ./... -race -count=1
-	cd web && npx vitest run
+	cd web && npm ci --no-audit --no-fund && npx vitest run
 
 up:
 	docker compose up --build

@@ -1,6 +1,6 @@
 # AI sessions
 
-Exports of the Claude Code sessions used to build this project (`/export` in Claude Code). They were scrubbed of API keys and personal information before committing.
+Exports of the Claude Code sessions used to build this project (`/export` in Claude Code). Each export is scrubbed of API keys and personal information before it is committed.
 
 How the work was run:
 

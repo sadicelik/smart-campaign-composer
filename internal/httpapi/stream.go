@@ -70,10 +70,8 @@ func (s *Server) generate(w http.ResponseWriter, r *http.Request) {
 	cont, err := s.Gen.Content(ctx, c.Brief, c.Rule, langs, longest, func(attempt int, text string) {
 		out.send("delta", map[string]any{"attempt": attempt, "text": text})
 	})
-	if err != nil {
-		rec := errorRecorder{}
-		s.llmFailed(&rec, "content", err)
-		out.send("error", rec.body)
+	if _, e := s.llmError("content", err); e != nil {
+		out.send("error", e)
 		return
 	}
 	version, err := store.SetContent(ctx, s.DB, id, c.Version, cont)
@@ -92,24 +90,6 @@ func (s *Server) generate(w http.ResponseWriter, r *http.Request) {
 	}
 	out.send("done", map[string]any{"content": cont, "version": version, "errors": v.Errors})
 }
-
-// errorRecorder captures the JSON body llmFailed would write, to reuse it as an SSE event.
-type errorRecorder struct {
-	h    http.Header
-	body json.RawMessage
-}
-
-func (r *errorRecorder) Header() http.Header {
-	if r.h == nil {
-		r.h = http.Header{}
-	}
-	return r.h
-}
-func (r *errorRecorder) Write(b []byte) (int, error) {
-	r.body = append(r.body, b...)
-	return len(b), nil
-}
-func (r *errorRecorder) WriteHeader(int) {}
 
 // events pushes campaign progress every second until the client leaves.
 func (s *Server) events(w http.ResponseWriter, r *http.Request) {

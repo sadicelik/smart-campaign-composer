@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -55,8 +54,7 @@ func Approve(ctx context.Context, db *pgxpool.Pool, campaignID int64, version in
 	if err != nil {
 		return 0, err
 	}
-	allowLinks := strings.Contains(brief, "http://") || strings.Contains(brief, "https://")
-	if errs := content.ValidateChannels(c, langs, r.Channels, longest, allowLinks); len(errs) > 0 {
+	if errs := content.ValidateChannels(c, langs, r.Channels, longest, brief); len(errs) > 0 {
 		return 0, fmt.Errorf("%w: %v", ErrInvalidContent, errs)
 	}
 

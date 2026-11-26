@@ -62,6 +62,8 @@ func Validate(r Rule) []FieldError {
 	for i, ch := range r.Channels {
 		if !slices.Contains(Channels, ch) {
 			add(fmt.Sprintf("channels[%d]", i), "unknown channel %q (allowed: %v)", ch, Channels)
+		} else if slices.Contains(r.Channels[:i], ch) {
+			add(fmt.Sprintf("channels[%d]", i), "channel %q is listed twice", ch)
 		}
 	}
 

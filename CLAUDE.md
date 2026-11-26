@@ -7,7 +7,7 @@ Smart Campaign Composer: a brief goes to Claude, which returns a validated audie
 - `make test`: all tests inside Docker. This is the gate before every commit.
 - `make test-local`: Go tests on the host against Postgres in Docker (port 5433), then the web tests.
 - `go test ./internal/<pkg>/ -run <Name>`: needs `TEST_DATABASE_URL=postgres://test:test@localhost:5433/test?sslmode=disable` for DB tests. Start the DB with `docker compose -f docker-compose.test.yml -p scc-test up -d --wait postgres-test`.
-- `cd web && npx vitest run`: web tests only.
+- `cd web && npm ci && npx vitest run`: web tests only (`npm ci` once per fresh clone).
 - `docker compose up --build`: the full app on http://localhost:8080.
 
 ## Layout

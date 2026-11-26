@@ -42,6 +42,9 @@ func do(t *testing.T, method, url string, body any) (int, map[string]any) {
 		r = bytes.NewReader(b)
 	}
 	req, _ := http.NewRequest(method, url, r)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -228,5 +231,83 @@ func TestGenerateErrorsArriveAsSSE(t *testing.T) {
 	names, data := sse(t, srv.URL+"/api/campaigns/"+itoa(num(c["id"]))+"/generate", "done")
 	if len(names) != 1 || names[0] != "error" || data[0]["error"] != "empty_audience" {
 		t.Fatalf("names=%v data=%v", names, data)
+	}
+}
+
+func raw(t *testing.T, method, url, ctype, origin, body string) int {
+	t.Helper()
+	req, _ := http.NewRequest(method, url, strings.NewReader(body))
+	if ctype != "" {
+		req.Header.Set("Content-Type", ctype)
+	}
+	if origin != "" {
+		req.Header.Set("Origin", origin)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	return resp.StatusCode
+}
+
+func TestCrossSiteRequestsRejected(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	api := srv.URL + "/api/campaigns"
+	body := `{"brief":"` + brief + `"}`
+	if code := raw(t, "POST", api, "text/plain", "", body); code != 415 {
+		t.Fatalf("text/plain POST: %d, want 415", code)
+	}
+	if code := raw(t, "POST", api, "application/json", "https://evil.example", body); code != 403 {
+		t.Fatalf("cross-origin POST: %d, want 403", code)
+	}
+	if code := raw(t, "POST", api, "application/json", srv.URL, body); code != 201 {
+		t.Fatalf("same-origin POST: %d, want 201", code)
+	}
+	if code := raw(t, "GET", api+"/1/generate", "", "https://evil.example", ""); code != 403 {
+		t.Fatalf("cross-origin generate: %d, want 403", code)
+	}
+	if code := raw(t, "POST", api, "application/json", "", `{"brief":"x"} trailing`); code != 400 {
+		t.Fatalf("trailing data: %d, want 400", code)
+	}
+}
+
+func TestRebindingAndCrossSiteFetchRejected(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	api := srv.URL + "/api/campaigns"
+	// DNS rebinding: attacker domain resolves to us, so Host and Origin agree but are not ours.
+	req, _ := http.NewRequest("POST", api, strings.NewReader(`{"brief":"x"}`))
+	req.Host = "evil.example:8080"
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Origin", "http://evil.example:8080")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != 403 {
+		t.Fatalf("rebinding host: %d, want 403", resp.StatusCode)
+	}
+	// <img src=…/generate> from another site sends no Origin, but browsers mark it cross-site.
+	req, _ = http.NewRequest("GET", api+"/1/generate", nil)
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	resp, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != 403 {
+		t.Fatalf("cross-site fetch of generate: %d, want 403", resp.StatusCode)
+	}
+	// Another localhost port (e.g. a dev server on :3000) is "same-site", not "same-origin".
+	req, _ = http.NewRequest("GET", api+"/1/generate", nil)
+	req.Header.Set("Sec-Fetch-Site", "same-site")
+	resp, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != 403 {
+		t.Fatalf("same-site fetch of generate: %d, want 403", resp.StatusCode)
 	}
 }
