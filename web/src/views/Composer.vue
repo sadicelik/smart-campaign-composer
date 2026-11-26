@@ -1,0 +1,258 @@
+<script setup>
+import { computed, onBeforeUnmount, reactive, ref } from 'vue'
+import { api, stream } from '../api.js'
+import { partialContent, render } from '../lib/sms.js'
+import RuleChips from '../components/RuleChips.vue'
+import ChannelEditor from '../components/ChannelEditor.vue'
+
+const sample =
+  "Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun."
+
+const brief = ref('')
+const campaign = ref(null) // server view: rule, counts, description, languages, longest, content, errors, version
+const stage = ref('idle') // idle | reading | writing | ready
+const problem = ref('') // last error, shown near the action that caused it
+const unsupported = ref([])
+const draft = ref({}) // content shown in the editors (streaming or editable)
+const attempt = ref(1)
+const lang = ref('tr')
+const local = reactive({}) // editor id -> valid (client-side check)
+const saving = ref(false)
+const approving = ref(false)
+const ruleBusy = ref(false)
+const regenerate = ref(false)
+const preview = reactive({ first_name: 'Ayşe', city: 'İstanbul' })
+let closeStream = () => {}
+onBeforeUnmount(() => closeStream())
+
+const languages = computed(() => campaign.value?.languages ?? [])
+const channels = computed(() => campaign.value?.rule.channels ?? [])
+const total = computed(() => (campaign.value ? campaign.value.counts.sms + campaign.value.counts.email : 0))
+const serverErrors = (path) => (campaign.value?.errors ?? []).filter((e) => e.path === path).map((e) => e.msg)
+const langName = { tr: 'Turkish', en: 'English' }
+const canApprove = computed(
+  () => stage.value === 'ready' && !saving.value && total.value > 0 &&
+    !(campaign.value?.errors ?? []).length && Object.values(local).every(Boolean),
+)
+
+async function generate() {
+  closeStream()
+  problem.value = ''
+  unsupported.value = []
+  regenerate.value = false
+  stage.value = 'reading'
+  try {
+    campaign.value = await api.create(brief.value)
+    write()
+  } catch (e) {
+    stage.value = 'idle'
+    if (e.code === 'unsupported') unsupported.value = e.details
+    else problem.value = e.message
+  }
+}
+
+function write() {
+  stage.value = 'writing'
+  regenerate.value = false
+  problem.value = ''
+  draft.value = {}
+  attempt.value = 1
+  lang.value = languages.value[0] ?? 'tr'
+  let buf = ''
+  closeStream = stream(`/campaigns/${campaign.value.id}/generate`, {
+    delta: (d) => {
+      if (d.attempt !== attempt.value) {
+        attempt.value = d.attempt // a repair round started: restart the preview
+        buf = ''
+      }
+      buf += d.text
+      draft.value = partialContent(buf)
+    },
+    done: async (d) => {
+      closeStream()
+      draft.value = d.content
+      campaign.value = await api.get(campaign.value.id)
+      stage.value = 'ready'
+    },
+    error: (d) => {
+      closeStream()
+      stage.value = campaign.value?.content ? 'ready' : 'idle'
+      problem.value = d?.message ?? 'Lost the connection while writing drafts. Try again.'
+      if (d?.details) problem.value += ' ' + d.details.map((x) => `${x.path}: ${x.msg}`).join('; ')
+    },
+  })
+}
+
+async function applyRule(rule) {
+  ruleBusy.value = true
+  problem.value = ''
+  try {
+    campaign.value = await api.putRule(campaign.value.id, rule, campaign.value.version)
+    regenerate.value = campaign.value.regenerate_suggested
+  } catch (e) {
+    problem.value = e.details ? e.details.map((x) => `${x.path}: ${x.msg}`).join('; ') : e.message
+  } finally {
+    ruleBusy.value = false
+  }
+}
+
+let saveTimer
+function edit(l, channel, field, value) {
+  draft.value[l][channel][field] = value
+  clearTimeout(saveTimer)
+  saving.value = true
+  saveTimer = setTimeout(save, 500)
+}
+
+async function save() {
+  try {
+    campaign.value = await api.putContent(campaign.value.id, draft.value, campaign.value.version)
+  } catch (e) {
+    problem.value = e.status === 409 ? 'Someone else changed this campaign. Reload the page.' : e.message
+  } finally {
+    saving.value = false
+  }
+}
+
+async function approve() {
+  approving.value = true
+  problem.value = ''
+  try {
+    await api.approve(campaign.value.id, campaign.value.version)
+    location.hash = `#/campaigns/${campaign.value.id}`
+  } catch (e) {
+    problem.value = e.message
+  } finally {
+    approving.value = false
+  }
+}
+
+const field = (l, ch, f) => draft.value?.[l]?.[ch]?.[f] ?? ''
+</script>
+
+<template>
+  <div class="workspace">
+    <section class="left" aria-labelledby="brief-h">
+      <h2 id="brief-h">What do you want to send?</h2>
+      <label for="brief" class="sr-only">Campaign brief</label>
+      <textarea id="brief" v-model="brief" rows="6" maxlength="2000"
+        placeholder="Describe the audience, the offer and the tone, in Turkish or English." />
+      <div class="row">
+        <button type="button" :disabled="!brief.trim() || stage === 'reading' || stage === 'writing'" @click="generate">
+          {{ stage === 'reading' ? 'Reading the brief…' : 'Create campaign' }}
+        </button>
+        <button v-if="!brief" type="button" class="link" @click="brief = sample">Use the sample brief</button>
+      </div>
+
+      <div v-if="unsupported.length" class="notice error" role="alert">
+        <p><strong>Bu kısmı anlayamadım:</strong> {{ unsupported.join('; ') }}</p>
+        <p>The audience can use city, age, language and cart, purchase or product-view activity. Rewrite that part and try again.</p>
+      </div>
+
+      <template v-if="campaign">
+        <h2>Audience</h2>
+        <p class="count" aria-live="polite">
+          <strong>{{ campaign.counts.total.toLocaleString('tr-TR') }}</strong> people match.
+          <span v-if="channels.includes('sms')">{{ campaign.counts.sms.toLocaleString('tr-TR') }} accept SMS.</span>
+          <span v-if="channels.includes('email')">{{ campaign.counts.email.toLocaleString('tr-TR') }} accept email.</span>
+        </p>
+        <RuleChips :rule="campaign.rule" :busy="ruleBusy" :disabled="stage === 'writing'" @apply="applyRule" />
+        <div v-if="regenerate" class="notice">
+          <p>The audience now has different languages than the drafts.</p>
+          <button type="button" class="secondary" @click="write">Write drafts again</button>
+        </div>
+      </template>
+    </section>
+
+    <section class="right" aria-labelledby="drafts-h">
+      <h2 id="drafts-h">Drafts</h2>
+      <p v-if="!campaign" class="empty">Drafts appear here once the audience is ready.</p>
+      <template v-else>
+        <div class="tabs" role="tablist" aria-label="Language">
+          <button v-for="l in languages" :key="l" role="tab" type="button" :aria-selected="lang === l"
+            :class="{ active: lang === l }" @click="lang = l">{{ langName[l] }}</button>
+          <span v-if="stage === 'writing'" class="writing" aria-live="polite">
+            Claude is writing{{ attempt > 1 ? ` (fixing round ${attempt - 1})` : '' }}…
+          </span>
+        </div>
+        <template v-for="l in languages" :key="l">
+          <div v-show="lang === l" class="drafts" role="tabpanel">
+            <ChannelEditor v-if="channels.includes('sms')" :id="`${l}-sms`" label="SMS" kind="sms"
+              :model-value="field(l, 'sms', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
+              :server-errors="serverErrors(`${l}.sms.body`)"
+              @update:model-value="edit(l, 'sms', 'body', $event)" @validity="local[`${l}-sms`] = $event" />
+            <template v-if="channels.includes('email')">
+              <ChannelEditor :id="`${l}-subject`" label="Email subject" kind="subject"
+                :model-value="field(l, 'email', 'subject')" :longest="campaign.longest" :streaming="stage !== 'ready'"
+                :server-errors="serverErrors(`${l}.email.subject`)"
+                @update:model-value="edit(l, 'email', 'subject', $event)" @validity="local[`${l}-subject`] = $event" />
+              <ChannelEditor :id="`${l}-body`" label="Email body" kind="body"
+                :model-value="field(l, 'email', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
+                :server-errors="serverErrors(`${l}.email.body`)"
+                @update:model-value="edit(l, 'email', 'body', $event)" @validity="local[`${l}-body`] = $event" />
+            </template>
+            <details v-if="stage === 'ready'" class="preview">
+              <summary>Preview as {{ preview.first_name }} from {{ preview.city }}</summary>
+              <div class="row">
+                <label>First name <input v-model="preview.first_name" /></label>
+                <label>City <input v-model="preview.city" /></label>
+              </div>
+              <p v-if="channels.includes('sms')" class="bubble">{{ render(field(l, 'sms', 'body'), preview) }}</p>
+              <p v-if="channels.includes('email')"><strong>{{ render(field(l, 'email', 'subject'), preview) }}</strong></p>
+              <p v-if="channels.includes('email')" class="mail">{{ render(field(l, 'email', 'body'), preview) }}</p>
+            </details>
+          </div>
+        </template>
+      </template>
+    </section>
+
+    <footer v-if="campaign" class="approve">
+      <p v-if="problem" class="error" role="alert">{{ problem }}</p>
+      <p v-else-if="stage === 'ready' && !canApprove && !saving" class="muted">Fix the highlighted fields to approve.</p>
+      <p v-else-if="saving" class="muted">Saving…</p>
+      <p v-else class="muted">Nothing is sent until you approve.</p>
+      <button type="button" :disabled="!canApprove || approving" @click="approve">
+        Approve and send {{ total.toLocaleString('tr-TR') }} message{{ total === 1 ? '' : 's' }}
+      </button>
+    </footer>
+  </div>
+</template>
+
+<style scoped>
+.workspace {
+  display: grid; grid-template-columns: minmax(300px, 5fr) minmax(360px, 7fr);
+  grid-template-areas: 'left right' 'approve approve'; gap: 32px; padding: 24px; max-width: 1280px; margin: 0 auto;
+}
+.left { grid-area: left; display: grid; gap: 14px; align-content: start; }
+.right { grid-area: right; display: grid; gap: 14px; align-content: start; }
+h2 { font-size: 20px; margin: 8px 0 0; }
+#brief { width: 100%; font: inherit; padding: 12px; border: 1px solid var(--line); border-radius: 6px; line-height: 1.5; resize: vertical; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.count { margin: 0; }
+.count strong { font-size: 28px; font-weight: 600; margin-right: 4px; }
+.count span { color: var(--muted); margin-left: 6px; }
+.notice { padding: 12px 14px; border-radius: 6px; background: var(--warn-bg); display: grid; gap: 8px; }
+.notice p { margin: 0; }
+.notice.error { background: var(--error-bg); color: var(--error); }
+.tabs { display: flex; gap: 4px; align-items: center; border-bottom: 1px solid var(--line); }
+.tabs button { border: 0; background: none; padding: 8px 12px; font: inherit; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
+.tabs button.active { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+.writing { margin-left: auto; color: var(--ok); font-size: 14px; }
+.drafts { display: grid; gap: 18px; }
+.empty { color: var(--muted); }
+.preview summary { cursor: pointer; color: var(--muted); }
+.preview label { display: grid; font-size: 13px; color: var(--muted); }
+.preview input { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; }
+.bubble { background: var(--bubble); padding: 10px 14px; border-radius: 16px 16px 16px 4px; max-width: 46ch; }
+.mail { white-space: pre-wrap; max-width: 66ch; }
+.approve {
+  grid-area: approve; position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center;
+  gap: 16px; padding: 14px 18px; background: #fff; border: 1px solid var(--line); border-radius: 8px;
+}
+.approve p { margin: 0; }
+.muted { color: var(--muted); }
+.error { color: var(--error); }
+@media (max-width: 860px) {
+  .workspace { grid-template-columns: 1fr; grid-template-areas: 'left' 'right' 'approve'; padding: 16px; }
+}
+</style>

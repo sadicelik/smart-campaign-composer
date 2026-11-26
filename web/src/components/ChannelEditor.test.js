@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import ChannelEditor from './ChannelEditor.vue'
+
+const base = { id: 'tr-sms', label: 'SMS', kind: 'sms', longest: { first_name: 12 }, serverErrors: [] }
+
+describe('ChannelEditor', () => {
+  it('shows the counter over the limit as an error and reports invalid', async () => {
+    const w = mount(ChannelEditor, { props: { ...base, modelValue: 'a'.repeat(161) } })
+    const counter = w.get('[data-test=counter]')
+    expect(counter.text()).toContain('161/160')
+    expect(counter.classes()).toContain('over')
+    expect(w.emitted('validity').at(-1)).toEqual([false])
+  })
+
+  it('shows encoding and segments for SMS', () => {
+    const w = mount(ChannelEditor, { props: { ...base, modelValue: 'Merhaba Şule' } })
+    expect(w.get('[data-test=counter]').text()).toContain('UCS-2')
+    expect(w.get('[data-test=counter]').text()).toContain('1 segment')
+  })
+
+  it('explains a malformed placeholder', () => {
+    const w = mount(ChannelEditor, { props: { ...base, modelValue: 'Hi {{ first_name }}' } })
+    expect(w.text()).toContain('Fix the placeholder')
+    expect(w.get('textarea').attributes('aria-invalid')).toBe('true')
+  })
+
+  it('emits edits', async () => {
+    const w = mount(ChannelEditor, { props: { ...base, modelValue: '' } })
+    await w.get('textarea').setValue('Merhaba')
+    expect(w.emitted('update:modelValue').at(-1)).toEqual(['Merhaba'])
+  })
+})

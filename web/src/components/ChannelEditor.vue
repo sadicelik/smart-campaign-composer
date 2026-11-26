@@ -1,0 +1,74 @@
+<script setup>
+import { computed, watchEffect } from 'vue'
+import { MAX, encoding, expandedLength, localErrors } from '../lib/sms.js'
+
+const props = defineProps({
+  id: String,
+  label: String,
+  kind: String, // 'sms' | 'subject' | 'body'
+  modelValue: { type: String, default: '' },
+  longest: { type: Object, default: () => ({}) },
+  serverErrors: { type: Array, default: () => [] },
+  streaming: Boolean,
+})
+const emit = defineEmits(['update:modelValue', 'validity'])
+
+const max = computed(() => MAX[props.kind])
+const length = computed(() => expandedLength(props.modelValue, props.longest))
+const enc = computed(() => (props.kind === 'sms' ? encoding(props.modelValue) : null))
+const errors = computed(() => {
+  const local = props.streaming ? [] : localErrors(props.modelValue, max.value, props.longest)
+  return [...new Set([...local, ...props.serverErrors])]
+})
+const invalid = computed(() => errors.value.length > 0)
+watchEffect(() => emit('validity', !invalid.value))
+
+// Fill of the limit ruler under the field, capped at 100%.
+const fill = computed(() => Math.min(100, (length.value / max.value) * 100))
+</script>
+
+<template>
+  <div class="editor" :class="[kind, { invalid }]">
+    <div class="head">
+      <label :for="id">{{ label }}</label>
+      <span data-test="counter" class="counter" :class="{ over: length > max }">
+        {{ length }}/{{ max }}<template v-if="enc"> · {{ enc.enc }} · {{ enc.segments }} segment{{ enc.segments === 1 ? '' : 's' }}</template>
+      </span>
+    </div>
+    <textarea
+      :id="id"
+      :value="modelValue"
+      :rows="kind === 'body' ? 7 : kind === 'sms' ? 3 : 1"
+      :readonly="streaming"
+      :aria-invalid="invalid ? 'true' : 'false'"
+      :aria-describedby="invalid ? id + '-err' : undefined"
+      @input="emit('update:modelValue', $event.target.value)"
+    />
+    <div v-if="kind !== 'body'" class="ruler" aria-hidden="true">
+      <span :style="{ width: fill + '%' }" :class="{ over: length > max }" />
+    </div>
+    <ul v-if="invalid" :id="id + '-err'" class="errors">
+      <li v-for="e in errors" :key="e">{{ e }}</li>
+    </ul>
+  </div>
+</template>
+
+<style scoped>
+.editor { display: grid; gap: 6px; }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+label { font-weight: 600; }
+.counter { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
+.counter.over { color: var(--error); font-weight: 600; }
+textarea {
+  width: 100%; resize: vertical; font: inherit; line-height: 1.45; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink);
+}
+.sms textarea { border-radius: 16px 16px 16px 4px; background: var(--bubble); }
+textarea[readonly] { color: var(--muted); }
+.invalid textarea { border-color: var(--error); }
+.ruler { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.ruler span { display: block; height: 100%; background: var(--ok); transition: width 0.15s; }
+.ruler span.over { background: var(--error); }
+.errors { margin: 0; padding-left: 18px; color: var(--error); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .ruler span { transition: none; } }
+</style>
