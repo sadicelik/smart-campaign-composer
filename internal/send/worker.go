@@ -88,6 +88,14 @@ func (w *Workers) loop(ctx context.Context, ch string) {
 				store.Release(context.WithoutCancel(ctx), w.DB, batch[i:])
 				return
 			}
+			// The limiter wait or a slow provider may have outlived the lease: renew it, and skip
+			// the row if another worker already reclaimed it.
+			if ok, err := store.Renew(ctx, w.DB, m, w.Lease); !ok {
+				if err != nil && ctx.Err() == nil {
+					log.Printf("renew message %d: %v", m.ID, err)
+				}
+				continue
+			}
 			w.deliver(context.WithoutCancel(ctx), m) // an in-flight send always finishes and is recorded
 		}
 	}
@@ -101,8 +109,9 @@ func (w *Workers) deliver(ctx context.Context, m store.Message) {
 
 	var err error
 	if o.Err == nil && o.Status >= 200 && o.Status < 300 {
-		err = store.MarkSent(ctx, w.DB, m, o.ProviderID)
-		w.Metrics.Add(fmt.Sprintf(`messages_sent_total{channel=%q}`, m.Channel), 1)
+		if err = store.MarkSent(ctx, w.DB, m, o.ProviderID); err == nil {
+			w.Metrics.Add(fmt.Sprintf(`messages_sent_total{channel=%q}`, m.Channel), 1)
+		}
 	} else {
 		reason := fmt.Sprintf("HTTP %d", o.Status)
 		if o.Err != nil {

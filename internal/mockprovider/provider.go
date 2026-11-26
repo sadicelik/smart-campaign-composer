@@ -27,6 +27,7 @@ type Config struct {
 type Stats struct {
 	Deliveries  map[string]int `json:"deliveries"`   // idempotency key -> deliveries
 	ByRecipient map[string]int `json:"by_recipient"` // "channel:to" -> deliveries
+	Replayed    int            `json:"replayed"`     // repeated idempotency keys answered without a new delivery
 	RateLimited int            `json:"rate_limited"`
 	Failed      int            `json:"failed"`
 }
@@ -80,6 +81,7 @@ func (s *Server) send(channel string) http.HandlerFunc {
 
 		s.mu.Lock()
 		if id, ok := s.ids[key]; ok { // replay: same answer, no second delivery
+			s.stats.Replayed++
 			s.mu.Unlock()
 			reply(w, http.StatusAccepted, id)
 			return

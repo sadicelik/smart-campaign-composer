@@ -109,3 +109,14 @@ func TestTimeoutStillDelivers(t *testing.T) {
 		t.Fatalf("lost-response request must still be delivered: %+v", s)
 	}
 }
+
+func TestReplaysAreCounted(t *testing.T) {
+	srv := httptest.NewServer(New(Config{}))
+	defer srv.Close()
+	for range 3 {
+		post(t, srv, "/sms", "msg-r", sms)
+	}
+	if s := stats(t, srv); s.Replayed != 2 {
+		t.Fatalf("Replayed = %d, want 2", s.Replayed)
+	}
+}

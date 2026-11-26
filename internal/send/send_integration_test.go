@@ -229,7 +229,7 @@ func TestFaultyProvider(t *testing.T) {
 	if sent < eligible*9/10 {
 		t.Fatalf("only %d/%d sent despite retries", sent, eligible)
 	}
-	if s.RateLimited == 0 || s.Failed == 0 {
+	if s.RateLimited == 0 || s.Failed == 0 || s.Replayed == 0 {
 		t.Fatalf("faults not exercised: %+v", s)
 	}
 }
@@ -292,5 +292,37 @@ func TestApproveIgnoresContentOfUnsentChannel(t *testing.T) {
 	}
 	if _, err := send.Approve(ctx, db, id, v); err != nil {
 		t.Fatalf("SMS-only approve blocked by email fields: %v", err)
+	}
+}
+
+func TestStaleLeaseCannotUpdate(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 20, "sms")
+	if _, err := send.Approve(ctx, db, id, v); err != nil {
+		t.Fatal(err)
+	}
+	old, err := store.ClaimBatch(ctx, db, "sms", 1, 200*time.Millisecond)
+	if err != nil || len(old) != 1 {
+		t.Fatalf("claim: %v %d", err, len(old))
+	}
+	time.Sleep(300 * time.Millisecond) // lease expires; another worker takes the row
+	fresh, err := store.ClaimBatch(ctx, db, "sms", 1, time.Minute)
+	if err != nil || len(fresh) != 1 || fresh[0].ID != old[0].ID {
+		t.Fatalf("reclaim: %v %+v", err, fresh)
+	}
+	if ok, err := store.Renew(ctx, db, old[0], time.Minute); ok || err != nil {
+		t.Fatalf("stale Renew = %v, %v; want false", ok, err)
+	}
+	if err := store.MarkSent(ctx, db, old[0], "prov-x"); !errors.Is(err, store.ErrLeaseLost) {
+		t.Fatalf("stale MarkSent err = %v, want ErrLeaseLost", err)
+	}
+	var status, provider string
+	db.QueryRow(ctx, `SELECT status, COALESCE(provider_message_id,'') FROM messages WHERE id=$1`, old[0].ID).Scan(&status, &provider)
+	if status != "sending" || provider != "" {
+		t.Fatalf("row changed by stale worker: %s %q", status, provider)
+	}
+	if ok, err := store.Renew(ctx, db, fresh[0], time.Minute); !ok || err != nil {
+		t.Fatalf("owner Renew = %v, %v; want true", ok, err)
 	}
 }

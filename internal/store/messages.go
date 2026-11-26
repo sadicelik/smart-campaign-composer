@@ -2,9 +2,11 @@ package store
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -47,26 +49,40 @@ func ClaimBatch(ctx context.Context, db *pgxpool.Pool, channel string, n int, le
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Message])
 }
 
+// ErrLeaseLost means another worker reclaimed the row after this worker's lease expired.
+var ErrLeaseLost = errors.New("store: lease lost")
+
+// Renew extends the caller's lease; false means the lease was lost and the row must not be sent.
+func Renew(ctx context.Context, db *pgxpool.Pool, m Message, lease time.Duration) (bool, error) {
+	tag, err := db.Exec(ctx, `UPDATE messages SET lease_until=now()+$3::interval
+		WHERE id=$1 AND lease_token=$2::uuid AND status='sending'`, m.ID, m.LeaseToken, lease)
+	return err == nil && tag.RowsAffected() == 1, err
+}
+
+func leased(tag pgconn.CommandTag, err error) error {
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrLeaseLost
+	}
+	return err
+}
+
 // The Mark* updates apply only while the caller still holds the lease.
 
 func MarkSent(ctx context.Context, db *pgxpool.Pool, m Message, providerID string) error {
-	_, err := db.Exec(ctx, `UPDATE messages SET status='sent', provider_message_id=$3, attempts=attempts+1,
-		lease_until=NULL, updated_at=now() WHERE id=$1 AND lease_token=$2::uuid AND status='sending'`, m.ID, m.LeaseToken, providerID)
-	return err
+	return leased(db.Exec(ctx, `UPDATE messages SET status='sent', provider_message_id=$3, attempts=attempts+1,
+		lease_until=NULL, updated_at=now() WHERE id=$1 AND lease_token=$2::uuid AND status='sending'`, m.ID, m.LeaseToken, providerID))
 }
 
 func MarkRetry(ctx context.Context, db *pgxpool.Pool, m Message, delay time.Duration, throttle bool, lastErr string) error {
-	_, err := db.Exec(ctx, `UPDATE messages SET status='retrying', next_attempt_at=now()+$3::interval,
+	return leased(db.Exec(ctx, `UPDATE messages SET status='retrying', next_attempt_at=now()+$3::interval,
 		attempts=attempts+CASE WHEN $4 THEN 0 ELSE 1 END, throttle_attempts=throttle_attempts+CASE WHEN $4 THEN 1 ELSE 0 END,
 		last_error=$5, lease_until=NULL, updated_at=now() WHERE id=$1 AND lease_token=$2::uuid AND status='sending'`,
-		m.ID, m.LeaseToken, delay, throttle, lastErr)
-	return err
+		m.ID, m.LeaseToken, delay, throttle, lastErr))
 }
 
 func MarkFailed(ctx context.Context, db *pgxpool.Pool, m Message, lastErr string) error {
-	_, err := db.Exec(ctx, `UPDATE messages SET status='failed', attempts=attempts+1, last_error=$3,
-		lease_until=NULL, updated_at=now() WHERE id=$1 AND lease_token=$2::uuid AND status='sending'`, m.ID, m.LeaseToken, lastErr)
-	return err
+	return leased(db.Exec(ctx, `UPDATE messages SET status='failed', attempts=attempts+1, last_error=$3,
+		lease_until=NULL, updated_at=now() WHERE id=$1 AND lease_token=$2::uuid AND status='sending'`, m.ID, m.LeaseToken, lastErr))
 }
 
 // Release hands unsent leased rows back to the queue on shutdown.
