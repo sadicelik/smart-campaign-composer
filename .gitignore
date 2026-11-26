@@ -1,0 +1,5 @@
+.DS_Store
+.superpowers/
+.env
+# recruiter mail: private, not for the public repo
+docs/2026-11-25-mail.md

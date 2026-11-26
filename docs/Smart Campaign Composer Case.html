@@ -1,0 +1,324 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Smart Campaign Composer Case (Copy)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: tek sütunlu belge + geniş ekranda solda yapışkan içindekiler; kanal renkleri (SMS/Email) tek dekoratif sistem */
+:root {
+  --bg: #F5F6F8;
+  --surface: #FFFFFF;
+  --ink: #141922;
+  --muted: #5A6272;
+  --line: #DDE1E8;
+  --accent: #2B55D9;
+  --accent-soft: #E6ECFC;
+  --sms: #0E8A6A;
+  --email: #B5541B;
+  --code-bg: #EEF0F4;
+  --warn-bg: #FFF6E5;
+  --warn-ink: #7A4A00;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1218; --surface: #171B23; --ink: #E6E9EF; --muted: #9AA3B2; --line: #2A303C;
+    --accent: #7D9BFF; --accent-soft: #1D2640; --sms: #3CC79F; --email: #F09257;
+    --code-bg: #1E232D; --warn-bg: #2A2112; --warn-ink: #F2C271; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1218; --surface: #171B23; --ink: #E6E9EF; --muted: #9AA3B2; --line: #2A303C;
+  --accent: #7D9BFF; --accent-soft: #1D2640; --sms: #3CC79F; --email: #F09257;
+  --code-bg: #1E232D; --warn-bg: #2A2112; --warn-ink: #F2C271; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--f-body); font-size: 16px; line-height: 1.65;
+  padding-inline: 20px; padding-block: 0 64px;
+}
+.wrap { max-width: 1120px; margin: 0 auto; }
+
+header.top {
+  padding-block: 48px 36px; border-bottom: 1px solid var(--line); margin-bottom: 40px;
+  display: grid; gap: 14px;
+}
+.eyebrow {
+  font-family: var(--f-mono); font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--muted);
+}
+h1 {
+  font-family: var(--f-display); font-weight: 700; font-size: clamp(34px, 6vw, 56px);
+  line-height: 1.04; letter-spacing: -.02em; margin: 0; text-wrap: balance;
+}
+.lede { font-size: 19px; max-width: 62ch; margin: 0; color: var(--ink); }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; color: var(--muted); }
+.meta b { color: var(--ink); font-weight: 600; }
+
+.layout { display: grid; grid-template-columns: 1fr; gap: 40px; }
+@media (min-width: 1000px) { .layout { grid-template-columns: 210px minmax(0, 1fr); gap: 56px; } }
+
+nav.toc { display: none; }
+@media (min-width: 1000px) {
+  nav.toc { display: block; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; font-size: 14px; }
+  nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: t; }
+  nav.toc a { color: var(--muted); text-decoration: none; display: block; padding: 2px 0; }
+  nav.toc a:hover, nav.toc a:focus-visible { color: var(--accent); }
+}
+
+main { min-width: 0; max-width: 760px; }
+section { padding-block: 8px 28px; }
+section + section { border-top: 1px solid var(--line); padding-top: 32px; }
+h2 {
+  font-family: var(--f-display); font-weight: 700; font-size: 27px; letter-spacing: -.01em;
+  line-height: 1.2; margin: 0 0 14px; text-wrap: balance;
+}
+h3 { font-size: 17px; font-weight: 600; margin: 26px 0 8px; }
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 14px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+li::marker { color: var(--muted); }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+strong { font-weight: 600; }
+code {
+  font-family: var(--f-mono); font-size: .88em; background: var(--code-bg);
+  padding: 1px 5px; border-radius: 4px;
+}
+pre {
+  font-family: var(--f-mono); font-size: 13.5px; line-height: 1.55;
+  background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px;
+  padding: 14px 16px; overflow-x: auto; margin: 0 0 16px;
+}
+pre code { background: none; padding: 0; font-size: inherit; }
+
+.brief {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 18px 20px; margin: 6px 0 18px;
+}
+.brief .lbl { font-family: var(--f-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.brief p { font-size: 17.5px; margin: 0; font-style: italic; }
+
+/* Akış: gerçek bir sıra olduğu için numaralı */
+.flow { list-style: none; padding: 0; margin: 8px 0 18px; display: grid; gap: 10px; counter-reset: step; }
+.flow li {
+  counter-increment: step; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px;
+  align-items: start; margin: 0;
+}
+.flow li::before {
+  content: counter(step); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.flow b { display: block; font-weight: 600; }
+.flow span { color: var(--muted); font-size: 15px; }
+
+.chip {
+  display: inline-block; font-family: var(--f-mono); font-size: 12px; font-weight: 500;
+  padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; line-height: 1.6;
+  white-space: nowrap;
+}
+.chip.sms { color: var(--sms); } .chip.email { color: var(--email); }
+
+.table-wrap { overflow-x: auto; margin: 4px 0 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; font-size: 12.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); background: var(--code-bg); }
+tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td code { white-space: nowrap; }
+
+.req { display: grid; gap: 12px; margin: 6px 0 16px; }
+.req > div {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px;
+}
+.req h3 { margin: 0 0 6px; }
+.req ul { margin: 0; }
+
+.note {
+  background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px;
+  padding: 12px 16px; font-size: 15px; margin: 4px 0 16px;
+}
+.note b { font-weight: 600; }
+
+.weights { display: grid; gap: 10px; margin: 6px 0 16px; }
+.w { display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 4px 14px; align-items: center; }
+.w .name { font-size: 15px; }
+.w .pct { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 15px; }
+.w .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--code-bg); overflow: hidden; }
+.w .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+
+footer { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+
+@media (max-width: 480px) {
+  body { font-size: 15.5px; }
+  .lede { font-size: 17px; }
+  h2 { font-size: 23px; }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Insider One · AI Developer Case Study · 2026</div>
+    <h1>Smart Campaign Composer</h1>
+    <p class="lede">Pazarlamacının doğal dille yazdığı bir kampanya isteğini Claude ile hedef kitleye ve SMS ve email mesajlarına çeviren; onaya sunan ve gönderip durumunu canlı gösteren uçtan uca bir sistem kuracaksın.</p>
+    <div class="meta">
+      <span><b>Frontend</b> Vue.js</span>
+      <span><b>Backend</b> Go veya PHP</span>
+      <span><b>LLM</b> Claude API</span>
+      <span><b>Teslim</b> 7 gün içinde</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="İçindekiler">
+      <ol>
+        <li><a href="#baglam">İş bağlamı</a></li>
+        <li><a href="#akis">Kullanıcı akışı</a></li>
+        <li><a href="#gereksinimler">Fonksiyonel gereksinimler</a></li>
+        <li><a href="#ai">AI gereksinimleri</a></li>
+        <li><a href="#kaynaklar">Kaynaklar</a></li>
+        <li><a href="#teknoloji">Teknoloji</a></li>
+        <li><a href="#teslimat">Teslim edilecekler</a></li>
+        <li><a href="#bonus">Bonus</a></li>
+        <li><a href="#ai-kullanimi">AI araçları kullanımı</a></li>
+        <li><a href="#degerlendirme">Değerlendirme</a></li>
+        <li><a href="#sonraki">Sonraki adım</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <section id="baglam">
+        <h2>İş bağlamı</h2>
+        <p>Insider One müşterileri her gün milyonlarca kişiye SMS ve email gönderiyor. Bir kampanya hazırlamak için kitleyi tanımlamak, her kanal için metin yazmak ve karakter limitlerine uymak gerekiyor. Bu case'te pazarlamacının yalnızca ne istediğini yazdığı, gerisini Claude'un önerdiği ve son kararı insanın verdiği bir araç kurmanı istiyoruz.</p>
+      </section>
+
+      <section id="akis">
+        <h2>Kullanıcı akışı</h2>
+        <div class="brief">
+          <div class="lbl">Örnek brief</div>
+          <p>“Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun.”</p>
+        </div>
+        <ol class="flow">
+          <li><div><b>Kitle çıkarılır</b><span>Claude brief'ten bir segment kuralı üretir, arayüz kaç kişiye gideceğini gösterir.</span></div></li>
+          <li><div><b>Mesajlar üretilir</b><span>SMS ve email içeriği ekrana stream edilerek akar.</span></div></li>
+          <li><div><b>İnsan onaylar</b><span>Pazarlamacı önizler, gerekirse düzenler ve onaylar.</span></div></li>
+          <li><div><b>Gönderilir</b><span>Mesajlar kuyruk üzerinden mock provider'a gönderilir.</span></div></li>
+          <li><div><b>Canlı izlenir</b><span>Dashboard gönderim durumunu gösterir.</span></div></li>
+        </ol>
+        <p>Gerçek kimseye mesaj gitmez. Alıcılar senin oluşturacağın sahte kullanıcılardır, gönderim de senin yazacağın mock provider'a yapılır.</p>
+      </section>
+
+      <section id="gereksinimler">
+        <h2>Fonksiyonel gereksinimler</h2>
+        <div class="req">
+          <div>
+            <h3>Kitle</h3>
+            <ul>
+              <li>Claude'un ürettiği segment kuralı backend'de doğrulanır; LLM çıktısı doğrudan SQL olarak çalıştırılmaz.</li>
+              <li>İzni olmayan kullanıcıya o kanaldan mesaj gönderilmez.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>İçerik</h3>
+            <ul>
+              <li>İçerik kanal limitlerine uymalı: SMS en fazla 160 karakter, email konusu en fazla 80 karakter.</li>
+              <li><code>{{first_name}}</code> gibi kişiselleştirme değişkenleri desteklenir.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Gönderim</h3>
+            <ul>
+              <li>Asenkron kuyruk, kanal başına saniyede en fazla 100 mesaj.</li>
+              <li>Aynı kişiye aynı mesaj iki kez gitmez. Retry stratejisini sen tasarla.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Takip</h3>
+            <ul>
+              <li>Canlı gönderim durumu, metrics ve health check endpoint'leri.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="ai">
+        <h2>AI gereksinimleri</h2>
+        <p>Case'in en önemli kısmı. Claude'u çağırmak yeterli değil; çıktısını güvenilir hale getirmeni bekliyoruz.</p>
+        <ul>
+          <li><strong>Doğrulama:</strong> Claude'un çıktısı yapılandırılmış (JSON) olmalı ve backend'de kontrol edilmeli.</li>
+          <li><strong>Test edilebilirlik:</strong> testler gerçek API key olmadan, mock bir LLM ile çalışmalı.</li>
+        </ul>
+      </section>
+
+      <section id="kaynaklar">
+        <h2>Kaynaklar</h2>
+        <p><strong>Claude API key:</strong> Uygulama key'i <code>.env</code> dosyasındaki <code>ANTHROPIC_API_KEY</code> değişkeninden okumalı; repoya bir <code>.env.example</code> ekle. Geliştirme sırasında mock bir LLM ile çalışabilir, gerçek modelle denemek istersen <a href="https://platform.claude.com/" target="_blank" rel="noopener">Claude Console</a>'dan kendi API key'ini alabilirsin.</p>
+        <p>Aşağıdakileri de kendin hazırlayacaksın:</p>
+        <ul>
+          <li><strong>Sahte kullanıcı verisi:</strong> birkaç bin kullanıcılık bir seed. Hangi alanlara ihtiyaç olduğuna (ad, email, telefon, şehir, alışveriş geçmişi, kanal izinleri gibi) sen karar ver.</li>
+          <li><strong>Mock SMS/email provider:</strong> gerçek bir servisi taklit eden basit bir servis. Retry ve rate limit mantığını gerçekten test edebilmek için zaman zaman hata, gecikme ve 429 döndürmeli.</li>
+        </ul>
+      </section>
+
+      <section id="teknoloji">
+        <h2>Teknoloji</h2>
+        <p>Frontend Vue.js, backend Go veya PHP. Veritabanı, kuyruk ve kütüphaneler senin seçimin.</p>
+      </section>
+
+      <section id="teslimat">
+        <h2>Teslim edilecekler</h2>
+        <ul>
+          <li>GitHub veya GitLab repository</li>
+          <li><code>docker compose up</code> ile tek komutla kurulum (seed verisi ve mock provider dahil)</li>
+          <li><code>make test</code> ile çalışan testler</li>
+          <li><code>README.md</code>: kurulum ve kısa mimari özeti</li>
+          <li><code>DECISIONS.md</code>: önemli kararların ve nedenleri</li>
+          <li><code>ai-sessions/</code>: Claude session export'ların (aşağıya bakın)</li>
+        </ul>
+        <div class="note"><b>Kapsam notu:</b> Her şeyi yapmak yerine çekirdek akışı sağlam yapmanı tercih ederiz. Yetiştiremediklerini README'de belirtmen yeterli.</div>
+      </section>
+
+      <section id="bonus">
+        <h2>Bonus (isteğe bağlı)</h2>
+        <ul>
+          <li>Zamanlanmış gönderim</li>
+          <li>A/B varyantları</li>
+          <li>Kullanıcının diline göre içerik</li>
+          <li>CI pipeline</li>
+        </ul>
+      </section>
+
+      <section id="ai-kullanimi">
+        <h2>AI araçları kullanımı</h2>
+        <p>Claude Code, Cursor gibi araçları kullanman serbest, hatta bekleniyor. Önemli olan üretilen kodu anlaman ve sahiplenmen.</p>
+        <p>Case boyunca Claude ile yaptığın <strong>tüm çalışma session'larının export'larını</strong> repodaki <code>ai-sessions/</code> klasörüne ekle (Claude Code'da <code>/export</code>, claude.ai'da paylaşım linki). Göndermeden önce API key ve kişisel bilgileri temizle.</p>
+        <div class="note"><b>Neden istiyoruz:</b> Kayıtları ne kadar AI kullandığına göre puanlamıyoruz. Problemi nasıl ele aldığını ve AI çıktısını nasıl doğruladığını görmek istiyoruz.</div>
+      </section>
+
+      <section id="degerlendirme">
+        <h2>Değerlendirme</h2>
+        <div class="weights">
+          <div class="w"><span class="name">LLM entegrasyonu</span><span class="pct">%25</span><span class="bar"><i style="width:25%"></i></span></div>
+          <div class="w"><span class="name">Mimari ve kararlar</span><span class="pct">%20</span><span class="bar"><i style="width:20%"></i></span></div>
+          <div class="w"><span class="name">Backend güvenilirliği</span><span class="pct">%20</span><span class="bar"><i style="width:20%"></i></span></div>
+          <div class="w"><span class="name">Frontend</span><span class="pct">%20</span><span class="bar"><i style="width:20%"></i></span></div>
+          <div class="w"><span class="name">Test ve kod kalitesi</span><span class="pct">%15</span><span class="bar"><i style="width:15%"></i></span></div>
+        </div>
+      </section>
+
+      <section id="sonraki">
+        <h2>Sonraki adım</h2>
+        <p>Projen incelenip olumlu bulunduğu takdirde seninle 30 dakikalık bir review görüşmesi yapacağız. Görüşmede çözümünü ve verdiğin kararları birlikte konuşacağız. Soruların olursa veya ek süreye ihtiyacın olursa bize yazman yeterli.</p>
+      </section>
+
+      <footer>Insider One · AI Developer Case Study · 2026</footer>
+    </main>
+  </div>
+</div>
+
+</body></html>
