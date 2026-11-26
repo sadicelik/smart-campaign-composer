@@ -13,7 +13,7 @@ services:
       retries: 30
 
   mock-provider:
-    build: { context: ., dockerfile: deploy/Dockerfile.go, args: { CMD: mockprovider } }
+    build: { context: ., dockerfile: deploy/go.Dockerfile, args: { CMD: mockprovider } }
     environment:
       FAIL_RATE: "0.05"
       RATE_LIMIT_RATE: "0.05"
@@ -21,7 +21,7 @@ services:
       MAX_RPS: "100"
 
   api:
-    build: { context: ., dockerfile: deploy/Dockerfile.go, args: { CMD: api } }
+    build: { context: ., dockerfile: deploy/go.Dockerfile, args: { CMD: api } }
     env_file:
       - path: .env
         required: false
@@ -33,7 +33,7 @@ services:
       mock-provider: { condition: service_started }
 
   web:
-    build: { context: ., dockerfile: deploy/Dockerfile.web }
+    build: { context: ., dockerfile: deploy/web.Dockerfile }
     ports: ["8080:80"]
     depends_on: [api]
 
