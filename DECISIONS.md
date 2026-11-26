@@ -1,0 +1,142 @@
+# Decisions
+
+Each entry gives what was decided, the alternatives, and why. "Builder's call" marks decisions made during implementation rather than in the design discussion.
+
+## Architecture
+
+### One Go service, with Postgres as both database and queue
+- **Chosen:** a single `api` binary that serves HTTP and SSE and runs the send workers as goroutines. Postgres stores the data and is the queue (`FOR UPDATE SKIP LOCKED` plus leases). The mock provider and the web app are separate containers.
+- **Rejected:**
+  - *Separate api and worker services with Redis Streams* and a shared Redis rate limiter: they scale horizontally, but add two systems to run and test, and dedup still needs Postgres.
+  - *RabbitMQ or NATS* with built-in retry and dead-letter queues: the most infrastructure, and it would hide the retry design the case asks for.
+- **Why:** it meets every requirement with the fewest moving parts. The `UNIQUE` constraint gives dedup, leases give crash recovery, and both are in one transaction with the campaign state.
+- **Cost:** the rate limiter is in-process, so two `api` replicas would double the rate. The upgrade path is a token bucket in Postgres (a row per channel, updated atomically) or in Redis.
+
+### Go for the backend (over PHP)
+- **Why:** goroutines, per-channel `rate.Limiter`, SSE with `http.Flusher` and context cancellation are all in the standard library or close to it. It builds to one static binary.
+- **Cost:** more boilerplate than Laravel for HTTP and the DB layer. I kept it small with stdlib `net/http` routing (Go 1.22+ patterns) and `pgx`, with no ORM.
+
+## LLM integration
+
+### Claude returns a constrained JSON rule; the backend builds the SQL
+- **Rejected:** letting Claude write SQL, even a "safe" `WHERE` fragment. The brief forbids it, and no prompt makes it safe.
+- **How:**
+  - Fields, operators and events are whitelists in `internal/audience/rule.go`.
+  - The JSON Schema sent to Claude is generated from the same constants, so prompt and validator can't drift.
+  - Values are always `$n` parameters. A test sends `İstanbul'; DROP TABLE users;--` as a city and checks that the count is 0 and the table is intact.
+
+### Unsupported intent is refused, not approximated
+- **Chosen:** when a brief asks for something the rule can't express ("ayakkabı seven kullanıcılar": users who love shoes), Claude must list it in `unsupported`, and the UI shows `Bu kısmı anlayamadım: …`.
+- **Rejected:** best-effort mapping to the nearest field. Fewer dead ends, but the audience can be silently wrong, which is worse than a clear refusal for a tool that sends messages.
+- **Later:** fuzzy suggestions the marketer confirms.
+
+### Validate, then repair, at most 2 times
+- Every answer is decoded with `DisallowUnknownFields` and then validated.
+- On failure, the exact errors (`tr.sms.body: 163 characters after filling placeholders…`) go back to Claude as the next turn. After 2 repairs the user sees the errors.
+- **Why 2:** the first repair fixes almost every length or placeholder slip, and more rounds add latency and cost for the rare stubborn case.
+- **Rejected:** silently truncating long SMS text. That changes the copy without consent.
+
+### Structured outputs on a streaming request
+- **Chosen:** `output_config.format` with a JSON Schema on `client.Beta.Messages.NewStreaming`. Text deltas are forwarded to the browser over SSE, and the backend parses the full text when the stream ends.
+- **Rejected:** a forced tool call to get JSON. `claude-opus-5-5` rejects forced `tool_choice`. Structured outputs do the same job.
+- **Priority if a feature were missing:** validated JSON, then streaming, then refusal fallback. All three exist in Go SDK v2, so nothing was dropped.
+
+### Model and settings (builder's call)
+- **Model:** `claude-opus-5-5` (override with `ANTHROPIC_MODEL`).
+- **Effort:** `low`, because the outputs are short and tightly specified. Thinking is left at the model's adaptive default.
+- **Refusals:** server-side `fallbacks: "default"` re-serves a safety-classifier refusal on another model. A remaining `stop_reason: refusal` returns `502 llm_refused`, and `max_tokens` is a distinct error.
+
+### Treat the brief as untrusted input
+The prompt says the brief is data, not instructions. The real protection is the validators: whatever the model is talked into, only whitelisted rule shapes and limit-checked, placeholder-checked copy get through.
+
+### A mock LLM at runtime when there is no key
+- **Chosen:** with an empty `ANTHROPIC_API_KEY`, the same `LLM` interface is served by a scripted Fake that streams the canned sample campaign for any brief. A banner says so.
+- **Rejected:**
+  - *A keyword parser that guesses city and days.* It looks smarter, but it's real work and it would blur which part is the LLM.
+  - *Refusing every brief except the sample.* That feels broken to a reviewer.
+- **Tests** script the same Fake with bad answers: invalid JSON, a 200-character SMS, an unknown field, an unknown placeholder, a refusal.
+
+## Content rules
+
+### The SMS limit is a literal 160 characters
+- **Chosen:** the brief says "SMS en fazla 160 karakter" (SMS at most 160 characters), so 160 characters is the hard limit. The UI also shows encoding and segment count, for example `142/160 · UCS-2 · 3 segments`.
+- **The real limit:** any of `ş ğ ı İ ç` (or an emoji) forces UCS-2 encoding. A single UCS-2 segment holds 70 characters, or 67 per part when the message is split. Most Turkish copy therefore costs 2–3 segments.
+- **Rejected:**
+  - *A one-segment limit:* 160 characters for GSM-7 text, 70 for UCS-2. Cheapest to send, but Turkish copy gets cramped.
+  - *Stripping Turkish characters* (ş→s). It looks unprofessional.
+- **Next step:** if cost matters, the one-segment limit is a one-line change in `content.Validate`, since `Encoding()` already exists.
+
+### Limits are measured after filling placeholders with the longest real value
+`{{first_name}}` is 14 characters as a template, but the audience's longest first name may be 16 (the seed includes one on purpose). Checking the template alone would let real messages go over 160. `audience.Stats` returns the longest `first_name` and `city` in the audience, and both the validator and the UI counter use it.
+
+### Placeholders
+- Exactly `{{first_name}}` and `{{city}}`.
+- Anything else in braces is rejected (`{{ first_name }}`, `{{first_name}`, `{{last_name}}`), so a literal `{{...}}` never reaches a phone.
+- **Cost:** copy can't contain literal braces.
+
+### Content per user language (bonus)
+- The audience's languages (`tr`, `en`) decide which variants Claude must write. The schema requires exactly those.
+- Each user gets their language's variant. Approve renders it in SQL (`CASE u.language …`), which is one `INSERT … SELECT` per channel.
+
+## Sending and reliability
+
+### Idempotent approve
+- `Approve` locks the campaign row (`FOR UPDATE`), checks `status = draft` and the client's `version`, re-validates rule and content, and inserts the messages with `ON CONFLICT DO NOTHING`. All of it runs in one transaction.
+- 10 concurrent approvals produce exactly one winner, one set of rows, and 9 × `409`.
+- Rule and content edits use the same optimistic `version`.
+
+### Dedup applies within a campaign only
+- `UNIQUE (campaign_id, user_id, channel)`. A later campaign may message the same user again on purpose.
+- **Rejected:** cross-campaign dedup by content hash. It catches human double-sends, but blocks intentional re-sends.
+
+### Leases, idempotency keys, and the lost-response case
+- Workers claim with a lease (30 s) and a random `lease_token`. Every status update requires the token, so a slow worker whose lease expired can't overwrite the new owner's result.
+- Each provider call sends `Idempotency-Key: msg-<id>`. The id is stable across retries, and the mock provider returns the original `202` for a repeated key.
+- That makes "the provider sent it but we timed out" safe: `TestFaultyProvider` runs with a 10% timeout rate and asserts that no recipient got two messages.
+
+### Retry policy
+- **`429`:** wait `Retry-After` (default 1 s). Counted in `throttle_attempts`, capped at 20, so throttling alone doesn't use up the error budget. *(builder's call)*
+- **`5xx`, timeout, connection error:** exponential backoff with full jitter, `rand × min(30 s, 500 ms × 2^(n-1))`, at most 5 attempts, then `failed`.
+- **Other `4xx`:** `failed` at once. The request itself is wrong, so retrying won't help.
+
+### Rate limit: one token bucket per channel, 100/s, burst 1
+- Shared by all of that channel's goroutines (16 per channel).
+- With 4 goroutines, throughput stayed around 50/s against the mock's 20–200 ms latency, so I raised it to 16. *(builder's call)*
+- `TestRateLimit` checks that 1,500+ SMS take at least about 15 s.
+
+### Several campaigns can send at once (builder's call)
+- The 100/s cap is global per channel. Workers claim in `next_attempt_at, id` order.
+- **Shortcut:** no fairness between campaigns. Round-robin claiming by campaign would fix it.
+
+### Empty audience blocks approval (builder's call)
+A campaign with zero consenting users on every selected channel returns `422 empty_audience`.
+
+### Graceful shutdown (builder's call)
+On SIGTERM the HTTP server drains and workers stop claiming. In-flight sends finish and are recorded. Leased but unsent rows are released back to the queue instead of waiting for the lease to expire.
+
+## Frontend
+
+- **One workspace, not a wizard.** Brief and audience on the left, drafts on the right, approve bar at the bottom. The marketer sees the brief while editing copy, and changing the rule updates the counts in place.
+- **Editable rule chips.** The marketer can change a city, an age, a language or a day count, or remove a condition. The server re-validates and recounts. Drafts are kept and re-checked. If the audience's languages change, the UI offers to write the drafts again. Rule edits are locked after approval.
+- **Streaming into the fields.** `partialContent()` reads fields out of the half-received JSON, so copy appears in the right textarea as Claude writes it. The final content always comes from the validated `done` event.
+- **Client checks mirror the server** (`web/src/lib/sms.js` and `internal/content` share test cases) for instant feedback. The server stays authoritative, and approve re-validates.
+- **Dashboard (option B):** counts per channel, a messages-per-second chart against the 100/s line, and the recent failures with reason and attempt number. The point is to make retries and throttling visible.
+- **No UI framework or chart library.** The chart is about 30 lines of inline SVG.
+
+## Testing
+
+- `make test` runs everything in Docker: Go with `-race` against a real Postgres, and Vitest in Node. Reviewers need only Docker.
+- **Integration over mocks for the send path.** The Postgres behaviour (`SKIP LOCKED`, unique constraints, leases) is the thing under test.
+- `testutil.DB` gives each test a fresh schema, so tests can run in parallel without cleanup.
+
+## Bugs found by tests
+
+- **Deadlock on concurrent approve.** Ten approvals each held a pooled connection while waiting on `FOR UPDATE`. The winner then asked the pool for a second connection to count the audience, and none was free. Fix: `audience.Count` and `Stats` take a `Querier` (pool or tx), and Approve passes its tx. Caught by `TestApproveConcurrent`.
+- **Untyped SQL parameter.** The email insert built an unused SMS render first, which left `$1` unreferenced (`SQLSTATE 42P18`). Fix: build renders per channel. Caught by `TestSendHappyPath`.
+- **`Dockerfile.go` broke `go test ./...`.** Go read it as a source file. Fix: renamed it to `go.Dockerfile`. Caught by running `make test` from a clean clone.
+
+## Turkish handling
+
+- City matching uses `FoldTR`, which lowercases and maps `İ I ı i` to `i`. Marketers type `Istanbul` and `ISTANBUL`, and Go's `strings.ToLower("İ")` gives `i̇` (two runes). Other letters stay distinct, so `Muğla ≠ Mugla`. The seed stores a folded `city_fold` column.
+- **Cost:** two city names that differ only by `ı`/`i` would collide. There are none in Turkey's provinces.
+- Seed names include `ş ğ ı İ ç ö ü`, plus one deliberately long name to exercise the longest-placeholder check.
