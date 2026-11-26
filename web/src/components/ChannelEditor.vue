@@ -18,7 +18,9 @@ const length = computed(() => expandedLength(props.modelValue, props.longest))
 const enc = computed(() => (props.kind === 'sms' ? encoding(props.modelValue) : null))
 const errors = computed(() => {
   const local = props.streaming ? [] : localErrors(props.modelValue, max.value, props.longest)
-  return [...new Set([...local, ...props.serverErrors])]
+  // The server repeats the same checks in its own words; show the instant local
+  // messages when there are any, and the server's only for what it alone checks (links, markup).
+  return local.length ? local : props.serverErrors
 })
 const invalid = computed(() => errors.value.length > 0)
 watchEffect(() => emit('validity', !invalid.value))

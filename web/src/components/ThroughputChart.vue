@@ -18,10 +18,9 @@ const last = computed(() => props.points.at(-1) ?? { sms_rps: 0, email_rps: 0 })
       Messages per second · <span class="sms">SMS {{ last.sms_rps }}</span> · <span class="email">email {{ last.email_rps }}</span>
       · limit 100 per channel
     </figcaption>
-    <svg :viewBox="`0 0 ${W} ${H}`" role="img"
+    <svg :viewBox="`0 0 ${W} ${H}`" preserveAspectRatio="none" role="img"
       :aria-label="`Throughput: SMS ${last.sms_rps} per second, email ${last.email_rps} per second, limit 100`">
       <line x1="0" :y1="y(CAP)" :x2="W" :y2="y(CAP)" class="cap" />
-      <text x="4" :y="y(CAP) - 4" class="cap-label">100/s</text>
       <polyline :points="line('email_rps')" class="email" />
       <polyline :points="line('sms_rps')" class="sms" />
     </svg>
@@ -36,5 +35,4 @@ polyline { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
 polyline.sms, span.sms { stroke: var(--ink); color: var(--ink); }
 polyline.email, span.email { stroke: var(--ok); color: var(--ok); }
 .cap { stroke: var(--error); stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
-.cap-label { fill: var(--error); font-size: 11px; }
 </style>

@@ -30,4 +30,18 @@ describe('ChannelEditor', () => {
     await w.get('textarea').setValue('Merhaba')
     expect(w.emitted('update:modelValue').at(-1)).toEqual(['Merhaba'])
   })
+
+  it('shows one message per problem when the server reports the same field', () => {
+    const w = mount(ChannelEditor, {
+      props: { ...base, modelValue: 'a'.repeat(161), serverErrors: ['161 characters after filling placeholders, max 160'] },
+    })
+    expect(w.findAll('.errors li')).toHaveLength(1)
+    expect(w.text()).toContain('1 character too long')
+  })
+
+  it('still shows server-only problems such as links', () => {
+    const w = mount(ChannelEditor, { props: { ...base, modelValue: 'Merhaba', serverErrors: ['link "bit.ly/x" is not in the brief'] } })
+    expect(w.findAll('.errors li')).toHaveLength(1)
+    expect(w.text()).toContain('bit.ly/x')
+  })
 })
