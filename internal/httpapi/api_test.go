@@ -1,0 +1,223 @@
+package httpapi_test
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"math/rand/v2"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/sadicelik/smart-campaign-composer/internal/compose"
+	"github.com/sadicelik/smart-campaign-composer/internal/httpapi"
+	"github.com/sadicelik/smart-campaign-composer/internal/llm"
+	"github.com/sadicelik/smart-campaign-composer/internal/send"
+	"github.com/sadicelik/smart-campaign-composer/internal/store"
+	"github.com/sadicelik/smart-campaign-composer/internal/testutil"
+)
+
+const brief = "Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kullanıcılara %30 indirim hatırlatması gönder."
+
+func newServer(t *testing.T, fake *llm.Fake) *httptest.Server {
+	t.Helper()
+	db := testutil.DB(t)
+	if err := store.Seed(context.Background(), db, 400, rand.New(rand.NewPCG(5, 6))); err != nil {
+		t.Fatal(err)
+	}
+	s := &httpapi.Server{DB: db, Gen: compose.Generator{LLM: fake}, LLMName: fake.Name(), Metrics: send.NewMetrics()}
+	srv := httptest.NewServer(s.Handler())
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func do(t *testing.T, method, url string, body any) (int, map[string]any) {
+	t.Helper()
+	var r io.Reader
+	if body != nil {
+		b, _ := json.Marshal(body)
+		r = bytes.NewReader(b)
+	}
+	req, _ := http.NewRequest(method, url, r)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var out map[string]any
+	json.NewDecoder(resp.Body).Decode(&out)
+	return resp.StatusCode, out
+}
+
+// sse reads events from url until one named stop arrives; returns names and data.
+func sse(t *testing.T, url, stop string) (names []string, data []map[string]any) {
+	t.Helper()
+	resp, err := http.Get(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, "text/event-stream") {
+		t.Fatalf("content-type = %q", ct)
+	}
+	sc := bufio.NewScanner(resp.Body)
+	sc.Buffer(make([]byte, 1<<20), 1<<20)
+	var name string
+	for sc.Scan() {
+		line := sc.Text()
+		switch {
+		case strings.HasPrefix(line, "event: "):
+			name = strings.TrimPrefix(line, "event: ")
+		case strings.HasPrefix(line, "data: "):
+			var d map[string]any
+			json.Unmarshal([]byte(strings.TrimPrefix(line, "data: ")), &d)
+			names, data = append(names, name), append(data, d)
+			if name == stop || name == "error" {
+				return
+			}
+		}
+	}
+	return
+}
+
+func num(v any) int { f, _ := v.(float64); return int(f) }
+
+func TestCampaignFlow(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	api := srv.URL + "/api/campaigns"
+
+	code, c := do(t, "POST", api, map[string]any{"brief": brief})
+	if code != 201 {
+		t.Fatalf("create: %d %v", code, c)
+	}
+	id := num(c["id"])
+	counts := c["counts"].(map[string]any)
+	if num(counts["total"]) == 0 || len(c["description"].([]any)) == 0 {
+		t.Fatalf("create response: %v", c)
+	}
+	idURL := api + "/" + itoa(id)
+
+	names, data := sse(t, idURL+"/generate", "done")
+	deltas := 0
+	for _, n := range names {
+		if n == "delta" {
+			deltas++
+		}
+	}
+	last := data[len(data)-1]
+	if names[len(names)-1] != "done" || deltas < 2 || len(last["errors"].([]any)) != 0 {
+		t.Fatalf("generate: names=%v last=%v", names, last)
+	}
+	version := num(last["version"])
+	cont := last["content"].(map[string]any)
+
+	// Marketer makes the SMS too long: saved, but reported and not approvable.
+	tr := cont["tr"].(map[string]any)
+	tr["sms"] = map[string]any{"body": strings.Repeat("a", 200)}
+	code, v := do(t, "PUT", idURL+"/content", map[string]any{"content": cont, "version": version})
+	if code != 200 || !hasPath(v["errors"], "tr.sms.body") {
+		t.Fatalf("put content: %d %v", code, v)
+	}
+	version = num(v["version"])
+	if code, _ := do(t, "POST", idURL+"/approve", map[string]any{"version": version}); code != 422 {
+		t.Fatalf("approve invalid content: %d, want 422", code)
+	}
+
+	tr["sms"] = map[string]any{"body": "Merhaba {{first_name}}, %30 indirim seni bekliyor."}
+	_, v = do(t, "PUT", idURL+"/content", map[string]any{"content": cont, "version": version})
+	version = num(v["version"])
+	code, a := do(t, "POST", idURL+"/approve", map[string]any{"version": version})
+	if code != 202 || num(a["created"]) == 0 {
+		t.Fatalf("approve: %d %v", code, a)
+	}
+	if code, _ := do(t, "POST", idURL+"/approve", map[string]any{"version": version}); code != 409 {
+		t.Fatalf("second approve: %d, want 409", code)
+	}
+	if code, _ := do(t, "PUT", idURL+"/rule", map[string]any{"rule": c["rule"], "version": version + 1}); code != 409 {
+		t.Fatalf("rule edit after approve: %d, want 409", code)
+	}
+
+	names, data = sse(t, idURL+"/events", "status")
+	if names[0] != "status" || data[0]["per_channel"] == nil {
+		t.Fatalf("events: %v %v", names, data)
+	}
+	req, _ := http.NewRequest("GET", api, nil)
+	resp, _ := http.DefaultClient.Do(req)
+	var list []map[string]any
+	json.NewDecoder(resp.Body).Decode(&list)
+	resp.Body.Close()
+	if len(list) != 1 || list[0]["status"] != "approved" {
+		t.Fatalf("list: %v", list)
+	}
+}
+
+func TestUnsupportedBrief(t *testing.T) {
+	srv := newServer(t, llm.NewFake(llm.Reply{Text: `{"conditions":[],"channels":["sms"],"unsupported":["ayakkabı seven"]}`}))
+	code, out := do(t, "POST", srv.URL+"/api/campaigns", map[string]any{"brief": "ayakkabı seven kullanıcılar"})
+	if code != 422 || out["error"] != "unsupported" || out["details"].([]any)[0] != "ayakkabı seven" {
+		t.Fatalf("%d %v", code, out)
+	}
+}
+
+func TestBadRequests(t *testing.T) {
+	srv := newServer(t, llm.NewFake(llm.Reply{Err: llm.ErrRefused}))
+	if code, _ := do(t, "POST", srv.URL+"/api/campaigns", map[string]any{"brief": "  "}); code != 400 {
+		t.Fatalf("empty brief: %d", code)
+	}
+	if code, out := do(t, "POST", srv.URL+"/api/campaigns", map[string]any{"brief": brief}); code != 502 || out["error"] != "llm_refused" {
+		t.Fatalf("refusal: %d %v", code, out)
+	}
+	if code, _ := do(t, "GET", srv.URL+"/api/campaigns/999", nil); code != 404 {
+		t.Fatalf("missing campaign: %d", code)
+	}
+}
+
+func TestRuleEditRecounts(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	_, c := do(t, "POST", srv.URL+"/api/campaigns", map[string]any{"brief": brief})
+	idURL := srv.URL + "/api/campaigns/" + itoa(num(c["id"]))
+	rule := c["rule"].(map[string]any)
+	rule["conditions"] = []any{} // everyone
+	code, v := do(t, "PUT", idURL+"/rule", map[string]any{"rule": rule, "version": num(c["version"])})
+	if code != 200 || num(v["counts"].(map[string]any)["total"]) != 400 {
+		t.Fatalf("rule edit: %d %v", code, v)
+	}
+	rule["conditions"] = []any{map[string]any{"field": "gender", "op": "eq", "value": "f"}}
+	if code, out := do(t, "PUT", idURL+"/rule", map[string]any{"rule": rule, "version": num(v["version"])}); code != 422 || out["error"] != "invalid_rule" {
+		t.Fatalf("invalid rule edit: %d %v", code, out)
+	}
+}
+
+func TestHealthMetricsMeta(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	if code, out := do(t, "GET", srv.URL+"/healthz", nil); code != 200 || out["db"] != "ok" {
+		t.Fatalf("healthz: %d %v", code, out)
+	}
+	if _, out := do(t, "GET", srv.URL+"/api/meta", nil); out["llm"] != "mock" {
+		t.Fatalf("meta: %v", out)
+	}
+	resp, err := http.Get(srv.URL + "/metrics")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if !strings.Contains(string(b), "queue_depth") || !strings.Contains(string(b), "messages_sent_total") {
+		t.Fatalf("metrics:\n%s", b)
+	}
+}
+
+func hasPath(errs any, path string) bool {
+	list, _ := errs.([]any)
+	for _, e := range list {
+		if m, _ := e.(map[string]any); m["path"] == path {
+			return true
+		}
+	}
+	return false
+}
+
+func itoa(n int) string { b, _ := json.Marshal(n); return string(b) }

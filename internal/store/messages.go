@@ -86,3 +86,104 @@ func FinishCampaigns(ctx context.Context, db *pgxpool.Pool) error {
 		AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.campaign_id = c.id AND m.status IN ('queued', 'sending', 'retrying'))`)
 	return err
 }
+
+var statuses = []string{"queued", "sending", "sent", "retrying", "failed"}
+
+// StatusTotals returns message counts by status for every campaign.
+func StatusTotals(ctx context.Context, db *pgxpool.Pool) (map[int64]map[string]int, error) {
+	rows, err := db.Query(ctx, `SELECT campaign_id, status, count(*) FROM messages GROUP BY 1, 2`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]map[string]int{}
+	for rows.Next() {
+		var id int64
+		var st string
+		var n int
+		if err := rows.Scan(&id, &st, &n); err != nil {
+			return nil, err
+		}
+		if out[id] == nil {
+			out[id] = map[string]int{}
+		}
+		out[id][st] = n
+	}
+	return out, rows.Err()
+}
+
+type Failure struct {
+	Channel       string     `json:"channel"`
+	UserID        int64      `json:"user_id"`
+	Status        string     `json:"status"`
+	Reason        string     `json:"reason"`
+	Attempts      int        `json:"attempts"`
+	Throttles     int        `json:"throttles"`
+	NextAttemptAt *time.Time `json:"next_attempt_at"`
+}
+
+type Progress struct {
+	CampaignStatus string                    `json:"campaign_status"`
+	PerChannel     map[string]map[string]int `json:"per_channel"`
+	RecentFailures []Failure                 `json:"recent_failures"`
+}
+
+// CampaignProgress feeds the live dashboard.
+func CampaignProgress(ctx context.Context, db *pgxpool.Pool, id int64) (Progress, error) {
+	p := Progress{PerChannel: map[string]map[string]int{}, RecentFailures: []Failure{}}
+	if err := db.QueryRow(ctx, `SELECT status FROM campaigns WHERE id=$1`, id).Scan(&p.CampaignStatus); err != nil {
+		return p, err
+	}
+	rows, err := db.Query(ctx, `SELECT channel, status, count(*) FROM messages WHERE campaign_id=$1 GROUP BY 1, 2`, id)
+	if err != nil {
+		return p, err
+	}
+	for rows.Next() {
+		var ch, st string
+		var n int
+		if err := rows.Scan(&ch, &st, &n); err != nil {
+			return p, err
+		}
+		if p.PerChannel[ch] == nil {
+			p.PerChannel[ch] = map[string]int{}
+			for _, s := range statuses {
+				p.PerChannel[ch][s] = 0
+			}
+		}
+		p.PerChannel[ch][st] = n
+	}
+	if err := rows.Err(); err != nil {
+		return p, err
+	}
+	rows, err = db.Query(ctx, `SELECT channel, user_id, status, last_error, attempts, throttle_attempts,
+		CASE WHEN status='retrying' THEN next_attempt_at END
+		FROM messages WHERE campaign_id=$1 AND last_error IS NOT NULL AND status IN ('retrying','failed')
+		ORDER BY updated_at DESC LIMIT 20`, id)
+	if err != nil {
+		return p, err
+	}
+	fails, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Failure])
+	if fails != nil {
+		p.RecentFailures = fails
+	}
+	return p, err
+}
+
+// QueueDepth counts messages not yet in a final state, per channel.
+func QueueDepth(ctx context.Context, db *pgxpool.Pool) (map[string]int, error) {
+	out := map[string]int{"sms": 0, "email": 0}
+	rows, err := db.Query(ctx, `SELECT channel, count(*) FROM messages WHERE status IN ('queued','sending','retrying') GROUP BY 1`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var ch string
+		var n int
+		if err := rows.Scan(&ch, &n); err != nil {
+			return nil, err
+		}
+		out[ch] = n
+	}
+	return out, rows.Err()
+}
