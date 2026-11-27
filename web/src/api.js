@@ -26,7 +26,7 @@ export const api = {
   create: (brief) => call('POST', '/campaigns', { brief }),
   putRule: (id, rule, version) => call('PUT', `/campaigns/${id}/rule`, { rule, version }),
   putBrief: (id, brief, version) => call('PUT', `/campaigns/${id}/brief`, { brief, version }),
-  putContent: (id, content, version) => call('PUT', `/campaigns/${id}/content`, { content, version }),
+  putContent: (id, content, contentB, version) => call('PUT', `/campaigns/${id}/content`, { content, content_b: contentB, version }),
   approve: (id, version, sendAt) => call('POST', `/campaigns/${id}/approve`, sendAt ? { version, send_at: sendAt } : { version }),
   cancel: (id, version) => call('POST', `/campaigns/${id}/cancel`, { version }),
 }

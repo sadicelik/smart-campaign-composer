@@ -28,7 +28,7 @@ async function ready(over = {}) {
   await w.get('#brief').setValue('sample')
   await w.findAll('button').find((b) => b.text() === 'Create campaign').trigger('click')
   await flushPromises()
-  handlers.generate.done({ content: structuredClone(content), version: 3, errors: [] })
+  handlers.generate.done({ content: structuredClone(content), content_b: over.content_b ?? null, version: 3, errors: [] })
   await flushPromises()
   return w
 }
@@ -69,7 +69,7 @@ describe('Composer', () => {
     resolveFirst(view({ content, version: 4 }))
     await flushPromises()
     expect(api.putContent).toHaveBeenCalledTimes(2)
-    expect(api.putContent.mock.calls[1][2]).toBe(4)
+    expect(api.putContent.mock.calls[1][3]).toBe(4)
   })
 
   it('does not let hidden email editors block an SMS-only approve', async () => {
@@ -174,5 +174,54 @@ describe('Composer', () => {
     await flushPromises()
     expect(api.create).toHaveBeenCalledTimes(1)
     expect(api.putBrief).toHaveBeenCalledWith(7, 'değişen brief', 3)
+  })
+})
+
+describe('Composer A/B', () => {
+  const contentB = {
+    varies: 'sms_body',
+    content: { tr: { sms: { body: 'Son şans {{first_name}}!' }, email: { subject: 'Sepet', body: 'Merhaba' } } },
+  }
+  const abReady = () => ready({ content_b: structuredClone(contentB) })
+  const tab = (w, text) => w.findAll('[role=tab]').find((b) => b.text().startsWith(text))
+
+  it('shows A and B tabs; in B only the varied field is editable', async () => {
+    const w = await abReady()
+    expect(tab(w, 'A · control')).toBeTruthy()
+    await tab(w, 'B · tests SMS').trigger('click')
+    expect(w.get('#b-tr-sms').element.value).toBe('Son şans {{first_name}}!')
+    expect(w.get('#b-tr-sms').attributes('readonly')).toBeUndefined()
+    expect(w.get('#b-tr-subject').attributes('readonly')).toBeDefined()
+    expect(approveButton(w)).toBeUndefined()
+    expect(w.findAll('button').some((b) => b.text().startsWith('Send A/B test to'))).toBe(true)
+  })
+
+  it('editing a shared field in A mirrors it into B', async () => {
+    const w = await abReady()
+    api.putContent.mockResolvedValue(view({ content, content_b: contentB, version: 4 }))
+    await w.get('#tr-subject').setValue('Yeni konu')
+    vi.advanceTimersByTime(600)
+    await flushPromises()
+    const [, a, b] = api.putContent.mock.calls[0]
+    expect(a.tr.email.subject).toBe('Yeni konu')
+    expect(b.content.tr.email.subject).toBe('Yeni konu')
+    expect(b.content.tr.sms.body).toBe('Son şans {{first_name}}!')
+  })
+
+  it('Send A only drops B', async () => {
+    const w = await abReady()
+    api.putContent.mockResolvedValue(view({ content, version: 4 }))
+    await w.findAll('button').find((b) => b.text() === 'Send A only').trigger('click')
+    vi.advanceTimersByTime(600)
+    await flushPromises()
+    expect(api.putContent.mock.calls[0][2]).toBeNull()
+    expect(tab(w, 'B ·')).toBeUndefined()
+  })
+
+  it('reopened draft shows its B', async () => {
+    api.get.mockResolvedValue(view({ content, content_b: contentB, version: 3 }))
+    const w = mount(Composer, { props: { id: 7 } })
+    await flushPromises()
+    expect(tab(w, 'B · tests SMS')).toBeTruthy()
   })
 })

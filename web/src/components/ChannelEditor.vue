@@ -10,6 +10,7 @@ const props = defineProps({
   longest: { type: Object, default: () => ({}) },
   serverErrors: { type: Array, default: () => [] },
   streaming: Boolean,
+  locked: Boolean, // read-only copy of A in an A/B variant
 })
 const emit = defineEmits(['update:modelValue', 'validity'])
 
@@ -41,7 +42,7 @@ const fill = computed(() => Math.min(100, (length.value / max.value) * 100))
       :id="id"
       :value="modelValue"
       :rows="kind === 'body' ? 7 : kind === 'sms' ? 3 : 1"
-      :readonly="streaming"
+      :readonly="streaming || locked"
       :aria-invalid="invalid ? 'true' : 'false'"
       :aria-describedby="invalid ? id + '-err' : undefined"
       @input="emit('update:modelValue', $event.target.value)"

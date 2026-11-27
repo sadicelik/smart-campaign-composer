@@ -77,3 +77,16 @@ function unescape(s) {
     return s
   }
 }
+
+// partialPair splits a streaming A/B answer {"a": {...}, "b": {"varies": "...", "content": {...}}}.
+// Quotes inside copy arrive escaped (\"), so an unescaped "b": key can only be the B object.
+const B_KEY = /(?<!\\)"b"\s*:\s*\{/
+export function partialPair(buf) {
+  const m = B_KEY.exec(buf)
+  const head = m ? buf.slice(0, m.index) : buf
+  const tail = m ? buf.slice(m.index + m[0].length) : ''
+  return {
+    a: partialContent(head),
+    b: { varies: /"varies"\s*:\s*"([a-z_]*)"/.exec(tail)?.[1] ?? '', content: partialContent(tail) },
+  }
+}

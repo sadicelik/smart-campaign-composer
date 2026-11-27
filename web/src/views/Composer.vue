@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, toRaw } from 'vue'
 import { api, stream } from '../api.js'
-import { partialContent, render } from '../lib/sms.js'
+import { partialPair, render } from '../lib/sms.js'
 import { formatIstanbul, istanbulToISO } from '../lib/time.js'
 import RuleChips from '../components/RuleChips.vue'
 import ChannelEditor from '../components/ChannelEditor.vue'
@@ -17,6 +17,8 @@ const stage = ref('idle') // idle | reading | writing | ready
 const problem = ref('') // last error, shown near the action that caused it
 const unsupported = ref([])
 const draft = ref({}) // content shown in the editors (streaming or editable)
+const draftB = ref(null) // A/B variant {varies, content}, or null for A only
+const side = ref('a') // which variant the editors show
 const attempt = ref(1)
 const lang = ref('tr')
 const local = reactive({}) // editor id -> valid (client-side check)
@@ -44,6 +46,7 @@ onMounted(async () => {
     campaign.value = await api.get(props.id)
     brief.value = campaign.value.brief
     draft.value = structuredClone(toRaw(campaign.value.content) ?? {}) // structuredClone rejects reactive proxies
+    draftB.value = campaign.value.content_b ? structuredClone(toRaw(campaign.value.content_b)) : null
     lang.value = campaign.value.languages.includes('tr') ? 'tr' : (campaign.value.languages[0] ?? 'tr')
     stage.value = campaign.value.content ? 'ready' : 'idle'
   } catch (e) {
@@ -58,6 +61,13 @@ const channels = computed(() => campaign.value?.rule.channels ?? [])
 const total = computed(() => (campaign.value ? campaign.value.counts.sms + campaign.value.counts.email : 0))
 const serverErrors = (path) => (campaign.value?.errors ?? []).filter((e) => e.path === path).map((e) => e.msg)
 const langName = { tr: 'Turkish', en: 'English' }
+const elementName = { sms_body: 'SMS', email_subject: 'email subject', email_body: 'email body' }
+const elementOf = (ch, f) => (ch === 'sms' ? 'sms_body' : `email_${f}`)
+// In B only the element under test is editable; the rest mirrors A, so the test changes one thing.
+const locked = (ch, f) => side.value === 'b' && elementOf(ch, f) !== draftB.value?.varies
+const pre = computed(() => (side.value === 'b' ? 'b-' : ''))
+const errPath = (l, ch, f) => (side.value === 'b' ? 'b.content.' : '') + `${l}.${ch}.${f}`
+const bVariesErrors = computed(() => serverErrors('b.varies'))
 // Only editors on screen count: a hidden channel's stale check must not block approval.
 const visibleIds = computed(() =>
   languages.value.flatMap((l) => [
@@ -69,6 +79,14 @@ const canApprove = computed(
   () => stage.value === 'ready' && !saving.value && !dirty.value && total.value > 0 && scheduleOK.value &&
     !(campaign.value?.errors ?? []).length && visibleIds.value.every((id) => local[id] !== false),
 )
+
+function dropB() {
+  draftB.value = null
+  side.value = 'a'
+  editSeq++
+  dirty.value = true
+  queueSave()
+}
 
 async function generate() {
   closeStream()
@@ -94,6 +112,8 @@ function write() {
   regenerate.value = false
   problem.value = ''
   draft.value = {}
+  draftB.value = null
+  side.value = 'a'
   attempt.value = 1
   lang.value = languages.value.includes('tr') ? 'tr' : (languages.value[0] ?? 'tr')
   let buf = ''
@@ -104,11 +124,14 @@ function write() {
         buf = ''
       }
       buf += d.text
-      draft.value = partialContent(buf)
+      const p = partialPair(buf)
+      draft.value = p.a
+      draftB.value = p.b
     },
     done: async (d) => {
       closeStream()
       draft.value = d.content
+      draftB.value = d.content_b ?? null
       campaign.value = await api.get(campaign.value.id)
       stage.value = 'ready'
     },
@@ -142,7 +165,11 @@ let pending = 0
 let saveChain = Promise.resolve()
 
 function edit(l, channel, field, value) {
-  draft.value[l][channel][field] = value
+  if (side.value === 'b') draftB.value.content[l][channel][field] = value
+  else {
+    draft.value[l][channel][field] = value
+    if (draftB.value && elementOf(channel, field) !== draftB.value.varies) draftB.value.content[l][channel][field] = value
+  }
   editSeq++
   dirty.value = true
   clearTimeout(saveTimer)
@@ -158,7 +185,7 @@ function queueSave() {
 async function save() {
   const seq = editSeq
   try {
-    campaign.value = await api.putContent(campaign.value.id, draft.value, campaign.value.version)
+    campaign.value = await api.putContent(campaign.value.id, draft.value, draftB.value, campaign.value.version)
     if (seq === editSeq) dirty.value = false
     problem.value = ''
   } catch (e) {
@@ -184,7 +211,7 @@ async function approve() {
   }
 }
 
-const field = (l, ch, f) => draft.value?.[l]?.[ch]?.[f] ?? ''
+const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.value)?.[l]?.[ch]?.[f] ?? ''
 </script>
 
 <template>
@@ -229,6 +256,16 @@ const field = (l, ch, f) => draft.value?.[l]?.[ch]?.[f] ?? ''
         <button type="button" class="secondary" @click="write">Write drafts</button>
       </div>
       <template v-else>
+        <div v-if="draftB" class="tabs ab" role="tablist" aria-label="A/B variant">
+          <button role="tab" type="button" :aria-selected="side === 'a'" :class="{ active: side === 'a' }" @click="side = 'a'">A · control</button>
+          <button role="tab" type="button" :aria-selected="side === 'b'" :class="{ active: side === 'b' }" @click="side = 'b'">
+            B · tests {{ elementName[draftB.varies] ?? '…' }}</button>
+          <button v-if="stage === 'ready'" type="button" class="link" @click="dropB">Send A only</button>
+        </div>
+        <p v-if="draftB && stage === 'ready'" class="muted ab-note">
+          Half the audience gets A, half gets B. Only the {{ elementName[draftB.varies] }} differs; the dashboard compares click-through rates.
+        </p>
+        <p v-if="side === 'b' && bVariesErrors.length" class="error" role="alert">{{ bVariesErrors.join(' ') }}</p>
         <div class="tabs" role="tablist" aria-label="Language">
           <button v-for="l in languages" :key="l" role="tab" type="button" :aria-selected="lang === l"
             :class="{ active: lang === l }" @click="lang = l">{{ langName[l] }}</button>
@@ -238,19 +275,19 @@ const field = (l, ch, f) => draft.value?.[l]?.[ch]?.[f] ?? ''
         </div>
         <template v-for="l in languages" :key="l">
           <div v-show="lang === l" class="drafts" role="tabpanel">
-            <ChannelEditor v-if="channels.includes('sms')" :id="`${l}-sms`" label="SMS" kind="sms"
+            <ChannelEditor v-if="channels.includes('sms')" :id="`${pre}${l}-sms`" label="SMS" kind="sms"
               :model-value="field(l, 'sms', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
-              :server-errors="serverErrors(`${l}.sms.body`)"
-              @update:model-value="edit(l, 'sms', 'body', $event)" @validity="local[`${l}-sms`] = $event" />
+              :locked="locked('sms', 'body')" :server-errors="serverErrors(errPath(l, 'sms', 'body'))"
+              @update:model-value="edit(l, 'sms', 'body', $event)" @validity="local[`${pre}${l}-sms`] = $event" />
             <template v-if="channels.includes('email')">
-              <ChannelEditor :id="`${l}-subject`" label="Email subject" kind="subject"
+              <ChannelEditor :id="`${pre}${l}-subject`" label="Email subject" kind="subject"
                 :model-value="field(l, 'email', 'subject')" :longest="campaign.longest" :streaming="stage !== 'ready'"
-                :server-errors="serverErrors(`${l}.email.subject`)"
-                @update:model-value="edit(l, 'email', 'subject', $event)" @validity="local[`${l}-subject`] = $event" />
-              <ChannelEditor :id="`${l}-body`" label="Email body" kind="body"
+                :locked="locked('email', 'subject')" :server-errors="serverErrors(errPath(l, 'email', 'subject'))"
+                @update:model-value="edit(l, 'email', 'subject', $event)" @validity="local[`${pre}${l}-subject`] = $event" />
+              <ChannelEditor :id="`${pre}${l}-body`" label="Email body" kind="body"
                 :model-value="field(l, 'email', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
-                :server-errors="serverErrors(`${l}.email.body`)"
-                @update:model-value="edit(l, 'email', 'body', $event)" @validity="local[`${l}-body`] = $event" />
+                :locked="locked('email', 'body')" :server-errors="serverErrors(errPath(l, 'email', 'body'))"
+                @update:model-value="edit(l, 'email', 'body', $event)" @validity="local[`${pre}${l}-body`] = $event" />
             </template>
             <details v-if="stage === 'ready'" class="preview">
               <summary>Preview as {{ preview.first_name }} from {{ preview.city }}</summary>
@@ -289,6 +326,7 @@ const field = (l, ch, f) => draft.value?.[l]?.[ch]?.[f] ?? ''
         <template v-if="mode === 'schedule'">
           Schedule {{ total.toLocaleString('tr-TR') }} message{{ total === 1 ? '' : 's' }}<template v-if="sendAt"> for {{ formatIstanbul(sendAt) }}</template>
         </template>
+        <template v-else-if="draftB">Send A/B test to {{ total.toLocaleString('tr-TR') }} message{{ total === 1 ? '' : 's' }}</template>
         <template v-else>Approve and send {{ total.toLocaleString('tr-TR') }} message{{ total === 1 ? '' : 's' }}</template>
       </button>
     </footer>
