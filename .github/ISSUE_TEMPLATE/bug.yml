@@ -1,0 +1,40 @@
+name: Bug
+description: Something gives a wrong result, crashes, or breaks an invariant in CLAUDE.md.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: The wrong result or crash, with the exact error text if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: Steps, input or brief, and whether it runs with the mock LLM or a real Claude key.
+      placeholder: |
+        1. docker compose up --build
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where in the code
+      description: file:line if you know it.
+      placeholder: internal/send/approve.go:84
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [audience, content, compose/llm, send, store, api, mockprovider, web, infra/CI]
+    validations:
+      required: true
