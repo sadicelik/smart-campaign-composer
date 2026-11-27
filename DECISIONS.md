@@ -142,6 +142,18 @@ A campaign with zero consenting users on every selected channel returns `422 emp
 ### Graceful shutdown (builder's call)
 On SIGTERM the HTTP server drains and workers stop claiming. In-flight sends finish and are recorded. Leased but unsent rows are released back to the queue instead of waiting for the lease to expire.
 
+## Scheduled sending (bonus)
+
+Design: `docs/superpowers/specs/2026-11-27-scheduled-sending-design.md`.
+
+- **Freeze at approval.** Approving with `send_at` creates the message rows right away, with `next_attempt_at = send_at`, and sets the campaign to `scheduled`. The existing workers already claim only due rows, so there is no new component. The count on the button is exact.
+  - **Rejected:** building the audience at send time. It's always current, but needs a trigger to create rows later, and the approve screen could only show an estimate.
+  - **Rejected:** `pg_cron` or a cron container. New infrastructure for what one column already does.
+- **Consent is re-checked at send time.** `ClaimBatch` returns each user's current consent for the channel. A withdrawn consent makes the row `skipped` ("consent withdrawn") with no provider call, and `messages_skipped_total` counts it. Skipped rows count as finished, so the campaign still completes.
+- **Cancel only, and all or nothing.** Cancel locks the campaign, requires `scheduled`, and deletes the rows only if every one is still `queued`. Otherwise it rolls back with `409 already_sending`, so a schedule is never half-cancelled. The campaign returns to draft, and saved drafts reopen at `#/compose/{id}`.
+  - **Rejected:** editing the time in place. More UI for little gain over cancel and re-schedule.
+- **Window:** 1 minute to 30 days ahead, checked on the server (`send.ErrBadSendAt`) and explained in the UI. Times are picked and shown in Europe/Istanbul. `shortcut:` the UI converts with Turkey's fixed UTC+3, which has held since 2016.
+
 ## Frontend
 
 - **Edits are saved one at a time,** each with the version the previous save returned. Approve stays off while an edit is unsaved or a save failed, so what gets sent is what is on screen. *(found in final review)*
