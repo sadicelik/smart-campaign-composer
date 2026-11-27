@@ -137,4 +137,18 @@ describe('Composer', () => {
     expect(w.get('#tr-sms').element.value).toBe('Merhaba {{first_name}}')
     expect(approveButton(w).attributes('disabled')).toBeUndefined()
   })
+
+  it('asks for a send time instead of pointing at highlighted fields', async () => {
+    const w = await ready()
+    await w.get('input[value=schedule]').setValue(true)
+    expect(w.text()).toContain('Pick a send time.')
+    expect(w.text()).not.toContain('Fix the highlighted fields')
+  })
+
+  it('groups the send options as one labelled radio group', async () => {
+    const w = await ready()
+    const radios = w.findAll('input[type=radio]')
+    expect(radios.map((r) => r.attributes('name'))).toEqual(['when', 'when'])
+    expect(radios.map((r) => r.element.labels[0].textContent.trim())).toEqual(['Send now', 'Schedule'])
+  })
 })
