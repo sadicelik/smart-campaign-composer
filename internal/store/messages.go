@@ -225,3 +225,30 @@ func MarkClicked(ctx context.Context, db *pgxpool.Pool, messageID int64, at time
 	}
 	return channel, variant, err == nil, err
 }
+
+// VariantStat counts one A/B variant's delivered and (simulated) clicked messages.
+type VariantStat struct {
+	Sent    int `json:"sent"`
+	Clicked int `json:"clicked"`
+}
+
+// VariantTotals counts sent and clicked messages per variant on one channel; a click
+// counts only once its message is marked sent, so CTR never exceeds 100%.
+func VariantTotals(ctx context.Context, db *pgxpool.Pool, campaignID int64, channel string) (map[string]VariantStat, error) {
+	out := map[string]VariantStat{"a": {}, "b": {}}
+	rows, err := db.Query(ctx, `SELECT variant, count(*), count(clicked_at) FROM messages
+		WHERE campaign_id=$1 AND channel=$2 AND status='sent' GROUP BY variant`, campaignID, channel)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var v string
+		var s VariantStat
+		if err := rows.Scan(&v, &s.Sent, &s.Clicked); err != nil {
+			return nil, err
+		}
+		out[v] = s
+	}
+	return out, rows.Err()
+}

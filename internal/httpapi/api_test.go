@@ -424,3 +424,80 @@ func TestUpdateBriefAfterApproveConflicts(t *testing.T) {
 		t.Fatalf("brief after approve: %d, want 409", code)
 	}
 }
+
+func TestGenerateStoresB(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	idURL, _ := readyCampaign(t, srv)
+	_, c := do(t, "GET", idURL, nil)
+	b, _ := c["content_b"].(map[string]any)
+	if b == nil || b["varies"] != "sms_body" || b["content"] == nil || c["content"] == nil {
+		t.Fatalf("campaign = %v", c)
+	}
+	if errs := c["errors"].([]any); len(errs) != 0 {
+		t.Fatalf("canned pair has errors: %v", errs)
+	}
+}
+
+func TestPutContentWithoutBMakesAOnly(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	idURL, v := readyCampaign(t, srv)
+	_, c := do(t, "GET", idURL, nil)
+	code, out := do(t, "PUT", idURL+"/content", map[string]any{"content": c["content"], "version": v})
+	if code != 200 || out["content_b"] != nil {
+		t.Fatalf("put: %d content_b=%v", code, out["content_b"])
+	}
+}
+
+func TestPutContentBreakingOneVariableShowsErrors(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	idURL, v := readyCampaign(t, srv)
+	_, c := do(t, "GET", idURL, nil)
+	b := c["content_b"].(map[string]any)
+	tr := b["content"].(map[string]any)["tr"].(map[string]any)
+	tr["email"].(map[string]any)["subject"] = "Başka bir konu"
+	code, out := do(t, "PUT", idURL+"/content", map[string]any{"content": c["content"], "content_b": b, "version": v})
+	if code != 200 || !hasPath(out["errors"], "b.content.tr.email.subject") {
+		t.Fatalf("put: %d errors=%v", code, out["errors"])
+	}
+}
+
+func TestPutBriefClearsB(t *testing.T) {
+	fake := llm.NewFake()
+	srv := newServer(t, fake)
+	idURL, v := readyCampaign(t, srv)
+	code, out := do(t, "PUT", idURL+"/brief", map[string]any{"brief": brief + " Kısa olsun.", "version": v})
+	if code != 200 || out["content_b"] != nil || out["content"] != nil {
+		t.Fatalf("put brief: %d content=%v content_b=%v", code, out["content"], out["content_b"])
+	}
+}
+
+func TestEventsCarryAB(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	idURL, v := readyCampaign(t, srv)
+	if code, out := do(t, "POST", idURL+"/approve", map[string]any{"version": v}); code != 202 {
+		t.Fatalf("approve: %d %v", code, out)
+	}
+	_, data := sse(t, idURL+"/events", "status")
+	ab, _ := data[0]["ab"].(map[string]any)
+	if ab == nil || ab["channel"] != "sms" || ab["varies"] != "sms_body" || ab["verdict"] != "not significant yet" {
+		t.Fatalf("ab = %v", data[0]["ab"])
+	}
+	vs := ab["variants"].(map[string]any)
+	if vs["a"] == nil || vs["b"] == nil {
+		t.Fatalf("variants = %v", vs)
+	}
+}
+
+func TestEventsNoABForAOnly(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	idURL, v := readyCampaign(t, srv)
+	_, c := do(t, "GET", idURL, nil)
+	_, out := do(t, "PUT", idURL+"/content", map[string]any{"content": c["content"], "version": v})
+	if code, out := do(t, "POST", idURL+"/approve", map[string]any{"version": num(out["version"])}); code != 202 {
+		t.Fatalf("approve: %d %v", code, out)
+	}
+	_, data := sse(t, idURL+"/events", "status")
+	if data[0]["ab"] != nil {
+		t.Fatalf("ab = %v, want null for an A-only campaign", data[0]["ab"])
+	}
+}

@@ -42,6 +42,9 @@ func (s *Server) view(ctx context.Context, c store.Campaign) (campaignView, erro
 	}
 	if c.Content != nil {
 		v.Errors = append(v.Errors, content.ValidateChannels(c.Content, v.Languages, c.Rule.Channels, v.Longest, c.Brief)...)
+		if c.ContentB != nil {
+			v.Errors = append(v.Errors, content.ValidateB(c.Content, *c.ContentB, v.Languages, c.Rule.Channels, v.Longest, c.Brief)...)
+		}
 	}
 	return v, nil
 }

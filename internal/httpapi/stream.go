@@ -1,14 +1,17 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/sadicelik/smart-campaign-composer/internal/audience"
+	"github.com/sadicelik/smart-campaign-composer/internal/send"
 	"github.com/sadicelik/smart-campaign-composer/internal/store"
 )
 
@@ -88,7 +91,7 @@ func (s *Server) generate(w http.ResponseWriter, r *http.Request) {
 		out.send("error", apiError{Error: "internal", Message: "could not validate content"})
 		return
 	}
-	out.send("done", map[string]any{"content": pair.A, "version": version, "errors": v.Errors})
+	out.send("done", map[string]any{"content": pair.A, "content_b": pair.B, "version": version, "errors": v.Errors})
 }
 
 // events pushes campaign progress every second until the client leaves.
@@ -97,7 +100,8 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if _, err := store.GetCampaign(r.Context(), s.DB, id); err != nil {
+	c, err := store.GetCampaign(r.Context(), s.DB, id)
+	if err != nil {
 		internal(w, err)
 		return
 	}
@@ -109,13 +113,44 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return // client gone or DB down; the browser's EventSource reconnects
 		}
-		out.send("status", st)
+		ab, err := s.abResult(r.Context(), c)
+		if err != nil {
+			return
+		}
+		out.send("status", struct {
+			store.Progress
+			AB *abResult `json:"ab"`
+		}{st, ab})
 		select {
 		case <-r.Context().Done():
 			return
 		case <-tick.C:
 		}
 	}
+}
+
+// abResult is the live A/B comparison; nil when the campaign has no B.
+type abResult struct {
+	Channel  string                       `json:"channel"` // only the varied element's channel is compared
+	Varies   string                       `json:"varies"`
+	Variants map[string]store.VariantStat `json:"variants"`
+	Lift     float64                      `json:"lift"`
+	P        float64                      `json:"p_value"`
+	Verdict  string                       `json:"verdict"`
+}
+
+func (s *Server) abResult(ctx context.Context, c store.Campaign) (*abResult, error) {
+	if c.ContentB == nil {
+		return nil, nil
+	}
+	ch, _, _ := strings.Cut(c.ContentB.Varies, "_")
+	vs, err := store.VariantTotals(ctx, s.DB, c.ID, ch)
+	if err != nil {
+		return nil, err
+	}
+	res := &abResult{Channel: ch, Varies: c.ContentB.Varies, Variants: vs}
+	res.Lift, res.P, res.Verdict = send.ZTest(vs["a"].Sent, vs["a"].Clicked, vs["b"].Sent, vs["b"].Clicked)
+	return res, nil
 }
 
 // statsStream pushes global messages/sec per channel, from the sent counters.
