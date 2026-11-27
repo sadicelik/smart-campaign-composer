@@ -23,6 +23,7 @@ type Campaign struct {
 	Status     string          `json:"status"`
 	Version    int             `json:"version"`
 	ApprovedAt *time.Time      `json:"approved_at"`
+	SendAt     *time.Time      `json:"send_at"`
 	CreatedAt  time.Time       `json:"created_at"`
 }
 
@@ -33,11 +34,11 @@ func CreateCampaign(ctx context.Context, db *pgxpool.Pool, brief string, r audie
 }
 
 func GetCampaign(ctx context.Context, db *pgxpool.Pool, id int64) (Campaign, error) {
-	return scanCampaign(db.QueryRow(ctx, `SELECT id, brief, rule, content, status, version, approved_at, created_at FROM campaigns WHERE id=$1`, id))
+	return scanCampaign(db.QueryRow(ctx, `SELECT id, brief, rule, content, status, version, approved_at, send_at, created_at FROM campaigns WHERE id=$1`, id))
 }
 
 func ListCampaigns(ctx context.Context, db *pgxpool.Pool) ([]Campaign, error) {
-	rows, err := db.Query(ctx, `SELECT id, brief, rule, content, status, version, approved_at, created_at FROM campaigns ORDER BY id DESC LIMIT 100`)
+	rows, err := db.Query(ctx, `SELECT id, brief, rule, content, status, version, approved_at, send_at, created_at FROM campaigns ORDER BY id DESC LIMIT 100`)
 	if err != nil {
 		return nil, err
 	}
@@ -47,7 +48,7 @@ func ListCampaigns(ctx context.Context, db *pgxpool.Pool) ([]Campaign, error) {
 func scanCampaign(row pgx.Row) (Campaign, error) {
 	var c Campaign
 	var rule, cont []byte
-	if err := row.Scan(&c.ID, &c.Brief, &rule, &cont, &c.Status, &c.Version, &c.ApprovedAt, &c.CreatedAt); err != nil {
+	if err := row.Scan(&c.ID, &c.Brief, &rule, &cont, &c.Status, &c.Version, &c.ApprovedAt, &c.SendAt, &c.CreatedAt); err != nil {
 		return c, err
 	}
 	json.Unmarshal(rule, &c.Rule)
