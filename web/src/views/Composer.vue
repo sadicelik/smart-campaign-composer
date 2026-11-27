@@ -266,14 +266,17 @@ const field = (l, ch, f) => draft.value?.[l]?.[ch]?.[f] ?? ''
 
     <footer v-if="campaign" class="approve">
       <p v-if="problem" class="error" role="alert">{{ problem }}</p>
-      <p v-else-if="mode === 'schedule' && sendAtLocal && !scheduleOK" class="error">Pick a time between 1 minute and 30 days from now.</p>
+      <p v-else-if="mode === 'schedule' && !sendAtLocal" class="muted">Pick a send time.</p>
+      <p v-else-if="mode === 'schedule' && !scheduleOK" class="error">Pick a time between 1 minute and 30 days from now.</p>
       <p v-else-if="stage === 'ready' && !canApprove && !saving" class="muted">Fix the highlighted fields to approve.</p>
       <p v-else-if="saving" class="muted">Saving…</p>
       <p v-else class="muted">Nothing is sent until you approve.</p>
       <fieldset class="when">
         <legend class="sr-only">When to send</legend>
-        <label><input v-model="mode" type="radio" value="now" /> Send now</label>
-        <label><input v-model="mode" type="radio" value="schedule" /> Schedule</label>
+        <input id="when-now" v-model="mode" type="radio" name="when" value="now" />
+        <label for="when-now">Send now</label>
+        <input id="when-schedule" v-model="mode" type="radio" name="when" value="schedule" />
+        <label for="when-schedule">Schedule</label>
         <label v-if="mode === 'schedule'" class="at">Send at (Istanbul time)
           <input id="send-at" v-model="sendAtLocal" type="datetime-local" />
         </label>
