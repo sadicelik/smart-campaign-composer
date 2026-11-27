@@ -3,13 +3,14 @@ import { mount, flushPromises } from '@vue/test-utils'
 
 const handlers = {}
 vi.mock('../api.js', () => ({
-  api: { get: vi.fn(async () => ({ id: 12, brief: 'Sepet hatırlatma', status: 'sending' })) },
+  api: { get: vi.fn(async () => ({ id: 12, brief: 'Sepet hatırlatma', status: 'sending', version: 3 })), cancel: vi.fn(async () => ({})) },
   stream: vi.fn((path, h) => {
     handlers[path] = h
     return () => {}
   }),
 }))
 
+import { api } from '../api.js'
 import Dashboard from './Dashboard.vue'
 
 describe('Dashboard', () => {
@@ -32,5 +33,31 @@ describe('Dashboard', () => {
     expect(sms.text()).toContain('70%') // 640 of 912
     expect(w.get('[data-test=failures]').text()).toContain('429')
     expect(w.text()).toContain('97')
+  })
+
+  it('shows a scheduled campaign with a working cancel', async () => {
+    const w = mount(Dashboard, { props: { id: 12 } })
+    await flushPromises()
+    handlers['/campaigns/12/events'].status({
+      campaign_status: 'scheduled', send_at: '2026-11-28T11:00:00Z',
+      per_channel: { sms: { queued: 10, sending: 0, sent: 0, retrying: 0, failed: 0, skipped: 0 } }, recent_failures: [],
+    })
+    await flushPromises()
+    expect(w.text()).toContain('Scheduled for 28 Nov 14:00 (Istanbul)')
+    await w.findAll('button').find((b) => b.text() === 'Cancel schedule').trigger('click')
+    await flushPromises()
+    expect(api.cancel).toHaveBeenCalledWith(12, 3)
+    expect(location.hash).toBe('#/compose/12')
+  })
+
+  it('counts skipped messages as finished', async () => {
+    const w = mount(Dashboard, { props: { id: 12 } })
+    await flushPromises()
+    handlers['/campaigns/12/events'].status({
+      campaign_status: 'done', send_at: null,
+      per_channel: { sms: { queued: 0, sending: 0, sent: 9, retrying: 0, failed: 0, skipped: 1 } }, recent_failures: [],
+    })
+    await flushPromises()
+    expect(w.get('[data-test=channel-sms]').text()).toContain('100% finished')
   })
 })

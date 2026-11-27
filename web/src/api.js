@@ -26,7 +26,8 @@ export const api = {
   create: (brief) => call('POST', '/campaigns', { brief }),
   putRule: (id, rule, version) => call('PUT', `/campaigns/${id}/rule`, { rule, version }),
   putContent: (id, content, version) => call('PUT', `/campaigns/${id}/content`, { content, version }),
-  approve: (id, version) => call('POST', `/campaigns/${id}/approve`, { version }),
+  approve: (id, version, sendAt) => call('POST', `/campaigns/${id}/approve`, sendAt ? { version, send_at: sendAt } : { version }),
+  cancel: (id, version) => call('POST', `/campaigns/${id}/cancel`, { version }),
 }
 
 // stream opens an SSE endpoint and dispatches named events to handlers. Returns a close function.

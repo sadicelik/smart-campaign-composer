@@ -113,7 +113,7 @@ func TestSendHappyPath(t *testing.T) {
 	ctx := context.Background()
 	db := testutil.DB(t)
 	id, v, eligible := draftCampaign(t, db, 200)
-	created, err := send.Approve(ctx, db, id, v)
+	created, err := send.Approve(ctx, db, id, v, time.Time{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestApproveConcurrent(t *testing.T) {
 	errs := make([]error, 10)
 	for i := range 10 {
 		wg.Add(1)
-		go func() { defer wg.Done(); results[i], errs[i] = send.Approve(ctx, db, id, v) }()
+		go func() { defer wg.Done(); results[i], errs[i] = send.Approve(ctx, db, id, v, time.Time{}) }()
 	}
 	wg.Wait()
 	wins := 0
@@ -189,7 +189,7 @@ func TestApproveRejectsInvalidContentAndEmptyAudience(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := send.Approve(ctx, db, id, v); !errors.Is(err, send.ErrInvalidContent) {
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); !errors.Is(err, send.ErrInvalidContent) {
 		t.Fatalf("err = %v, want ErrInvalidContent", err)
 	}
 
@@ -201,7 +201,7 @@ func TestApproveRejectsInvalidContentAndEmptyAudience(t *testing.T) {
 	if v2, err = store.SetContent(ctx, db, id2, v2, content.Content{}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := send.Approve(ctx, db, id2, v2); !errors.Is(err, send.ErrEmptyAudience) {
+	if _, err := send.Approve(ctx, db, id2, v2, time.Time{}); !errors.Is(err, send.ErrEmptyAudience) {
 		t.Fatalf("err = %v, want ErrEmptyAudience", err)
 	}
 }
@@ -210,7 +210,7 @@ func TestFaultyProvider(t *testing.T) {
 	ctx := context.Background()
 	db := testutil.DB(t)
 	id, v, eligible := draftCampaign(t, db, 150)
-	if _, err := send.Approve(ctx, db, id, v); err != nil {
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	h := newHarness(t, db, mockprovider.Config{FailRate: 0.3, RateLimitRate: 0.2, TimeoutRate: 0.1,
@@ -238,7 +238,7 @@ func TestLeaseRecovery(t *testing.T) {
 	ctx := context.Background()
 	db := testutil.DB(t)
 	id, v, eligible := draftCampaign(t, db, 60, "sms")
-	if _, err := send.Approve(ctx, db, id, v); err != nil {
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	// A "crashed" worker claims everything and never reports back.
@@ -265,7 +265,7 @@ func TestRateLimit(t *testing.T) {
 	if eligible < 1500 {
 		t.Fatalf("fixture too small: %d", eligible)
 	}
-	if _, err := send.Approve(ctx, db, id, v); err != nil {
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	h := newHarness(t, db, mockprovider.Config{}, 2*time.Second)
@@ -290,7 +290,7 @@ func TestApproveIgnoresContentOfUnsentChannel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := send.Approve(ctx, db, id, v); err != nil {
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
 		t.Fatalf("SMS-only approve blocked by email fields: %v", err)
 	}
 }
@@ -299,7 +299,7 @@ func TestStaleLeaseCannotUpdate(t *testing.T) {
 	ctx := context.Background()
 	db := testutil.DB(t)
 	id, v, _ := draftCampaign(t, db, 20, "sms")
-	if _, err := send.Approve(ctx, db, id, v); err != nil {
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	old, err := store.ClaimBatch(ctx, db, "sms", 1, 200*time.Millisecond)
@@ -324,5 +324,213 @@ func TestStaleLeaseCannotUpdate(t *testing.T) {
 	}
 	if ok, err := store.Renew(ctx, db, fresh[0], time.Minute); !ok || err != nil {
 		t.Fatalf("owner Renew = %v, %v; want true", ok, err)
+	}
+}
+
+func campaignStatus(t *testing.T, db *pgxpool.Pool, id int64) string {
+	t.Helper()
+	var s string
+	if err := db.QueryRow(context.Background(), `SELECT status FROM campaigns WHERE id=$1`, id).Scan(&s); err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func TestScheduledSendWaits(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, eligible := draftCampaign(t, db, 40)
+	if _, err := send.Approve(ctx, db, id, v, time.Now().Add(2*time.Second)); !errors.Is(err, send.ErrBadSendAt) {
+		t.Fatalf("2s ahead is inside the 1-minute guard; err = %v, want ErrBadSendAt", err)
+	}
+	// The window starts at 1 minute; move the stored schedule back afterwards to keep the test fast.
+	if _, err := send.Approve(ctx, db, id, v, time.Now().Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if s := campaignStatus(t, db, id); s != "scheduled" {
+		t.Fatalf("status = %s, want scheduled", s)
+	}
+	db.Exec(ctx, `UPDATE messages SET next_attempt_at = now() + interval '2 seconds' WHERE campaign_id=$1`, id)
+
+	h := newHarness(t, db, mockprovider.Config{}, 2*time.Second)
+	wctx, cancel := context.WithCancel(ctx)
+	done := make(chan error, 1)
+	go func() { done <- h.workers.Run(wctx) }()
+	time.Sleep(time.Second)
+	if s := h.stats(t); len(s.ByRecipient) != 0 || campaignStatus(t, db, id) != "scheduled" {
+		cancel()
+		<-done
+		t.Fatalf("sent before send_at: %d deliveries, status %s", len(s.ByRecipient), campaignStatus(t, db, id))
+	}
+	cancel()
+	<-done
+	h.runUntilDone(t, id, 20*time.Second)
+	s := h.stats(t)
+	if len(s.ByRecipient) != eligible {
+		t.Fatalf("delivered %d, want %d", len(s.ByRecipient), eligible)
+	}
+	assertNoDuplicates(t, s)
+}
+
+func TestWithdrawnConsentIsSkipped(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, eligible := draftCampaign(t, db, 40, "sms")
+	if _, err := send.Approve(ctx, db, id, v, time.Now().Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	var uid int64
+	var phone string
+	db.QueryRow(ctx, `SELECT user_id, recipient FROM messages WHERE campaign_id=$1 LIMIT 1`, id).Scan(&uid, &phone)
+	db.Exec(ctx, `UPDATE users SET sms_opt_in = false WHERE id=$1`, uid)
+	db.Exec(ctx, `UPDATE messages SET next_attempt_at = now() WHERE campaign_id=$1`, id)
+
+	h := newHarness(t, db, mockprovider.Config{}, 2*time.Second)
+	h.runUntilDone(t, id, 20*time.Second)
+	s := h.stats(t)
+	if s.ByRecipient["sms:"+phone] != 0 || len(s.ByRecipient) != eligible-1 {
+		t.Fatalf("withdrawn user got %d, total %d want %d", s.ByRecipient["sms:"+phone], len(s.ByRecipient), eligible-1)
+	}
+	var status, reason string
+	db.QueryRow(ctx, `SELECT status, COALESCE(last_error,'') FROM messages WHERE campaign_id=$1 AND user_id=$2`, id, uid).Scan(&status, &reason)
+	if status != "skipped" || reason != "consent withdrawn" {
+		t.Fatalf("row = %s %q, want skipped \"consent withdrawn\"", status, reason)
+	}
+}
+
+func TestApproveRejectsBadSendAt(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 20)
+	for _, at := range []time.Time{time.Now().Add(-time.Minute), time.Now().Add(30 * time.Second), time.Now().Add(31 * 24 * time.Hour)} {
+		if _, err := send.Approve(ctx, db, id, v, at); !errors.Is(err, send.ErrBadSendAt) {
+			t.Fatalf("send_at %v: err = %v, want ErrBadSendAt", at, err)
+		}
+	}
+	var n int
+	db.QueryRow(ctx, `SELECT count(*) FROM messages WHERE campaign_id=$1`, id).Scan(&n)
+	if n != 0 || campaignStatus(t, db, id) != "draft" {
+		t.Fatalf("rows=%d status=%s after rejected schedules", n, campaignStatus(t, db, id))
+	}
+}
+
+func TestCancelBeforeSend(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, eligible := draftCampaign(t, db, 40)
+	if _, err := send.Approve(ctx, db, id, v, time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	v++ // approve bumps the version
+	nv, err := send.Cancel(ctx, db, id, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows int
+	db.QueryRow(ctx, `SELECT count(*) FROM messages WHERE campaign_id=$1`, id).Scan(&rows)
+	if rows != 0 || campaignStatus(t, db, id) != "draft" || nv != v+1 {
+		t.Fatalf("after cancel: rows=%d status=%s version=%d want 0 draft %d", rows, campaignStatus(t, db, id), nv, v+1)
+	}
+	// Re-approve with the returned version and send now: one message per recipient.
+	if _, err := send.Approve(ctx, db, id, nv, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	h := newHarness(t, db, mockprovider.Config{}, 2*time.Second)
+	h.runUntilDone(t, id, 20*time.Second)
+	s := h.stats(t)
+	if len(s.ByRecipient) != eligible {
+		t.Fatalf("delivered %d, want %d", len(s.ByRecipient), eligible)
+	}
+	assertNoDuplicates(t, s)
+}
+
+func TestCancelAfterClaim(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 40, "sms")
+	if _, err := send.Approve(ctx, db, id, v, time.Now().Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	db.Exec(ctx, `UPDATE messages SET next_attempt_at = now() WHERE campaign_id=$1`, id)
+	if claimed, err := store.ClaimBatch(ctx, db, "sms", 1, time.Minute); err != nil || len(claimed) != 1 {
+		t.Fatalf("claim: %v %d", err, len(claimed))
+	}
+	var before int
+	db.QueryRow(ctx, `SELECT count(*) FROM messages WHERE campaign_id=$1`, id).Scan(&before)
+	// The claim already moved the campaign to "sending", so this is refused either way;
+	// force "scheduled" back to prove the all-queued check itself.
+	db.Exec(ctx, `UPDATE campaigns SET status='scheduled' WHERE id=$1`, id)
+	if _, err := send.Cancel(ctx, db, id, v+1); !errors.Is(err, send.ErrAlreadySending) {
+		t.Fatalf("err = %v, want ErrAlreadySending", err)
+	}
+	var after int
+	db.QueryRow(ctx, `SELECT count(*) FROM messages WHERE campaign_id=$1`, id).Scan(&after)
+	if after != before || campaignStatus(t, db, id) != "scheduled" {
+		t.Fatalf("cancel changed things: rows %d→%d status %s", before, after, campaignStatus(t, db, id))
+	}
+}
+
+func TestCancelNotScheduled(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 20)
+	if _, err := send.Cancel(ctx, db, id, v); !errors.Is(err, send.ErrConflict) {
+		t.Fatalf("cancel draft: err = %v, want ErrConflict", err)
+	}
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := send.Cancel(ctx, db, id, v+1); !errors.Is(err, send.ErrConflict) {
+		t.Fatalf("cancel send-now campaign: err = %v, want ErrConflict", err)
+	}
+}
+
+func TestCancelRacingClaimNeverErrors(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	if err := store.Seed(ctx, db, 60, rand.New(rand.NewPCG(9, 9))); err != nil {
+		t.Fatal(err)
+	}
+	for round := range 15 {
+		r := audience.Rule{Channels: []string{"sms"}}
+		id, v, err := store.CreateCampaign(ctx, db, "race", r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v, err = store.SetContent(ctx, db, id, v, copyAll); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := send.Approve(ctx, db, id, v, time.Now().Add(2*time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+		db.Exec(ctx, `UPDATE messages SET next_attempt_at = now() WHERE campaign_id=$1`, id)
+		var wg sync.WaitGroup
+		var claimErr, cancelErr error
+		wg.Add(2)
+		go func() { defer wg.Done(); _, claimErr = store.ClaimBatch(ctx, db, "sms", 5, time.Minute) }()
+		go func() { defer wg.Done(); _, cancelErr = send.Cancel(ctx, db, id, v+1) }()
+		wg.Wait()
+		if claimErr != nil {
+			t.Fatalf("round %d: claim failed: %v", round, claimErr)
+		}
+		if cancelErr != nil && !errors.Is(cancelErr, send.ErrAlreadySending) && !errors.Is(cancelErr, send.ErrConflict) {
+			t.Fatalf("round %d: cancel failed with %v, want nil, ErrAlreadySending or ErrConflict", round, cancelErr)
+		}
+		db.Exec(ctx, `UPDATE messages SET status='sent' WHERE campaign_id=$1`, id) // keep later rounds' claims to their own rows
+	}
+}
+
+func TestSendNowUsesDatabaseClock(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 20)
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	var mismatched int // now() is fixed within the approve transaction, so rows and approved_at must agree
+	db.QueryRow(ctx, `SELECT count(*) FROM messages m JOIN campaigns c ON c.id = m.campaign_id
+		WHERE m.campaign_id=$1 AND m.next_attempt_at <> c.approved_at`, id).Scan(&mismatched)
+	if mismatched != 0 {
+		t.Fatalf("%d send-now rows use the app clock instead of the database's now()", mismatched)
 	}
 }

@@ -20,6 +20,7 @@ type Message struct {
 	Attempts         int
 	ThrottleAttempts int
 	LeaseToken       string
+	Consent          bool // the user's consent for this channel at claim time
 }
 
 // ClaimBatch leases up to n due messages of one channel. SKIP LOCKED lets many
@@ -37,10 +38,11 @@ func ClaimBatch(ctx context.Context, db *pgxpool.Pool, channel string, n int, le
 			UPDATE messages m SET status = 'sending', lease_until = now() + $3::interval,
 				lease_token = gen_random_uuid(), updated_at = now()
 			FROM due WHERE m.id = due.id
-			RETURNING m.id, m.campaign_id, m.channel, m.recipient, m.subject, m.body, m.attempts, m.throttle_attempts, m.lease_token::text
+			RETURNING m.id, m.campaign_id, m.channel, m.recipient, m.subject, m.body, m.attempts, m.throttle_attempts, m.lease_token::text,
+				(SELECT CASE m.channel WHEN 'sms' THEN u.sms_opt_in ELSE u.email_opt_in END FROM users u WHERE u.id = m.user_id)
 		), started AS (
 			UPDATE campaigns SET status = 'sending'
-			WHERE status = 'approved' AND id IN (SELECT campaign_id FROM claimed)
+			WHERE status IN ('approved', 'scheduled') AND id IN (SELECT campaign_id FROM claimed)
 		)
 		SELECT * FROM claimed`, channel, n, lease)
 	if err != nil {
@@ -85,6 +87,12 @@ func MarkFailed(ctx context.Context, db *pgxpool.Pool, m Message, lastErr string
 		lease_until=NULL, updated_at=now() WHERE id=$1 AND lease_token=$2::uuid AND status='sending'`, m.ID, m.LeaseToken, lastErr))
 }
 
+// MarkSkipped ends a message without sending it, e.g. when consent was withdrawn after approval.
+func MarkSkipped(ctx context.Context, db *pgxpool.Pool, m Message, reason string) error {
+	return leased(db.Exec(ctx, `UPDATE messages SET status='skipped', last_error=$3,
+		lease_until=NULL, updated_at=now() WHERE id=$1 AND lease_token=$2::uuid AND status='sending'`, m.ID, m.LeaseToken, reason))
+}
+
 // Release hands unsent leased rows back to the queue on shutdown.
 func Release(ctx context.Context, db *pgxpool.Pool, ms []Message) error {
 	for _, m := range ms {
@@ -98,12 +106,12 @@ func Release(ctx context.Context, db *pgxpool.Pool, ms []Message) error {
 
 // FinishCampaigns marks sending campaigns done when no message is still pending.
 func FinishCampaigns(ctx context.Context, db *pgxpool.Pool) error {
-	_, err := db.Exec(ctx, `UPDATE campaigns c SET status='done' WHERE status IN ('approved', 'sending')
+	_, err := db.Exec(ctx, `UPDATE campaigns c SET status='done' WHERE status IN ('approved', 'scheduled', 'sending')
 		AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.campaign_id = c.id AND m.status IN ('queued', 'sending', 'retrying'))`)
 	return err
 }
 
-var statuses = []string{"queued", "sending", "sent", "retrying", "failed"}
+var statuses = []string{"queued", "sending", "sent", "retrying", "failed", "skipped"}
 
 // StatusTotals returns message counts by status for every campaign.
 func StatusTotals(ctx context.Context, db *pgxpool.Pool) (map[int64]map[string]int, error) {
@@ -140,6 +148,7 @@ type Failure struct {
 
 type Progress struct {
 	CampaignStatus string                    `json:"campaign_status"`
+	SendAt         *time.Time                `json:"send_at"`
 	PerChannel     map[string]map[string]int `json:"per_channel"`
 	RecentFailures []Failure                 `json:"recent_failures"`
 }
@@ -147,7 +156,7 @@ type Progress struct {
 // CampaignProgress feeds the live dashboard.
 func CampaignProgress(ctx context.Context, db *pgxpool.Pool, id int64) (Progress, error) {
 	p := Progress{PerChannel: map[string]map[string]int{}, RecentFailures: []Failure{}}
-	if err := db.QueryRow(ctx, `SELECT status FROM campaigns WHERE id=$1`, id).Scan(&p.CampaignStatus); err != nil {
+	if err := db.QueryRow(ctx, `SELECT status, send_at FROM campaigns WHERE id=$1`, id).Scan(&p.CampaignStatus, &p.SendAt); err != nil {
 		return p, err
 	}
 	rows, err := db.Query(ctx, `SELECT channel, status, count(*) FROM messages WHERE campaign_id=$1 GROUP BY 1, 2`, id)

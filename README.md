@@ -86,7 +86,8 @@ web/               Vue 3 app (composer, dashboard, campaigns list)
 | PUT | `/api/campaigns/{id}/rule` `{rule, version}` | marketer edits the rule; re-validated and recounted |
 | GET | `/api/campaigns/{id}/generate` | SSE: `delta {attempt, text}`, then `done {content, version, errors}` or `error` |
 | PUT | `/api/campaigns/{id}/content` `{content, version}` | save edits (invalid edits are saved but block approval) |
-| POST | `/api/campaigns/{id}/approve` `{version}` | 202, or 409 (stale or already approved), or 422 (invalid or empty audience) |
+| POST | `/api/campaigns/{id}/approve` `{version, send_at?}` | 202 `{created, status}`, with status `approved` or `scheduled`. Or 409 (stale or already approved), or 422 (invalid, empty audience, or `bad_send_at`: `send_at` must be 1 minute to 30 days ahead, RFC 3339) |
+| POST | `/api/campaigns/{id}/cancel` `{version}` | cancels a schedule and returns the campaign to draft; 409 `already_sending` once a message was picked up, or 409 `conflict` if it isn't scheduled or the version is stale |
 | GET | `/api/campaigns/{id}/events` | SSE: per-channel status counts and recent failures, every second |
 | GET | `/api/stats/stream` | SSE: messages per second per channel |
 | GET | `/api/meta` | `{"llm": "mock"}` or `{"llm": "claude:<model>"}`; drives the mock banner |
@@ -94,7 +95,7 @@ web/               Vue 3 app (composer, dashboard, campaigns list)
 
 ## Known limits and what I left out
 
-- **Not done (bonus):** A/B variants and scheduled sending. Per-language content (TR/EN) and CI are done.
+- **Not done (bonus):** A/B variants. Done: scheduled sending, per-language content (TR/EN) and CI.
 - **One API process.** The rate limiter lives in memory, so two `api` replicas would send 200/s per channel. Next step: a Postgres- or Redis-backed token bucket.
 - **No fairness between campaigns.** Workers claim in `next_attempt_at` order, so a large campaign can delay a small one that starts later.
 - **SMS limit is a literal 160 characters,** as the brief says. The UI shows the encoding and segment count as information. Turkish letters such as `ş ğ ı İ` force UCS-2, where one segment holds 70 characters. See DECISIONS.md.

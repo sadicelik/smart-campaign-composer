@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/sadicelik/smart-campaign-composer/internal/compose"
 	"github.com/sadicelik/smart-campaign-composer/internal/httpapi"
@@ -309,5 +310,62 @@ func TestRebindingAndCrossSiteFetchRejected(t *testing.T) {
 	resp.Body.Close()
 	if resp.StatusCode != 403 {
 		t.Fatalf("same-site fetch of generate: %d, want 403", resp.StatusCode)
+	}
+}
+
+// readyCampaign creates a campaign with generated content and returns its URL and version.
+func readyCampaign(t *testing.T, srv *httptest.Server) (string, int) {
+	t.Helper()
+	_, c := do(t, "POST", srv.URL+"/api/campaigns", map[string]any{"brief": brief})
+	idURL := srv.URL + "/api/campaigns/" + itoa(num(c["id"]))
+	_, data := sse(t, idURL+"/generate", "done")
+	return idURL, num(data[len(data)-1]["version"])
+}
+
+func TestScheduleViaAPI(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	idURL, v := readyCampaign(t, srv)
+	at := time.Now().Add(2 * time.Hour).Truncate(time.Second)
+	local := at.In(time.FixedZone("TRT", 3*3600)).Format(time.RFC3339) // e.g. ...T14:00:00+03:00
+	code, out := do(t, "POST", idURL+"/approve", map[string]any{"version": v, "send_at": local})
+	if code != 202 || out["status"] != "scheduled" || num(out["created"]) == 0 {
+		t.Fatalf("approve: %d %v", code, out)
+	}
+	_, c := do(t, "GET", idURL, nil)
+	got, err := time.Parse(time.RFC3339, c["send_at"].(string))
+	if c["status"] != "scheduled" || err != nil || !got.Equal(at) {
+		t.Fatalf("campaign: status=%v send_at=%v (%v), want scheduled %v", c["status"], c["send_at"], err, at.UTC())
+	}
+	names, data := sse(t, idURL+"/events", "status")
+	if names[0] != "status" || data[0]["campaign_status"] != "scheduled" || data[0]["send_at"] == nil {
+		t.Fatalf("events: %v", data[0])
+	}
+}
+
+func TestScheduleRejectsBadTime(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	idURL, v := readyCampaign(t, srv)
+	past := time.Now().Add(-time.Hour).Format(time.RFC3339)
+	if code, out := do(t, "POST", idURL+"/approve", map[string]any{"version": v, "send_at": past}); code != 422 || out["error"] != "bad_send_at" {
+		t.Fatalf("past send_at: %d %v", code, out)
+	}
+	if code, _ := do(t, "POST", idURL+"/approve", map[string]any{"version": v, "send_at": "tomorrow"}); code != 400 {
+		t.Fatalf("unparseable send_at: %d, want 400", code)
+	}
+	if code, out := do(t, "POST", idURL+"/approve", map[string]any{"version": v, "send_at": "0001-01-01T00:00:00Z"}); code != 422 || out["error"] != "bad_send_at" {
+		t.Fatalf("zero send_at must not mean send now: %d %v", code, out)
+	}
+}
+
+func TestCancelViaAPI(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	idURL, v := readyCampaign(t, srv)
+	do(t, "POST", idURL+"/approve", map[string]any{"version": v, "send_at": time.Now().Add(time.Hour).Format(time.RFC3339)})
+	code, c := do(t, "POST", idURL+"/cancel", map[string]any{"version": v + 1})
+	if code != 200 || c["status"] != "draft" {
+		t.Fatalf("cancel: %d %v", code, c)
+	}
+	if code, out := do(t, "POST", idURL+"/cancel", map[string]any{"version": num(c["version"])}); code != 409 || out["error"] != "conflict" {
+		t.Fatalf("second cancel: %d %v", code, out)
 	}
 }

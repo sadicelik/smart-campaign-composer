@@ -102,6 +102,14 @@ func (w *Workers) loop(ctx context.Context, ch string) {
 }
 
 func (w *Workers) deliver(ctx context.Context, m store.Message) {
+	if !m.Consent { // withdrawn between approval and send time (scheduled campaigns)
+		if err := store.MarkSkipped(ctx, w.DB, m, "consent withdrawn"); err != nil {
+			log.Printf("skip message %d: %v", m.ID, err)
+			return
+		}
+		w.Metrics.Add(fmt.Sprintf(`messages_skipped_total{channel=%q}`, m.Channel), 1)
+		return
+	}
 	start := time.Now()
 	o := w.P.Send(ctx, m)
 	w.Metrics.Add("send_duration_seconds_sum", time.Since(start).Seconds())

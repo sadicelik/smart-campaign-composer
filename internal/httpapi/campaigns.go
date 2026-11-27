@@ -207,14 +207,31 @@ func (s *Server) putContent(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) approve(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
-	var in struct{ Version int }
+	var in struct {
+		Version int
+		SendAt  *time.Time `json:"send_at"` // optional; absent means send now
+	}
 	if !ok || !readJSON(w, r, &in) {
 		return
 	}
-	created, err := send.Approve(r.Context(), s.DB, id, in.Version)
+	var sendAt time.Time
+	if in.SendAt != nil {
+		if in.SendAt.IsZero() { // Approve reads a zero time as "send now"; a client that sent one meant a date
+			fail(w, 422, "bad_send_at", send.ErrBadSendAt.Error(), nil)
+			return
+		}
+		sendAt = *in.SendAt
+	}
+	created, err := send.Approve(r.Context(), s.DB, id, in.Version, sendAt)
 	switch {
 	case err == nil:
-		writeJSON(w, 202, map[string]int{"created": created})
+		status := "approved"
+		if !sendAt.IsZero() {
+			status = "scheduled"
+		}
+		writeJSON(w, 202, map[string]any{"created": created, "status": status})
+	case errors.Is(err, send.ErrBadSendAt):
+		fail(w, 422, "bad_send_at", err.Error(), nil)
 	case errors.Is(err, send.ErrConflict):
 		fail(w, 409, "conflict", err.Error(), nil)
 	case errors.Is(err, send.ErrEmptyAudience):
@@ -223,6 +240,25 @@ func (s *Server) approve(w http.ResponseWriter, r *http.Request) {
 		fail(w, 422, "invalid_content", err.Error(), nil)
 	case errors.Is(err, send.ErrInvalidRule):
 		fail(w, 422, "invalid_rule", err.Error(), nil)
+	default:
+		internal(w, err)
+	}
+}
+
+func (s *Server) cancel(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	var in struct{ Version int }
+	if !ok || !readJSON(w, r, &in) {
+		return
+	}
+	_, err := send.Cancel(r.Context(), s.DB, id, in.Version)
+	switch {
+	case err == nil:
+		s.respond(w, r.Context(), 200, id, nil)
+	case errors.Is(err, send.ErrAlreadySending):
+		fail(w, 409, "already_sending", err.Error(), nil)
+	case errors.Is(err, send.ErrConflict):
+		fail(w, 409, "conflict", "campaign is not scheduled or was changed; reload", nil)
 	default:
 		internal(w, err)
 	}
