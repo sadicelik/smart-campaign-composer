@@ -64,6 +64,13 @@ func SetContent(ctx context.Context, db *pgxpool.Pool, id int64, version int, c 
 	return bump(ctx, db, `UPDATE campaigns SET content=$3, version=version+1 WHERE id=$1 AND version=$2 AND status='draft' RETURNING version`, id, version, b)
 }
 
+// SetBrief replaces a draft's brief and rule and clears its copy, which was written for the old brief.
+func SetBrief(ctx context.Context, db *pgxpool.Pool, id int64, version int, brief string, r audience.Rule) (int, error) {
+	b, _ := json.Marshal(r)
+	return bump(ctx, db, `UPDATE campaigns SET brief=$3, rule=$4, content=NULL, version=version+1
+		WHERE id=$1 AND version=$2 AND status='draft' RETURNING version`, id, version, brief, b)
+}
+
 func SetRule(ctx context.Context, db *pgxpool.Pool, id int64, version int, r audience.Rule) (int, error) {
 	b, _ := json.Marshal(r)
 	return bump(ctx, db, `UPDATE campaigns SET rule=$3, version=version+1 WHERE id=$1 AND version=$2 AND status='draft' RETURNING version`, id, version, b)
