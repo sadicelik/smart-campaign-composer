@@ -413,3 +413,74 @@ func TestApproveRejectsBadSendAt(t *testing.T) {
 		t.Fatalf("rows=%d status=%s after rejected schedules", n, campaignStatus(t, db, id))
 	}
 }
+
+func TestCancelBeforeSend(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, eligible := draftCampaign(t, db, 40)
+	if _, err := send.Approve(ctx, db, id, v, time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	v++ // approve bumps the version
+	nv, err := send.Cancel(ctx, db, id, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows int
+	db.QueryRow(ctx, `SELECT count(*) FROM messages WHERE campaign_id=$1`, id).Scan(&rows)
+	if rows != 0 || campaignStatus(t, db, id) != "draft" || nv != v+1 {
+		t.Fatalf("after cancel: rows=%d status=%s version=%d want 0 draft %d", rows, campaignStatus(t, db, id), nv, v+1)
+	}
+	// Re-approve with the returned version and send now: one message per recipient.
+	if _, err := send.Approve(ctx, db, id, nv, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	h := newHarness(t, db, mockprovider.Config{}, 2*time.Second)
+	h.runUntilDone(t, id, 20*time.Second)
+	s := h.stats(t)
+	if len(s.ByRecipient) != eligible {
+		t.Fatalf("delivered %d, want %d", len(s.ByRecipient), eligible)
+	}
+	assertNoDuplicates(t, s)
+}
+
+func TestCancelAfterClaim(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 40, "sms")
+	if _, err := send.Approve(ctx, db, id, v, time.Now().Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	db.Exec(ctx, `UPDATE messages SET next_attempt_at = now() WHERE campaign_id=$1`, id)
+	if claimed, err := store.ClaimBatch(ctx, db, "sms", 1, time.Minute); err != nil || len(claimed) != 1 {
+		t.Fatalf("claim: %v %d", err, len(claimed))
+	}
+	var before int
+	db.QueryRow(ctx, `SELECT count(*) FROM messages WHERE campaign_id=$1`, id).Scan(&before)
+	// The claim already moved the campaign to "sending", so this is refused either way;
+	// force "scheduled" back to prove the all-queued check itself.
+	db.Exec(ctx, `UPDATE campaigns SET status='scheduled' WHERE id=$1`, id)
+	if _, err := send.Cancel(ctx, db, id, v+1); !errors.Is(err, send.ErrAlreadySending) {
+		t.Fatalf("err = %v, want ErrAlreadySending", err)
+	}
+	var after int
+	db.QueryRow(ctx, `SELECT count(*) FROM messages WHERE campaign_id=$1`, id).Scan(&after)
+	if after != before || campaignStatus(t, db, id) != "scheduled" {
+		t.Fatalf("cancel changed things: rows %d→%d status %s", before, after, campaignStatus(t, db, id))
+	}
+}
+
+func TestCancelNotScheduled(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 20)
+	if _, err := send.Cancel(ctx, db, id, v); !errors.Is(err, send.ErrConflict) {
+		t.Fatalf("cancel draft: err = %v, want ErrConflict", err)
+	}
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := send.Cancel(ctx, db, id, v+1); !errors.Is(err, send.ErrConflict) {
+		t.Fatalf("cancel send-now campaign: err = %v, want ErrConflict", err)
+	}
+}
