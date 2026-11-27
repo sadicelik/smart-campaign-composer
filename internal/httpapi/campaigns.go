@@ -211,7 +211,7 @@ func (s *Server) approve(w http.ResponseWriter, r *http.Request) {
 	if !ok || !readJSON(w, r, &in) {
 		return
 	}
-	created, err := send.Approve(r.Context(), s.DB, id, in.Version)
+	created, err := send.Approve(r.Context(), s.DB, id, in.Version, time.Time{})
 	switch {
 	case err == nil:
 		writeJSON(w, 202, map[string]int{"created": created})
