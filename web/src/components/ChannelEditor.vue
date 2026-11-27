@@ -31,9 +31,9 @@ const fill = computed(() => Math.min(100, (length.value / max.value) * 100))
 </script>
 
 <template>
-  <div class="editor" :class="[kind, { invalid }]">
+  <div class="editor" :class="[kind, { invalid, locked }]">
     <div class="head">
-      <label :for="id">{{ label }}</label>
+      <label :for="id">{{ label }}<span v-if="locked" class="same"> · same as A</span></label>
       <span data-test="counter" class="counter" :class="{ over: length > max }">
         {{ length }}/{{ max }}<template v-if="enc"> · {{ enc.enc }} · {{ enc.segments }} segment{{ enc.segments === 1 ? '' : 's' }}</template>
       </span>
@@ -58,6 +58,8 @@ const fill = computed(() => Math.min(100, (length.value / max.value) * 100))
 
 <style scoped>
 .editor { display: grid; gap: 6px; }
+.locked textarea { opacity: 0.6; cursor: not-allowed; }
+.same { font-weight: normal; color: var(--muted, #666); }
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 label { font-weight: 600; }
 .counter { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
