@@ -352,6 +352,9 @@ func TestScheduleRejectsBadTime(t *testing.T) {
 	if code, _ := do(t, "POST", idURL+"/approve", map[string]any{"version": v, "send_at": "tomorrow"}); code != 400 {
 		t.Fatalf("unparseable send_at: %d, want 400", code)
 	}
+	if code, out := do(t, "POST", idURL+"/approve", map[string]any{"version": v, "send_at": "0001-01-01T00:00:00Z"}); code != 422 || out["error"] != "bad_send_at" {
+		t.Fatalf("zero send_at must not mean send now: %d %v", code, out)
+	}
 }
 
 func TestCancelViaAPI(t *testing.T) {

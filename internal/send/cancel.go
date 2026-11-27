@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -26,6 +27,15 @@ func Cancel(ctx context.Context, db *pgxpool.Pool, campaignID int64, version int
 		return 0, ErrConflict
 	}
 	if err != nil {
+		return 0, err
+	}
+	// ClaimBatch locks message rows first and the campaign second; waiting here for those
+	// rows (campaign first) would deadlock. A row we can't lock at once is being claimed.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM messages WHERE campaign_id=$1 FOR UPDATE NOWAIT`, campaignID); err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "55P03" { // lock_not_available
+			return 0, ErrAlreadySending
+		}
 		return 0, err
 	}
 	var total int

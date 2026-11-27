@@ -17,7 +17,7 @@ Smart Campaign Composer: a brief goes to Claude, which returns a validated audie
 ## Invariants: never break these
 
 - LLM output never becomes SQL. SQL text comes only from the whitelists in `internal/audience/rule.go`. Every value is a `$n` parameter.
-- The consent filter (`sms_opt_in` / `email_opt_in`) is applied in code (`audience.Count`, `send.Approve`), never by the prompt.
+- The consent filter (`sms_opt_in` / `email_opt_in`) is applied in code (`audience.Count`, `send.Approve`, and again at send time through `store.ClaimBatch`'s `Consent`, which skips withdrawn users), never by the prompt.
 - Every LLM answer is parsed strictly (`DisallowUnknownFields`) and validated. The JSON schema sent to Claude is built from the validator's whitelist constants. The prompt prose in `internal/compose/prompts/rule.tmpl` repeats some of them by hand, so update it too when a whitelist changes.
 - `UNIQUE (campaign_id, user_id, channel)` is the dedup guarantee. Don't send outside `send.Workers`, and keep `Idempotency-Key: msg-<id>` on provider calls.
 - Mark* updates only apply while the caller holds the lease (`lease_token`); they return `store.ErrLeaseLost` otherwise. Workers `store.Renew` before each send.

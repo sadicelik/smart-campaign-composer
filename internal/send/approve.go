@@ -31,12 +31,12 @@ const (
 // The row lock + version check make concurrent approvals safe; UNIQUE(campaign_id,
 // user_id, channel) with ON CONFLICT DO NOTHING makes duplicate rows impossible.
 func Approve(ctx context.Context, db *pgxpool.Pool, campaignID int64, version int, sendAt time.Time) (int, error) {
-	newStatus, due, sendAtCol := "approved", time.Now(), any(nil)
+	newStatus, due := "approved", any(nil) // nil due → the database's now(), same clock as the claim query
 	if !sendAt.IsZero() {
 		if d := time.Until(sendAt); d < MinScheduleLead || d > MaxScheduleAhead {
 			return 0, ErrBadSendAt
 		}
-		newStatus, due, sendAtCol = "scheduled", sendAt, sendAt
+		newStatus, due = "scheduled", sendAt
 	}
 	tx, err := db.Begin(ctx)
 	if err != nil {
@@ -96,7 +96,7 @@ func Approve(ctx context.Context, db *pgxpool.Pool, campaignID int64, version in
 			body = render(func(v content.Variant) string { return v.SMS.Body })
 		}
 		sql := fmt.Sprintf(`INSERT INTO messages (campaign_id, user_id, channel, language, recipient, subject, body, next_attempt_at)
-			SELECT %s::bigint, u.id, %s::text, u.language, %s, %s, %s, %s::timestamptz FROM users u WHERE %s AND u.%s_opt_in
+			SELECT %s::bigint, u.id, %s::text, u.language, %s, %s, %s, COALESCE(%s::timestamptz, now()) FROM users u WHERE %s AND u.%s_opt_in
 			ON CONFLICT DO NOTHING`, p(campaignID), p(ch), recipient, subject, body, p(due), where, ch)
 		tag, err := tx.Exec(ctx, sql, args...)
 		if err != nil {
@@ -105,7 +105,7 @@ func Approve(ctx context.Context, db *pgxpool.Pool, campaignID int64, version in
 		created += int(tag.RowsAffected())
 	}
 	if _, err := tx.Exec(ctx, `UPDATE campaigns SET status=$2, send_at=$3, version=version+1, approved_at=now() WHERE id=$1`,
-		campaignID, newStatus, sendAtCol); err != nil {
+		campaignID, newStatus, due); err != nil {
 		return 0, err
 	}
 	return created, tx.Commit(ctx)

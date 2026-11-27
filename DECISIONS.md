@@ -150,7 +150,7 @@ Design: `docs/superpowers/specs/2026-11-27-scheduled-sending-design.md`.
   - **Rejected:** building the audience at send time. It's always current, but needs a trigger to create rows later, and the approve screen could only show an estimate.
   - **Rejected:** `pg_cron` or a cron container. New infrastructure for what one column already does.
 - **Consent is re-checked at send time.** `ClaimBatch` returns each user's current consent for the channel. A withdrawn consent makes the row `skipped` ("consent withdrawn") with no provider call, and `messages_skipped_total` counts it. Skipped rows count as finished, so the campaign still completes.
-- **Cancel only, and all or nothing.** Cancel locks the campaign, requires `scheduled`, and deletes the rows only if every one is still `queued`. Otherwise it rolls back with `409 already_sending`, so a schedule is never half-cancelled. The campaign returns to draft, and saved drafts reopen at `#/compose/{id}`.
+- **Cancel only, and all or nothing.** Cancel locks the campaign, requires `scheduled`, and deletes the rows only if every one is still `queued`. Otherwise it rolls back with `409 already_sending`, so a schedule is never half-cancelled. Cancel takes the message rows with `FOR UPDATE NOWAIT` after the campaign lock. A row it can't lock at once is being claimed, so the answer is `already_sending`. Waiting for that row instead would deadlock, because `ClaimBatch` takes the rows first and the campaign second; the final review caught this. The campaign returns to draft, and saved drafts reopen at `#/compose/{id}`.
   - **Rejected:** editing the time in place. More UI for little gain over cancel and re-schedule.
 - **Window:** 1 minute to 30 days ahead, checked on the server (`send.ErrBadSendAt`) and explained in the UI. Times are picked and shown in Europe/Istanbul. `shortcut:` the UI converts with Turkey's fixed UTC+3, which has held since 2016.
 
@@ -176,6 +176,7 @@ Design: `docs/superpowers/specs/2026-11-27-scheduled-sending-design.md`.
 
 - **Deadlock on concurrent approve.** Ten approvals each held a pooled connection while waiting on `FOR UPDATE`. The winner then asked the pool for a second connection to count the audience, and none was free. Fix: `audience.Count` and `Stats` take a `Querier` (pool or tx), and Approve passes its tx. Caught by `TestApproveConcurrent`.
 - **Untyped SQL parameter.** The email insert built an unused SMS render first, which left `$1` unreferenced (`SQLSTATE 42P18`). Fix: build renders per channel. Caught by `TestSendHappyPath`.
+- **Cancel deadlocked with the first claim** (scheduled sending). Cancel and `ClaimBatch` took the same two locks in opposite order. Fix: `NOWAIT` on the rows. Caught by the final review and pinned by `TestCancelRacingClaimNeverErrors`.
 - **`Dockerfile.go` broke `go test ./...`.** Go read it as a source file. Fix: renamed it to `go.Dockerfile`. Caught by running `make test` from a clean clone.
 
 ## Turkish handling

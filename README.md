@@ -87,7 +87,7 @@ web/               Vue 3 app (composer, dashboard, campaigns list)
 | GET | `/api/campaigns/{id}/generate` | SSE: `delta {attempt, text}`, then `done {content, version, errors}` or `error` |
 | PUT | `/api/campaigns/{id}/content` `{content, version}` | save edits (invalid edits are saved but block approval) |
 | POST | `/api/campaigns/{id}/approve` `{version, send_at?}` | 202 `{created, status}`, with status `approved` or `scheduled`. Or 409 (stale or already approved), or 422 (invalid, empty audience, or `bad_send_at`: `send_at` must be 1 minute to 30 days ahead, RFC 3339) |
-| POST | `/api/campaigns/{id}/cancel` `{version}` | cancels a schedule and returns the campaign to draft; 409 `already_sending` once a message was picked up |
+| POST | `/api/campaigns/{id}/cancel` `{version}` | cancels a schedule and returns the campaign to draft; 409 `already_sending` once a message was picked up, or 409 `conflict` if it isn't scheduled or the version is stale |
 | GET | `/api/campaigns/{id}/events` | SSE: per-channel status counts and recent failures, every second |
 | GET | `/api/stats/stream` | SSE: messages per second per channel |
 | GET | `/api/meta` | `{"llm": "mock"}` or `{"llm": "claude:<model>"}`; drives the mock banner |

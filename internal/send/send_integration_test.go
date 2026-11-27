@@ -484,3 +484,53 @@ func TestCancelNotScheduled(t *testing.T) {
 		t.Fatalf("cancel send-now campaign: err = %v, want ErrConflict", err)
 	}
 }
+
+func TestCancelRacingClaimNeverErrors(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	if err := store.Seed(ctx, db, 60, rand.New(rand.NewPCG(9, 9))); err != nil {
+		t.Fatal(err)
+	}
+	for round := range 15 {
+		r := audience.Rule{Channels: []string{"sms"}}
+		id, v, err := store.CreateCampaign(ctx, db, "race", r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v, err = store.SetContent(ctx, db, id, v, copyAll); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := send.Approve(ctx, db, id, v, time.Now().Add(2*time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+		db.Exec(ctx, `UPDATE messages SET next_attempt_at = now() WHERE campaign_id=$1`, id)
+		var wg sync.WaitGroup
+		var claimErr, cancelErr error
+		wg.Add(2)
+		go func() { defer wg.Done(); _, claimErr = store.ClaimBatch(ctx, db, "sms", 5, time.Minute) }()
+		go func() { defer wg.Done(); _, cancelErr = send.Cancel(ctx, db, id, v+1) }()
+		wg.Wait()
+		if claimErr != nil {
+			t.Fatalf("round %d: claim failed: %v", round, claimErr)
+		}
+		if cancelErr != nil && !errors.Is(cancelErr, send.ErrAlreadySending) && !errors.Is(cancelErr, send.ErrConflict) {
+			t.Fatalf("round %d: cancel failed with %v, want nil, ErrAlreadySending or ErrConflict", round, cancelErr)
+		}
+		db.Exec(ctx, `UPDATE messages SET status='sent' WHERE campaign_id=$1`, id) // keep later rounds' claims to their own rows
+	}
+}
+
+func TestSendNowUsesDatabaseClock(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 20)
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	var mismatched int // now() is fixed within the approve transaction, so rows and approved_at must agree
+	db.QueryRow(ctx, `SELECT count(*) FROM messages m JOIN campaigns c ON c.id = m.campaign_id
+		WHERE m.campaign_id=$1 AND m.next_attempt_at <> c.approved_at`, id).Scan(&mismatched)
+	if mismatched != 0 {
+		t.Fatalf("%d send-now rows use the app clock instead of the database's now()", mismatched)
+	}
+}

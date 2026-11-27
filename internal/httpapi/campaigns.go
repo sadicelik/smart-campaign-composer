@@ -216,6 +216,10 @@ func (s *Server) approve(w http.ResponseWriter, r *http.Request) {
 	}
 	var sendAt time.Time
 	if in.SendAt != nil {
+		if in.SendAt.IsZero() { // Approve reads a zero time as "send now"; a client that sent one meant a date
+			fail(w, 422, "bad_send_at", send.ErrBadSendAt.Error(), nil)
+			return
+		}
 		sendAt = *in.SendAt
 	}
 	created, err := send.Approve(r.Context(), s.DB, id, in.Version, sendAt)
