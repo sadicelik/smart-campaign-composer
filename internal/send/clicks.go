@@ -47,11 +47,18 @@ func (p *ClickPoller) Poll(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		var page struct{ Events []clickEvent }
+		var page struct {
+			Events []clickEvent
+			Last   int
+		}
 		err = json.NewDecoder(resp.Body).Decode(&page)
 		resp.Body.Close()
 		if err != nil {
 			return fmt.Errorf("click events: %w", err)
+		}
+		if page.Last < p.after { // the provider restarted and numbers events from 1 again
+			p.after = 0
+			continue
 		}
 		if len(page.Events) == 0 {
 			return nil

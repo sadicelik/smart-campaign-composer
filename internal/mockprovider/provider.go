@@ -114,9 +114,11 @@ func (s *Server) listEvents(w http.ResponseWriter, r *http.Request) {
 	if after >= 0 && after < len(s.events) {
 		out = append(out, s.events[after:min(len(s.events), after+1000)]...)
 	}
+	last := len(s.events)
 	s.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]any{"events": out})
+	// last lets a client notice a restart: a cursor beyond it belongs to the old event list.
+	json.NewEncoder(w).Encode(map[string]any{"events": out, "last": last})
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.mux.ServeHTTP(w, r) }

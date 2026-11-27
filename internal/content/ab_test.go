@@ -48,7 +48,7 @@ func TestValidateBSecondFieldChanged(t *testing.T) {
 
 func TestValidateBIdenticalRejected(t *testing.T) {
 	errs := ValidateB(abA(), B{Varies: "sms_body", Content: abA()}, []string{"tr"}, both, Longest{}, "")
-	if got := paths(errs); !strings.Contains(got, "b.varies") || !strings.Contains(got, "must differ") {
+	if got := paths(errs); !strings.Contains(got, "b.content.tr.sms.body: must differ") {
 		t.Fatalf("errors:\n%s", got)
 	}
 }
@@ -71,6 +71,19 @@ func TestValidateBVariesOutsideChannels(t *testing.T) {
 func TestValidateBRunsChannelChecks(t *testing.T) {
 	b := B{Varies: "sms_body", Content: withSMS(abA(), "Merhaba {{last_name}}")}
 	if got := paths(ValidateB(abA(), b, []string{"tr"}, both, Longest{}, "")); !strings.Contains(got, "b.content.tr.sms.body: unknown placeholder") {
+		t.Fatalf("errors:\n%s", got)
+	}
+}
+
+func TestValidateBMustDifferInEveryLanguage(t *testing.T) {
+	a := abA()
+	a["en"] = Variant{SMS: SMS{Body: "Hi {{first_name}}"}, Email: Email{Subject: "Cart", Body: "Hi"}}
+	b := Content{"tr": a["tr"], "en": a["en"]}
+	v := b["tr"]
+	v.SMS.Body = "Son şans {{first_name}}"
+	b["tr"] = v
+	errs := ValidateB(a, B{Varies: "sms_body", Content: b}, []string{"en", "tr"}, both, Longest{}, "")
+	if got := paths(errs); !strings.Contains(got, "b.content.en.sms.body: must differ from A") || strings.Contains(got, "b.content.tr.sms.body") {
 		t.Fatalf("errors:\n%s", got)
 	}
 }

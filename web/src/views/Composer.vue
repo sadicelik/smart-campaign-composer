@@ -137,6 +137,9 @@ function write() {
     },
     error: (d) => {
       closeStream()
+      // Put the saved copy back; a half-streamed pair must not be edited or saved over it.
+      draft.value = structuredClone(toRaw(campaign.value?.content) ?? {})
+      draftB.value = campaign.value?.content_b ? structuredClone(toRaw(campaign.value.content_b)) : null
       stage.value = campaign.value?.content ? 'ready' : 'idle'
       problem.value = d?.message ?? 'Lost the connection while writing drafts. Try again.'
       if (d?.details) problem.value += ' ' + d.details.map((x) => `${x.path}: ${x.msg}`).join('; ')

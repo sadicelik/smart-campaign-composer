@@ -60,21 +60,18 @@ func ValidateB(a Content, b B, langs, channels []string, longest Longest, brief 
 	if !slices.Contains(ElementsFor(channels), b.Varies) {
 		return append(errs, FieldError{Path: "b.varies", Msg: fmt.Sprintf("must be one of %s", strings.Join(ElementsFor(channels), ", "))})
 	}
-	differs := false
+	// Every language must carry the change; otherwise that part of the audience gets no test.
 	for _, l := range langs {
 		va, vb := a[l], b.Content[l]
 		for _, e := range Elements {
 			same := element(va, e) == element(vb, e)
-			if e == b.Varies {
-				differs = differs || !same
-			} else if !same {
-				errs = append(errs, FieldError{Path: "b.content." + l + "." + elementPath(e),
-					Msg: fmt.Sprintf("must equal A (only %s may vary)", b.Varies)})
+			path := "b.content." + l + "." + elementPath(e)
+			if e == b.Varies && same {
+				errs = append(errs, FieldError{Path: path, Msg: "must differ from A (this is the element under test)"})
+			} else if e != b.Varies && !same {
+				errs = append(errs, FieldError{Path: path, Msg: fmt.Sprintf("must equal A (only %s may vary)", b.Varies)})
 			}
 		}
-	}
-	if !differs {
-		errs = append(errs, FieldError{Path: "b.varies", Msg: fmt.Sprintf("B's %s must differ from A's", b.Varies)})
 	}
 	return errs
 }

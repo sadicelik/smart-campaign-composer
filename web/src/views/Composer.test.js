@@ -225,3 +225,18 @@ describe('Composer A/B', () => {
     expect(tab(w, 'B · tests SMS')).toBeTruthy()
   })
 })
+
+describe('Composer A/B regenerate failure', () => {
+  it('keeps the saved A and B when writing again fails', async () => {
+    const contentB = { varies: 'sms_body', content: { tr: { sms: { body: 'Son şans!' }, email: { subject: 'Sepet', body: 'Merhaba' } } } }
+    const w = await ready({ content_b: structuredClone(contentB) })
+    api.putBrief.mockResolvedValue(view({ content, content_b: contentB, version: 4 }))
+    await w.findAll('button').find((b) => b.text() === 'Update from brief').trigger('click')
+    await flushPromises()
+    handlers.generate.delta({ attempt: 1, text: '{"a":{"tr":{"sms":{"body":"yar' })
+    handlers.generate.error({ message: 'model failed' })
+    await flushPromises()
+    expect(w.get('#tr-sms').element.value).toBe('Merhaba {{first_name}}')
+    expect(w.findAll('[role=tab]').some((b) => b.text().startsWith('B · tests SMS'))).toBe(true)
+  })
+})

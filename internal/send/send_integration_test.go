@@ -644,3 +644,45 @@ func TestClicksRecordedOnce(t *testing.T) {
 		t.Fatalf("metric = %v, want %d", total, clicked)
 	}
 }
+
+func TestClickCursorResetsWhenProviderRestarts(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 60)
+	v, err := store.SetContent(ctx, db, id, v, copyAll, &copyB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	h := newHarness(t, db, mockprovider.Config{ClickRate: 1}, time.Second)
+	h.runUntilDone(t, id, 30*time.Second)
+	p := &send.ClickPoller{DB: db, BaseURL: h.mock.URL, Metrics: send.NewMetrics()}
+	if err := p.Poll(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// The provider restarts (state lost); a new, smaller campaign's clicks must still be recorded.
+	if _, err := http.Post(h.mock.URL+"/reset", "", nil); err != nil {
+		t.Fatal(err)
+	}
+	id2, v2, err := store.CreateCampaign(ctx, db, "second", audience.Rule{Channels: []string{"sms"}, Conditions: []audience.Condition{{Field: "city", Op: "eq", Value: json.RawMessage(`"İzmir"`)}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v2, err = store.SetContent(ctx, db, id2, v2, copyAll, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := send.Approve(ctx, db, id2, v2, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	h.runUntilDone(t, id2, 30*time.Second)
+	if err := p.Poll(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var sent, clicked int
+	db.QueryRow(ctx, `SELECT count(*) FILTER (WHERE status='sent'), count(clicked_at) FROM messages WHERE campaign_id=$1`, id2).Scan(&sent, &clicked)
+	if sent == 0 || clicked != sent {
+		t.Fatalf("after restart: clicked %d of %d sent", clicked, sent)
+	}
+}
