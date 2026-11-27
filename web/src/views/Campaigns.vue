@@ -11,7 +11,7 @@ onMounted(async () => {
     problem.value = e.message
   }
 })
-const stateText = { draft: 'Draft', approved: 'Queued', sending: 'Sending', done: 'Finished' }
+const stateText = { draft: 'Draft', approved: 'Queued', scheduled: 'Scheduled', sending: 'Sending', done: 'Finished' }
 const sent = (t) => t?.sent ?? 0
 const total = (t) => Object.values(t ?? {}).reduce((a, b) => a + b, 0)
 </script>
@@ -28,7 +28,7 @@ const total = (t) => Object.values(t ?? {}).reduce((a, b) => a + b, 0)
           <td>{{ c.id }}</td>
           <td class="brief">
             <a v-if="c.status !== 'draft'" :href="`#/campaigns/${c.id}`">{{ c.brief }}</a>
-            <span v-else>{{ c.brief }}</span>
+            <a v-else :href="`#/compose/${c.id}`">{{ c.brief }}</a>
           </td>
           <td>{{ stateText[c.status] }}</td>
           <td>{{ c.status === 'draft' ? '–' : `${sent(c.totals)} / ${total(c.totals)}` }}</td>

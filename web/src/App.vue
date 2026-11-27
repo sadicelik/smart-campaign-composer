@@ -1,5 +1,5 @@
 <script setup>
-// Hash routing: #/ composer, #/campaigns list, #/campaigns/:id dashboard.
+// Hash routing: #/ composer, #/compose/:id saved draft, #/campaigns list, #/campaigns/:id dashboard.
 import { computed, onBeforeUnmount, ref } from 'vue'
 import MockBanner from './components/MockBanner.vue'
 import Composer from './views/Composer.vue'
@@ -12,6 +12,8 @@ window.addEventListener('hashchange', onHash)
 onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
 
 const route = computed(() => {
+  const d = hash.value.match(/^#\/compose\/(\d+)/)
+  if (d) return { view: Composer, props: { id: Number(d[1]) } }
   const m = hash.value.match(/^#\/campaigns\/(\d+)/)
   if (m) return { view: Dashboard, props: { id: Number(m[1]) } }
   if (hash.value.startsWith('#/campaigns')) return { view: Campaigns, props: {} }

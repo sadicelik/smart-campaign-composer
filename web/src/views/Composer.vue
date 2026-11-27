@@ -1,9 +1,12 @@
 <script setup>
-import { computed, onBeforeUnmount, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, toRaw } from 'vue'
 import { api, stream } from '../api.js'
 import { partialContent, render } from '../lib/sms.js'
+import { formatIstanbul, istanbulToISO } from '../lib/time.js'
 import RuleChips from '../components/RuleChips.vue'
 import ChannelEditor from '../components/ChannelEditor.vue'
+
+const props = defineProps({ id: Number }) // set when reopening a saved draft
 
 const sample =
   "Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun."
@@ -23,6 +26,30 @@ const approving = ref(false)
 const ruleBusy = ref(false)
 const regenerate = ref(false)
 const preview = reactive({ first_name: 'Ayşe', city: 'İstanbul' })
+const mode = ref('now') // 'now' | 'schedule'
+const sendAtLocal = ref('') // datetime-local value, Istanbul time
+
+// The server enforces the same window; this only explains it before the click.
+const sendAt = computed(() => (mode.value === 'schedule' && sendAtLocal.value ? istanbulToISO(sendAtLocal.value) : null))
+const scheduleOK = computed(() => {
+  if (mode.value === 'now') return true
+  if (!sendAt.value) return false
+  const ahead = new Date(sendAt.value) - Date.now()
+  return ahead >= 60e3 && ahead <= 30 * 24 * 3600e3
+})
+
+onMounted(async () => {
+  if (!props.id) return
+  try {
+    campaign.value = await api.get(props.id)
+    brief.value = campaign.value.brief
+    draft.value = structuredClone(toRaw(campaign.value.content) ?? {}) // structuredClone rejects reactive proxies
+    lang.value = campaign.value.languages.includes('tr') ? 'tr' : (campaign.value.languages[0] ?? 'tr')
+    stage.value = campaign.value.content ? 'ready' : 'idle'
+  } catch (e) {
+    problem.value = e.message
+  }
+})
 let closeStream = () => {}
 onBeforeUnmount(() => closeStream())
 
@@ -39,7 +66,7 @@ const visibleIds = computed(() =>
   ]),
 )
 const canApprove = computed(
-  () => stage.value === 'ready' && !saving.value && !dirty.value && total.value > 0 &&
+  () => stage.value === 'ready' && !saving.value && !dirty.value && total.value > 0 && scheduleOK.value &&
     !(campaign.value?.errors ?? []).length && visibleIds.value.every((id) => local[id] !== false),
 )
 
@@ -145,7 +172,7 @@ async function approve() {
   approving.value = true
   problem.value = ''
   try {
-    await api.approve(campaign.value.id, campaign.value.version)
+    await api.approve(campaign.value.id, campaign.value.version, sendAt.value)
     location.hash = `#/campaigns/${campaign.value.id}`
   } catch (e) {
     problem.value = e.message
@@ -239,12 +266,24 @@ const field = (l, ch, f) => draft.value?.[l]?.[ch]?.[f] ?? ''
 
     <footer v-if="campaign" class="approve">
       <p v-if="problem" class="error" role="alert">{{ problem }}</p>
+      <p v-else-if="mode === 'schedule' && sendAtLocal && !scheduleOK" class="error">Pick a time between 1 minute and 30 days from now.</p>
       <p v-else-if="stage === 'ready' && !canApprove && !saving" class="muted">Fix the highlighted fields to approve.</p>
       <p v-else-if="saving" class="muted">Saving…</p>
       <p v-else class="muted">Nothing is sent until you approve.</p>
+      <fieldset class="when">
+        <legend class="sr-only">When to send</legend>
+        <label><input v-model="mode" type="radio" value="now" /> Send now</label>
+        <label><input v-model="mode" type="radio" value="schedule" /> Schedule</label>
+        <label v-if="mode === 'schedule'" class="at">Send at (Istanbul time)
+          <input id="send-at" v-model="sendAtLocal" type="datetime-local" />
+        </label>
+      </fieldset>
       <button v-if="dirty && !saving" type="button" class="secondary" @click="queueSave">Save edits</button>
       <button type="button" :disabled="!canApprove || approving" @click="approve">
-        Approve and send {{ total.toLocaleString('tr-TR') }} message{{ total === 1 ? '' : 's' }}
+        <template v-if="mode === 'schedule'">
+          Schedule {{ total.toLocaleString('tr-TR') }} message{{ total === 1 ? '' : 's' }}<template v-if="sendAt"> for {{ formatIstanbul(sendAt) }}</template>
+        </template>
+        <template v-else>Approve and send {{ total.toLocaleString('tr-TR') }} message{{ total === 1 ? '' : 's' }}</template>
       </button>
     </footer>
   </div>
@@ -283,6 +322,9 @@ h2 { font-size: 20px; margin: 8px 0 0; }
 }
 .approve p { margin: 0; }
 .muted { color: var(--muted); }
+.when { border: 0; margin: 0 0 0 auto; padding: 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.when .at { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 14px; }
+.when input[type=datetime-local] { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; }
 .error { color: var(--error); }
 @media (max-width: 860px) {
   .workspace { grid-template-columns: 1fr; grid-template-areas: 'left' 'right' 'approve'; padding: 16px; }

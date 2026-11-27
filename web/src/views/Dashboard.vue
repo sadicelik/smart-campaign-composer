@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api, stream } from '../api.js'
 import ThroughputChart from '../components/ThroughputChart.vue'
+import { formatIstanbul } from '../lib/time.js'
 
 const props = defineProps({ id: Number })
 const campaign = ref(null)
@@ -16,15 +17,31 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => closers.forEach((c) => c()))
 
-const order = ['queued', 'sending', 'retrying', 'sent', 'failed']
-const labels = { queued: 'waiting', sending: 'sending', retrying: 'retrying', sent: 'sent', failed: 'failed' }
+const order = ['queued', 'sending', 'retrying', 'sent', 'failed', 'skipped']
+const labels = { queued: 'waiting', sending: 'sending', retrying: 'retrying', sent: 'sent', failed: 'failed', skipped: 'skipped (no consent)' }
 const channels = computed(() =>
   Object.entries(status.value?.per_channel ?? {}).map(([name, counts]) => {
     const total = Object.values(counts).reduce((a, b) => a + b, 0)
-    return { name, counts, total, pct: total ? Math.round(((counts.sent + counts.failed) / total) * 100) : 0 }
+    return { name, counts, total, pct: total ? Math.round(((counts.sent + counts.failed + (counts.skipped ?? 0)) / total) * 100) : 0 }
   }),
 )
-const stateText = { approved: 'Queued', sending: 'Sending', done: 'Finished' }
+const stateText = { approved: 'Queued', scheduled: 'Scheduled', sending: 'Sending', done: 'Finished' }
+const cancelling = ref(false)
+const problem = ref('')
+
+async function cancelSchedule() {
+  cancelling.value = true
+  problem.value = ''
+  try {
+    const c = await api.get(props.id) // fresh version
+    await api.cancel(props.id, c.version)
+    location.hash = `#/compose/${props.id}`
+  } catch (e) {
+    problem.value = e.code === 'already_sending' ? 'Sending has already started, so it can no longer be cancelled.' : e.message
+  } finally {
+    cancelling.value = false
+  }
+}
 </script>
 
 <template>
@@ -32,7 +49,12 @@ const stateText = { approved: 'Queued', sending: 'Sending', done: 'Finished' }
     <p><a href="#/campaigns">All campaigns</a></p>
     <h2>Campaign {{ id }}</h2>
     <p v-if="campaign" class="brief">{{ campaign.brief }}</p>
-    <p v-if="status" class="state" aria-live="polite">{{ stateText[status.campaign_status] ?? status.campaign_status }}</p>
+    <div v-if="status?.campaign_status === 'scheduled'" class="scheduled">
+      <p class="state" aria-live="polite">Scheduled for {{ formatIstanbul(status.send_at) }} (Istanbul)</p>
+      <button type="button" class="secondary" :disabled="cancelling" @click="cancelSchedule">Cancel schedule</button>
+      <p v-if="problem" class="error" role="alert">{{ problem }}</p>
+    </div>
+    <p v-else-if="status" class="state" aria-live="polite">{{ stateText[status.campaign_status] ?? status.campaign_status }}</p>
     <p v-else class="muted">Connecting…</p>
 
     <section class="channels">
@@ -48,7 +70,7 @@ const stateText = { approved: 'Queued', sending: 'Sending', done: 'Finished' }
         <dl>
           <template v-for="k in order" :key="k">
             <dt>{{ labels[k] }}</dt>
-            <dd :class="k">{{ c.counts[k].toLocaleString('tr-TR') }}</dd>
+            <dd :class="k">{{ (c.counts[k] ?? 0).toLocaleString('tr-TR') }}</dd>
           </template>
         </dl>
       </article>

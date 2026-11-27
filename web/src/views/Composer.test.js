@@ -13,7 +13,7 @@ const view = (over = {}) => ({
 })
 
 vi.mock('../api.js', () => ({
-  api: { create: vi.fn(), get: vi.fn(), putContent: vi.fn(), putRule: vi.fn(), approve: vi.fn() },
+  api: { create: vi.fn(), get: vi.fn(), putContent: vi.fn(), putRule: vi.fn(), approve: vi.fn(), cancel: vi.fn() },
   stream: vi.fn((path, h) => { handlers.generate = h; return () => {} }),
 }))
 import { api } from '../api.js'
@@ -103,5 +103,38 @@ describe('Composer', () => {
     const w = await ready({ languages: ['en', 'tr'], content: { ...content, en: content.tr } })
     const tab = w.findAll('[role=tab]').find((t) => t.attributes('aria-selected') === 'true')
     expect(tab.text()).toBe('Turkish')
+  })
+
+  it('schedules for a later Istanbul time', async () => {
+    const w = await ready()
+    await w.get('input[value=schedule]').setValue(true)
+    const at = new Date(Date.now() + 2 * 3600e3)
+    const local = new Date(at.getTime() + 3 * 3600e3).toISOString().slice(0, 16) // Istanbul wall time
+    await w.get('#send-at').setValue(local)
+    const button = approveButton(w) ?? w.findAll('button').find((b) => b.text().startsWith('Schedule'))
+    expect(button.text()).toMatch(/^Schedule 11 messages for \d+ \w+ \d\d:\d\d$/)
+    expect(button.attributes('disabled')).toBeUndefined()
+    api.approve.mockResolvedValue({ created: 11, status: 'scheduled' })
+    await button.trigger('click')
+    await flushPromises()
+    expect(api.approve.mock.calls[0][2]).toBe(new Date(local + ':00+03:00').toISOString())
+  })
+
+  it('refuses a schedule less than a minute ahead', async () => {
+    const w = await ready()
+    await w.get('input[value=schedule]').setValue(true)
+    const soon = new Date(Date.now() + 10e3 + 3 * 3600e3).toISOString().slice(0, 16)
+    await w.get('#send-at').setValue(soon)
+    const button = w.findAll('button').find((b) => b.text().startsWith('Schedule'))
+    expect(button.attributes('disabled')).toBeDefined()
+    expect(w.text()).toContain('Pick a time between 1 minute and 30 days from now.')
+  })
+
+  it('reopens a saved draft by id', async () => {
+    api.get.mockResolvedValue(view({ content, version: 5 }))
+    const w = mount(Composer, { props: { id: 7 } })
+    await flushPromises()
+    expect(w.get('#tr-sms').element.value).toBe('Merhaba {{first_name}}')
+    expect(approveButton(w).attributes('disabled')).toBeUndefined()
   })
 })
