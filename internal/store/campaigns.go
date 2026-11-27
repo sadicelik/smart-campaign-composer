@@ -20,6 +20,7 @@ type Campaign struct {
 	Brief      string          `json:"brief"`
 	Rule       audience.Rule   `json:"rule"`
 	Content    content.Content `json:"content"`
+	ContentB   *content.B      `json:"content_b"` // nil: no A/B test, everyone gets Content
 	Status     string          `json:"status"`
 	Version    int             `json:"version"`
 	ApprovedAt *time.Time      `json:"approved_at"`
@@ -34,11 +35,11 @@ func CreateCampaign(ctx context.Context, db *pgxpool.Pool, brief string, r audie
 }
 
 func GetCampaign(ctx context.Context, db *pgxpool.Pool, id int64) (Campaign, error) {
-	return scanCampaign(db.QueryRow(ctx, `SELECT id, brief, rule, content, status, version, approved_at, send_at, created_at FROM campaigns WHERE id=$1`, id))
+	return scanCampaign(db.QueryRow(ctx, `SELECT id, brief, rule, content, content_b, status, version, approved_at, send_at, created_at FROM campaigns WHERE id=$1`, id))
 }
 
 func ListCampaigns(ctx context.Context, db *pgxpool.Pool) ([]Campaign, error) {
-	rows, err := db.Query(ctx, `SELECT id, brief, rule, content, status, version, approved_at, send_at, created_at FROM campaigns ORDER BY id DESC LIMIT 100`)
+	rows, err := db.Query(ctx, `SELECT id, brief, rule, content, content_b, status, version, approved_at, send_at, created_at FROM campaigns ORDER BY id DESC LIMIT 100`)
 	if err != nil {
 		return nil, err
 	}
@@ -47,27 +48,35 @@ func ListCampaigns(ctx context.Context, db *pgxpool.Pool) ([]Campaign, error) {
 
 func scanCampaign(row pgx.Row) (Campaign, error) {
 	var c Campaign
-	var rule, cont []byte
-	if err := row.Scan(&c.ID, &c.Brief, &rule, &cont, &c.Status, &c.Version, &c.ApprovedAt, &c.SendAt, &c.CreatedAt); err != nil {
+	var rule, cont, contB []byte
+	if err := row.Scan(&c.ID, &c.Brief, &rule, &cont, &contB, &c.Status, &c.Version, &c.ApprovedAt, &c.SendAt, &c.CreatedAt); err != nil {
 		return c, err
 	}
 	json.Unmarshal(rule, &c.Rule)
 	if cont != nil {
 		json.Unmarshal(cont, &c.Content)
 	}
+	if contB != nil {
+		json.Unmarshal(contB, &c.ContentB)
+	}
 	return c, nil
 }
 
 // SetContent and SetRule update a draft and bump its version; ErrStale otherwise.
-func SetContent(ctx context.Context, db *pgxpool.Pool, id int64, version int, c content.Content) (int, error) {
-	b, _ := json.Marshal(c)
-	return bump(ctx, db, `UPDATE campaigns SET content=$3, version=version+1 WHERE id=$1 AND version=$2 AND status='draft' RETURNING version`, id, version, b)
+// SetContent stores the control a and the variant b; a nil b means no A/B test.
+func SetContent(ctx context.Context, db *pgxpool.Pool, id int64, version int, a content.Content, b *content.B) (int, error) {
+	ja, _ := json.Marshal(a)
+	var jb []byte
+	if b != nil {
+		jb, _ = json.Marshal(b)
+	}
+	return bump(ctx, db, `UPDATE campaigns SET content=$3, content_b=$4, version=version+1 WHERE id=$1 AND version=$2 AND status='draft' RETURNING version`, id, version, ja, jb)
 }
 
 // SetBrief replaces a draft's brief and rule and clears its copy, which was written for the old brief.
 func SetBrief(ctx context.Context, db *pgxpool.Pool, id int64, version int, brief string, r audience.Rule) (int, error) {
 	b, _ := json.Marshal(r)
-	return bump(ctx, db, `UPDATE campaigns SET brief=$3, rule=$4, content=NULL, version=version+1
+	return bump(ctx, db, `UPDATE campaigns SET brief=$3, rule=$4, content=NULL, content_b=NULL, version=version+1
 		WHERE id=$1 AND version=$2 AND status='draft' RETURNING version`, id, version, brief, b)
 }
 

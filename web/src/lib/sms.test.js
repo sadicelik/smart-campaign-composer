@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { encoding, placeholders, expandedLength, partialContent } from './sms.js'
+import { encoding, placeholders, expandedLength, partialContent, partialPair } from './sms.js'
 
 describe('encoding mirrors the Go implementation', () => {
   const cases = [
@@ -45,5 +45,19 @@ describe('partialContent reads fields out of a half-streamed JSON object', () =>
       tr: { sms: { body: 'a"b' }, email: { subject: 'S', body: 'x\ny' } },
       en: { sms: { body: 'Hi' } },
     })
+  })
+})
+
+describe('partialPair splits a streaming {a, b} answer', () => {
+  it('reads A, then B with what it varies', () => {
+    const buf = '{"a":{"tr":{"sms":{"body":"A metni"},"email":{"subject":"S","body":"B"}}},"b":{"varies":"sms_body","content":{"tr":{"sms":{"body":"B met'
+    expect(partialPair(buf)).toEqual({
+      a: { tr: { sms: { body: 'A metni' }, email: { subject: 'S', body: 'B' } } },
+      b: { varies: 'sms_body', content: { tr: { sms: { body: 'B met' } } } },
+    })
+  })
+  it('has an empty B while A streams, and ignores an escaped "b" inside copy', () => {
+    const buf = '{"a":{"tr":{"sms":{"body":"say \\"b\\": {x}'
+    expect(partialPair(buf)).toEqual({ a: { tr: { sms: { body: 'say "b": {x}' } } }, b: { varies: '', content: {} } })
   })
 })

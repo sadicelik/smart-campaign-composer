@@ -63,26 +63,28 @@ func (g Generator) Rule(ctx context.Context, brief string) (audience.Rule, error
 	return r, err
 }
 
-// Content streams copy for langs; onDelta(attempt, text) lets the UI restart its preview on a repair attempt.
+// Content streams an A/B pair for langs: the control A and a variant B that changes one
+// element. onDelta(attempt, text) lets the UI restart its preview on a repair attempt.
 func (g Generator) Content(ctx context.Context, brief string, r audience.Rule, langs []string,
-	longest content.Longest, onDelta func(attempt int, text string)) (content.Content, error) {
+	longest content.Longest, onDelta func(attempt int, text string)) (content.Pair, error) {
 	system := render("content.tmpl", map[string]any{
 		"Langs": strings.Join(langs, ", "), "MaxSMS": content.MaxSMS, "MaxSubject": content.MaxSubject,
 		"LongestName": longest["first_name"], "AllowLinks": content.BriefLinks(brief) != nil,
 		"Audience": strings.Join(audience.Describe(r), "; "),
+		"Elements": strings.Join(content.ElementsFor(r.Channels), ", "),
 	})
-	req := llm.Request{Kind: "content", System: system, Schema: content.Schema(langs),
+	req := llm.Request{Kind: "content", System: system, Schema: content.PairSchema(langs, r.Channels),
 		Turns: []llm.Turn{{Role: "user", Text: "<brief>\n" + brief + "\n</brief>"}}}
 
-	var c content.Content
+	var p content.Pair
 	err := loop(ctx, g.LLM, req, onDelta, func(raw string) ([]audience.FieldError, error) {
-		c = nil
-		if errs := strictUnmarshal(raw, &c); errs != nil {
+		p = content.Pair{}
+		if errs := strictUnmarshal(raw, &p); errs != nil {
 			return errs, nil
 		}
-		return content.ValidateChannels(c, langs, r.Channels, longest, brief), nil
+		return content.ValidatePair(p, langs, r.Channels, longest, brief), nil
 	})
-	return c, err
+	return p, err
 }
 
 // loop calls the model, checks the answer, and asks for a fix until valid or out of repairs.

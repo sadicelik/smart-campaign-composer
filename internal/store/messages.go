@@ -20,7 +20,8 @@ type Message struct {
 	Attempts         int
 	ThrottleAttempts int
 	LeaseToken       string
-	Consent          bool // the user's consent for this channel at claim time
+	Consent          bool   // the user's consent for this channel at claim time
+	Variant          string // "a" or "b"
 }
 
 // ClaimBatch leases up to n due messages of one channel. SKIP LOCKED lets many
@@ -39,7 +40,8 @@ func ClaimBatch(ctx context.Context, db *pgxpool.Pool, channel string, n int, le
 				lease_token = gen_random_uuid(), updated_at = now()
 			FROM due WHERE m.id = due.id
 			RETURNING m.id, m.campaign_id, m.channel, m.recipient, m.subject, m.body, m.attempts, m.throttle_attempts, m.lease_token::text,
-				(SELECT CASE m.channel WHEN 'sms' THEN u.sms_opt_in ELSE u.email_opt_in END FROM users u WHERE u.id = m.user_id)
+				(SELECT CASE m.channel WHEN 'sms' THEN u.sms_opt_in ELSE u.email_opt_in END FROM users u WHERE u.id = m.user_id),
+				m.variant
 		), started AS (
 			UPDATE campaigns SET status = 'sending'
 			WHERE status IN ('approved', 'scheduled') AND id IN (SELECT campaign_id FROM claimed)
@@ -209,6 +211,44 @@ func QueueDepth(ctx context.Context, db *pgxpool.Pool) (map[string]int, error) {
 			return nil, err
 		}
 		out[ch] = n
+	}
+	return out, rows.Err()
+}
+
+// MarkClicked records a simulated click once. ok is false when the row was already
+// clicked (a repeated event) or does not exist.
+func MarkClicked(ctx context.Context, db *pgxpool.Pool, messageID int64, at time.Time) (channel, variant string, ok bool, err error) {
+	err = db.QueryRow(ctx, `UPDATE messages SET clicked_at=$2 WHERE id=$1 AND clicked_at IS NULL RETURNING channel, variant`,
+		messageID, at).Scan(&channel, &variant)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", false, nil
+	}
+	return channel, variant, err == nil, err
+}
+
+// VariantStat counts one A/B variant's delivered and (simulated) clicked messages.
+type VariantStat struct {
+	Sent    int `json:"sent"`
+	Clicked int `json:"clicked"`
+}
+
+// VariantTotals counts sent and clicked messages per variant on one channel; a click
+// counts only once its message is marked sent, so CTR never exceeds 100%.
+func VariantTotals(ctx context.Context, db *pgxpool.Pool, campaignID int64, channel string) (map[string]VariantStat, error) {
+	out := map[string]VariantStat{"a": {}, "b": {}}
+	rows, err := db.Query(ctx, `SELECT variant, count(*), count(clicked_at) FROM messages
+		WHERE campaign_id=$1 AND channel=$2 AND status='sent' GROUP BY variant`, campaignID, channel)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var v string
+		var s VariantStat
+		if err := rows.Scan(&v, &s.Sent, &s.Clicked); err != nil {
+			return nil, err
+		}
+		out[v] = s
 	}
 	return out, rows.Err()
 }

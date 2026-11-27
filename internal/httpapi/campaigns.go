@@ -42,6 +42,9 @@ func (s *Server) view(ctx context.Context, c store.Campaign) (campaignView, erro
 	}
 	if c.Content != nil {
 		v.Errors = append(v.Errors, content.ValidateChannels(c.Content, v.Languages, c.Rule.Channels, v.Longest, c.Brief)...)
+		if c.ContentB != nil {
+			v.Errors = append(v.Errors, content.ValidateB(c.Content, *c.ContentB, v.Languages, c.Rule.Channels, v.Longest, c.Brief)...)
+		}
 	}
 	return v, nil
 }
@@ -194,14 +197,15 @@ func (s *Server) putRule(w http.ResponseWriter, r *http.Request) {
 func (s *Server) putContent(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	var in struct {
-		Content content.Content
-		Version int
+		Content  content.Content
+		ContentB *content.B `json:"content_b"` // omitted or null: send A only
+		Version  int
 	}
 	if !ok || !readJSON(w, r, &in) {
 		return
 	}
 	// Saved even when invalid so edits are never lost; approve re-validates and blocks.
-	if _, err := store.SetContent(r.Context(), s.DB, id, in.Version, in.Content); errors.Is(err, store.ErrStale) {
+	if _, err := store.SetContent(r.Context(), s.DB, id, in.Version, in.Content, in.ContentB); errors.Is(err, store.ErrStale) {
 		fail(w, 409, "conflict", "campaign changed or is already approved; reload", nil)
 		return
 	} else if err != nil {

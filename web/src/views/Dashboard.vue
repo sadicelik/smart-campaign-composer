@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api, stream } from '../api.js'
 import ThroughputChart from '../components/ThroughputChart.vue'
+import ABPanel from '../components/ABPanel.vue'
 import { formatIstanbul } from '../lib/time.js'
 
 const props = defineProps({ id: Number })
@@ -76,6 +77,7 @@ async function cancelSchedule() {
       </article>
     </section>
 
+    <ABPanel v-if="status?.ab" :ab="status.ab" />
     <ThroughputChart :points="rates" />
 
     <section data-test="failures">

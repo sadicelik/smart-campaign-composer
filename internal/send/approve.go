@@ -46,10 +46,11 @@ func Approve(ctx context.Context, db *pgxpool.Pool, campaignID int64, version in
 
 	var r audience.Rule
 	var c content.Content
+	var b *content.B
 	var brief, status string
 	var v int
-	err = tx.QueryRow(ctx, `SELECT brief, rule, content, status, version FROM campaigns WHERE id=$1 FOR UPDATE`, campaignID).
-		Scan(&brief, &r, &c, &status, &v)
+	err = tx.QueryRow(ctx, `SELECT brief, rule, content, content_b, status, version FROM campaigns WHERE id=$1 FOR UPDATE`, campaignID).
+		Scan(&brief, &r, &c, &b, &status, &v)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (status != "draft" || v != version)) {
 		return 0, ErrConflict
 	}
@@ -70,7 +71,11 @@ func Approve(ctx context.Context, db *pgxpool.Pool, campaignID int64, version in
 	if err != nil {
 		return 0, err
 	}
-	if errs := content.ValidateChannels(c, langs, r.Channels, longest, brief); len(errs) > 0 {
+	errs := content.ValidateChannels(c, langs, r.Channels, longest, brief)
+	if b != nil {
+		errs = append(errs, content.ValidateB(c, *b, langs, r.Channels, longest, brief)...)
+	}
+	if len(errs) > 0 {
 		return 0, fmt.Errorf("%w: %v", ErrInvalidContent, errs)
 	}
 
@@ -78,13 +83,24 @@ func Approve(ctx context.Context, db *pgxpool.Pool, campaignID int64, version in
 	for _, ch := range r.Channels {
 		where, args := audience.Where(r)
 		p := func(v any) string { args = append(args, v); return fmt.Sprintf("$%d", len(args)) }
+		// A/B: a stable per-(campaign, user) coin flip, so both channels and every retry agree.
+		// "& 1" rather than abs()%2: abs(hashtext) overflows on the minimum int4.
+		variant := "'a'"
+		if b != nil {
+			variant = fmt.Sprintf("(CASE WHEN hashtext(%s::text || ':' || u.id::text) & 1 = 0 THEN 'a' ELSE 'b' END)", p(fmt.Sprint(campaignID)))
+		}
 		// Render placeholders in SQL so one statement inserts the whole channel.
 		render := func(field func(content.Variant) string) string {
 			cases := ""
 			for _, l := range langs {
-				cases += fmt.Sprintf(" WHEN %s::text THEN %s::text", p(l), p(field(c[l])))
+				if b == nil {
+					cases += fmt.Sprintf(" WHEN u.language = %s::text THEN %s::text", p(l), p(field(c[l])))
+					continue
+				}
+				cases += fmt.Sprintf(" WHEN u.language = %s::text AND %s = 'a' THEN %s::text WHEN u.language = %[1]s::text THEN %[4]s::text",
+					p(l), variant, p(field(c[l])), p(field(b.Content[l])))
 			}
-			return "replace(replace(CASE u.language" + cases + " END, '{{first_name}}', u.first_name), '{{city}}', u.city)"
+			return "replace(replace(CASE" + cases + " END, '{{first_name}}', u.first_name), '{{city}}', u.city)"
 		}
 		var recipient, subject, body string
 		if ch == "email" {
@@ -95,9 +111,9 @@ func Approve(ctx context.Context, db *pgxpool.Pool, campaignID int64, version in
 			recipient, subject = "u.phone", "NULL"
 			body = render(func(v content.Variant) string { return v.SMS.Body })
 		}
-		sql := fmt.Sprintf(`INSERT INTO messages (campaign_id, user_id, channel, language, recipient, subject, body, next_attempt_at)
-			SELECT %s::bigint, u.id, %s::text, u.language, %s, %s, %s, COALESCE(%s::timestamptz, now()) FROM users u WHERE %s AND u.%s_opt_in
-			ON CONFLICT DO NOTHING`, p(campaignID), p(ch), recipient, subject, body, p(due), where, ch)
+		sql := fmt.Sprintf(`INSERT INTO messages (campaign_id, user_id, channel, language, recipient, subject, body, next_attempt_at, variant)
+			SELECT %s::bigint, u.id, %s::text, u.language, %s, %s, %s, COALESCE(%s::timestamptz, now()), %s FROM users u WHERE %s AND u.%s_opt_in
+			ON CONFLICT DO NOTHING`, p(campaignID), p(ch), recipient, subject, body, p(due), variant, where, ch)
 		tag, err := tx.Exec(ctx, sql, args...)
 		if err != nil {
 			return 0, err

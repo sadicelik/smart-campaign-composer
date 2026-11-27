@@ -61,3 +61,30 @@ describe('Dashboard', () => {
     expect(w.get('[data-test=channel-sms]').text()).toContain('100% finished')
   })
 })
+
+describe('Dashboard A/B panel', () => {
+  const base = { campaign_status: 'sending', per_channel: {}, recent_failures: [] }
+  it('shows CTR per variant and the verdict', async () => {
+    const w = mount(Dashboard, { props: { id: 12 } })
+    await flushPromises()
+    handlers['/campaigns/12/events'].status({
+      ...base,
+      ab: { channel: 'sms', varies: 'sms_body', variants: { a: { sent: 1000, clicked: 50 }, b: { sent: 1000, clicked: 80 } },
+        lift: 0.6, p_value: 0.0068, verdict: 'B wins' },
+    })
+    await flushPromises()
+    const ab = w.get('[data-test=ab]')
+    expect(ab.text()).toContain('5.0%')
+    expect(ab.text()).toContain('8.0%')
+    expect(ab.text()).toContain('B wins')
+    expect(ab.text()).toContain('+60%')
+    expect(ab.text()).toContain('simulated')
+  })
+  it('hides the panel for an A-only campaign', async () => {
+    const w = mount(Dashboard, { props: { id: 12 } })
+    await flushPromises()
+    handlers['/campaigns/12/events'].status({ ...base, ab: null })
+    await flushPromises()
+    expect(w.find('[data-test=ab]').exists()).toBe(false)
+  })
+})

@@ -154,6 +154,20 @@ Design: `docs/superpowers/specs/2026-11-27-scheduled-sending-design.md`.
   - **Rejected:** editing the time in place. More UI for little gain over cancel and re-schedule.
 - **Window:** 1 minute to 30 days ahead, checked on the server (`send.ErrBadSendAt`) and explained in the UI. Times are picked and shown in Europe/Istanbul. `shortcut:` the UI converts with Turkey's fixed UTC+3, which has held since 2016.
 
+## A/B variants (bonus)
+
+Design: `docs/superpowers/specs/2026-11-27-ab-variants-design.md`.
+
+- **A real split test, not "pick one of two drafts".** A first design showed the marketer two drafts to choose from. It was replaced because nobody would receive the other version, so nothing is tested. Now both versions go out, each to half of the audience.
+- **One variable, enforced in code.** The model names the element B changes (`varies`: `sms_body`, `email_subject` or `email_body`, limited to the rule's channels). `content.ValidateB` requires every other field to be byte-equal to A in every language, and the named element to differ. The composer's B tab makes only that field editable. Edits to a shared field in A are copied into B.
+- **One call for both versions.** The model sees A while writing B, so it can make the change deliberate. **Rejected:** two parallel calls. They can't see each other, and they often return near-identical copy.
+- **Split:** `hashtext(campaign_id || ':' || user_id) & 1`. It is stable, so a user gets the same variant on both channels and on every retry, and it differs between campaigns. `& 1` is used, not `abs(...) % 2`, because `abs()` overflows on the minimum int4.
+- **Only the varied channel is compared.** When B varies the SMS, the emails are identical for A and B. Counting them would dilute the difference.
+- **Simulated clicks, collected by polling.** The provider call carries `tags {campaign, variant}`, like real provider metadata. The mock clicks at a fixed rate per (campaign, variant) and serves clicks on `GET /events?after=`. The API polls every 2 s and matches each click by our `Idempotency-Key`, not by the provider's id. A click can therefore be recorded even when the send response was lost and the retry is still pending. `MarkClicked` records each click once, so the cursor can live in memory.
+  - `shortcut:` real providers push signed webhooks. Polling avoids opening an inbound endpoint for a demo.
+  - **Rejected:** having the mock return "clicked" in the send response. Clicks happen after delivery.
+- **Significance:** a pooled two-proportion z-test. The verdict needs p < 0.05 and at least 100 sent per variant. Until then it reads "not significant yet". **Rejected:** showing the higher CTR as the winner straight away. Early leads are mostly noise.
+
 ## Frontend
 
 - **Edits are saved one at a time,** each with the version the previous save returned. Approve stays off while an edit is unsaved or a save failed, so what gets sent is what is on screen. *(found in final review)*

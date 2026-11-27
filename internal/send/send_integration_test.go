@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -43,7 +44,7 @@ func draftCampaign(t *testing.T, db *pgxpool.Pool, n int, channels ...string) (i
 	if err != nil {
 		t.Fatal(err)
 	}
-	version, err = store.SetContent(ctx, db, id, version, copyAll)
+	version, err = store.SetContent(ctx, db, id, version, copyAll, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,7 +186,7 @@ func TestApproveRejectsInvalidContentAndEmptyAudience(t *testing.T) {
 	db := testutil.DB(t)
 	id, v, _ := draftCampaign(t, db, 50)
 	bad := content.Content{"tr": copyAll["tr"], "en": {SMS: content.SMS{Body: "Hi {{last_name}}"}, Email: copyAll["en"].Email}}
-	v, err := store.SetContent(ctx, db, id, v, bad)
+	v, err := store.SetContent(ctx, db, id, v, bad, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -198,7 +199,7 @@ func TestApproveRejectsInvalidContentAndEmptyAudience(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v2, err = store.SetContent(ctx, db, id2, v2, content.Content{}); err != nil {
+	if v2, err = store.SetContent(ctx, db, id2, v2, content.Content{}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := send.Approve(ctx, db, id2, v2, time.Time{}); !errors.Is(err, send.ErrEmptyAudience) {
@@ -286,7 +287,7 @@ func TestApproveIgnoresContentOfUnsentChannel(t *testing.T) {
 		x.Email.Subject = "" // empty email: would fail, but email is not being sent
 		c[l] = x
 	}
-	v, err := store.SetContent(ctx, db, id, v, c)
+	v, err := store.SetContent(ctx, db, id, v, c, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -497,7 +498,7 @@ func TestCancelRacingClaimNeverErrors(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if v, err = store.SetContent(ctx, db, id, v, copyAll); err != nil {
+		if v, err = store.SetContent(ctx, db, id, v, copyAll, nil); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := send.Approve(ctx, db, id, v, time.Now().Add(2*time.Minute)); err != nil {
@@ -532,5 +533,156 @@ func TestSendNowUsesDatabaseClock(t *testing.T) {
 		WHERE m.campaign_id=$1 AND m.next_attempt_at <> c.approved_at`, id).Scan(&mismatched)
 	if mismatched != 0 {
 		t.Fatalf("%d send-now rows use the app clock instead of the database's now()", mismatched)
+	}
+}
+
+// copyB varies only the SMS body of copyAll.
+var copyB = func() content.B {
+	b := content.Content{}
+	for l, v := range copyAll {
+		v.SMS.Body = "B " + v.SMS.Body
+		b[l] = v
+	}
+	return content.B{Varies: "sms_body", Content: b}
+}()
+
+func TestABSplit(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, eligible := draftCampaign(t, db, 400)
+	v, err := store.SetContent(ctx, db, id, v, copyAll, &copyB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil || n != eligible {
+		t.Fatalf("created %d, err %v, want %d", n, err, eligible)
+	}
+	var users, a, mixed, wrongBody int
+	db.QueryRow(ctx, `SELECT count(DISTINCT user_id), count(DISTINCT user_id) FILTER (WHERE variant='a') FROM messages WHERE campaign_id=$1`, id).Scan(&users, &a)
+	if share := float64(a) / float64(users); share < 0.4 || share > 0.6 {
+		t.Fatalf("variant a got %d of %d users (%.2f), want 40–60%%", a, users, share)
+	}
+	db.QueryRow(ctx, `SELECT count(*) FROM (SELECT user_id FROM messages WHERE campaign_id=$1 GROUP BY user_id HAVING count(DISTINCT variant) > 1) x`, id).Scan(&mixed)
+	if mixed != 0 {
+		t.Fatalf("%d users got both variants", mixed)
+	}
+	// SMS bodies of B rows start with "B "; email (not varied) is the same for both.
+	db.QueryRow(ctx, `SELECT count(*) FROM messages WHERE campaign_id=$1 AND channel='sms'
+		AND (variant='b') <> (body LIKE 'B %')`, id).Scan(&wrongBody)
+	if wrongBody != 0 {
+		t.Fatalf("%d SMS rows carry the other variant's body", wrongBody)
+	}
+	var en string
+	db.QueryRow(ctx, `SELECT m.body FROM messages m JOIN users u ON u.id=m.user_id WHERE m.campaign_id=$1 AND m.channel='sms' AND m.variant='b' AND u.language='en' LIMIT 1`, id).Scan(&en)
+	if len(en) < 5 || en[:5] != "B Hi " {
+		t.Fatalf("en B body = %q", en)
+	}
+}
+
+func TestAOnlyAllA(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 100)
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	var b int
+	db.QueryRow(ctx, `SELECT count(*) FROM messages WHERE campaign_id=$1 AND variant<>'a'`, id).Scan(&b)
+	if b != 0 {
+		t.Fatalf("%d rows not in variant a", b)
+	}
+}
+
+func TestApproveRejectsBrokenB(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 50)
+	bad := content.B{Varies: "sms_body", Content: copyAll} // identical to A
+	v, err := store.SetContent(ctx, db, id, v, copyAll, &bad)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); !errors.Is(err, send.ErrInvalidContent) {
+		t.Fatalf("err = %v, want ErrInvalidContent", err)
+	}
+}
+
+func TestClicksRecordedOnce(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 60)
+	v, err := store.SetContent(ctx, db, id, v, copyAll, &copyB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	h := newHarness(t, db, mockprovider.Config{ClickRate: 1, TimeoutRate: 0.2, TimeoutSleep: 3 * time.Second}, time.Second)
+	h.runUntilDone(t, id, 30*time.Second)
+
+	m := send.NewMetrics()
+	if err := (&send.ClickPoller{DB: db, BaseURL: h.mock.URL, Metrics: m}).Poll(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// A fresh poller starts again at cursor 0: every event is seen twice, recorded once.
+	if err := (&send.ClickPoller{DB: db, BaseURL: h.mock.URL, Metrics: m}).Poll(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var sent, clicked int
+	db.QueryRow(ctx, `SELECT count(*) FILTER (WHERE status='sent'), count(clicked_at) FROM messages WHERE campaign_id=$1`, id).Scan(&sent, &clicked)
+	if clicked != sent || sent == 0 {
+		t.Fatalf("clicked %d of %d sent, want all (lost responses included)", clicked, sent)
+	}
+	var total float64
+	for k, n := range m.Snapshot() {
+		if strings.HasPrefix(k, "messages_clicked_total") {
+			total += n
+		}
+	}
+	if int(total) != clicked {
+		t.Fatalf("metric = %v, want %d", total, clicked)
+	}
+}
+
+func TestClickCursorResetsWhenProviderRestarts(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 60)
+	v, err := store.SetContent(ctx, db, id, v, copyAll, &copyB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	h := newHarness(t, db, mockprovider.Config{ClickRate: 1}, time.Second)
+	h.runUntilDone(t, id, 30*time.Second)
+	p := &send.ClickPoller{DB: db, BaseURL: h.mock.URL, Metrics: send.NewMetrics()}
+	if err := p.Poll(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// The provider restarts (state lost); a new, smaller campaign's clicks must still be recorded.
+	if _, err := http.Post(h.mock.URL+"/reset", "", nil); err != nil {
+		t.Fatal(err)
+	}
+	id2, v2, err := store.CreateCampaign(ctx, db, "second", audience.Rule{Channels: []string{"sms"}, Conditions: []audience.Condition{{Field: "city", Op: "eq", Value: json.RawMessage(`"İzmir"`)}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v2, err = store.SetContent(ctx, db, id2, v2, copyAll, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := send.Approve(ctx, db, id2, v2, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	h.runUntilDone(t, id2, 30*time.Second)
+	if err := p.Poll(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var sent, clicked int
+	db.QueryRow(ctx, `SELECT count(*) FILTER (WHERE status='sent'), count(clicked_at) FROM messages WHERE campaign_id=$1`, id2).Scan(&sent, &clicked)
+	if sent == 0 || clicked != sent {
+		t.Fatalf("after restart: clicked %d of %d sent", clicked, sent)
 	}
 }

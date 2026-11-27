@@ -10,6 +10,7 @@ const props = defineProps({
   longest: { type: Object, default: () => ({}) },
   serverErrors: { type: Array, default: () => [] },
   streaming: Boolean,
+  locked: Boolean, // read-only copy of A in an A/B variant
 })
 const emit = defineEmits(['update:modelValue', 'validity'])
 
@@ -30,9 +31,9 @@ const fill = computed(() => Math.min(100, (length.value / max.value) * 100))
 </script>
 
 <template>
-  <div class="editor" :class="[kind, { invalid }]">
+  <div class="editor" :class="[kind, { invalid, locked }]">
     <div class="head">
-      <label :for="id">{{ label }}</label>
+      <label :for="id">{{ label }}<span v-if="locked" class="same"> · same as A</span></label>
       <span data-test="counter" class="counter" :class="{ over: length > max }">
         {{ length }}/{{ max }}<template v-if="enc"> · {{ enc.enc }} · {{ enc.segments }} segment{{ enc.segments === 1 ? '' : 's' }}</template>
       </span>
@@ -41,7 +42,7 @@ const fill = computed(() => Math.min(100, (length.value / max.value) * 100))
       :id="id"
       :value="modelValue"
       :rows="kind === 'body' ? 7 : kind === 'sms' ? 3 : 1"
-      :readonly="streaming"
+      :readonly="streaming || locked"
       :aria-invalid="invalid ? 'true' : 'false'"
       :aria-describedby="invalid ? id + '-err' : undefined"
       @input="emit('update:modelValue', $event.target.value)"
@@ -57,6 +58,8 @@ const fill = computed(() => Math.min(100, (length.value / max.value) * 100))
 
 <style scoped>
 .editor { display: grid; gap: 6px; }
+.locked textarea { opacity: 0.6; cursor: not-allowed; }
+.same { font-weight: normal; color: var(--muted, #666); }
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 label { font-weight: 600; }
 .counter { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
