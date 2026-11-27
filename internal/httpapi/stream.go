@@ -74,7 +74,7 @@ func (s *Server) generate(w http.ResponseWriter, r *http.Request) {
 		out.send("error", e)
 		return
 	}
-	version, err := store.SetContent(ctx, s.DB, id, c.Version, pair.A)
+	version, err := store.SetContent(ctx, s.DB, id, c.Version, pair.A, &pair.B)
 	if errors.Is(err, store.ErrStale) {
 		out.send("error", apiError{Error: "conflict", Message: "campaign changed while generating; reload"})
 		return
