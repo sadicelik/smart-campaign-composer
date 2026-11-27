@@ -166,7 +166,7 @@ func TestReplayIsNeverClickedTwice(t *testing.T) {
 		post(t, srv, "/sms", "k1", tagged("1", "a"))
 	}
 	ev := events(t, srv, 0)
-	if len(ev) != 1 || ev[0].Seq != 1 || ev[0].ProviderMessageID == "" {
+	if len(ev) != 1 || ev[0].Seq != 1 || ev[0].IdempotencyKey != "k1" {
 		t.Fatalf("events = %+v, want one click", ev)
 	}
 	if s := stats(t, srv); s.Clicks != 1 {

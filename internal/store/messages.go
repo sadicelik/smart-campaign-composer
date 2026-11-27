@@ -214,3 +214,14 @@ func QueueDepth(ctx context.Context, db *pgxpool.Pool) (map[string]int, error) {
 	}
 	return out, rows.Err()
 }
+
+// MarkClicked records a simulated click once. ok is false when the row was already
+// clicked (a repeated event) or does not exist.
+func MarkClicked(ctx context.Context, db *pgxpool.Pool, messageID int64, at time.Time) (channel, variant string, ok bool, err error) {
+	err = db.QueryRow(ctx, `UPDATE messages SET clicked_at=$2 WHERE id=$1 AND clicked_at IS NULL RETURNING channel, variant`,
+		messageID, at).Scan(&channel, &variant)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", false, nil
+	}
+	return channel, variant, err == nil, err
+}

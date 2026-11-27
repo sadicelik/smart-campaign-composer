@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -603,5 +604,43 @@ func TestApproveRejectsBrokenB(t *testing.T) {
 	}
 	if _, err := send.Approve(ctx, db, id, v, time.Time{}); !errors.Is(err, send.ErrInvalidContent) {
 		t.Fatalf("err = %v, want ErrInvalidContent", err)
+	}
+}
+
+func TestClicksRecordedOnce(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 60)
+	v, err := store.SetContent(ctx, db, id, v, copyAll, &copyB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	h := newHarness(t, db, mockprovider.Config{ClickRate: 1, TimeoutRate: 0.2, TimeoutSleep: 3 * time.Second}, time.Second)
+	h.runUntilDone(t, id, 30*time.Second)
+
+	m := send.NewMetrics()
+	if err := (&send.ClickPoller{DB: db, BaseURL: h.mock.URL, Metrics: m}).Poll(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// A fresh poller starts again at cursor 0: every event is seen twice, recorded once.
+	if err := (&send.ClickPoller{DB: db, BaseURL: h.mock.URL, Metrics: m}).Poll(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var sent, clicked int
+	db.QueryRow(ctx, `SELECT count(*) FILTER (WHERE status='sent'), count(clicked_at) FROM messages WHERE campaign_id=$1`, id).Scan(&sent, &clicked)
+	if clicked != sent || sent == 0 {
+		t.Fatalf("clicked %d of %d sent, want all (lost responses included)", clicked, sent)
+	}
+	var total float64
+	for k, n := range m.Snapshot() {
+		if strings.HasPrefix(k, "messages_clicked_total") {
+			total += n
+		}
+	}
+	if int(total) != clicked {
+		t.Fatalf("metric = %v, want %d", total, clicked)
 	}
 }

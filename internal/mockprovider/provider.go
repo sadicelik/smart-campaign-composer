@@ -35,6 +35,7 @@ type Config struct {
 type Event struct {
 	Seq               int       `json:"seq"`
 	ProviderMessageID string    `json:"provider_message_id"`
+	IdempotencyKey    string    `json:"idempotency_key"` // lets the sender match a click even if the send response was lost
 	At                time.Time `json:"at"`
 }
 
@@ -172,7 +173,7 @@ func (s *Server) send(channel string) http.HandlerFunc {
 			if d := s.cfg.ClickDelayMax - s.cfg.ClickDelayMin; d > 0 {
 				delay += time.Duration(s.rnd.Int64N(int64(d)))
 			}
-			s.pending = append(s.pending, Event{ProviderMessageID: id, At: time.Now().Add(delay)})
+			s.pending = append(s.pending, Event{ProviderMessageID: id, IdempotencyKey: key, At: time.Now().Add(delay)})
 			s.stats.Clicks++
 		}
 		timeout := roll < s.cfg.RateLimitRate+s.cfg.FailRate+s.cfg.TimeoutRate

@@ -54,6 +54,8 @@ func main() {
 	}
 	workersDone := make(chan struct{})
 	go func() { workers.Run(ctx); close(workersDone) }()
+	clicks := &send.ClickPoller{DB: db, BaseURL: cfg.ProviderURL, Metrics: metrics, Client: &http.Client{Timeout: 5 * time.Second}}
+	go clicks.Run(ctx, 2*time.Second)
 
 	api := &httpapi.Server{DB: db, Gen: compose.Generator{LLM: model}, LLMName: model.Name(), Workers: workers, Metrics: metrics, AllowedHosts: cfg.AllowedHosts}
 	srv := &http.Server{Addr: cfg.Addr, Handler: api.Handler(), ReadHeaderTimeout: 10 * time.Second}
