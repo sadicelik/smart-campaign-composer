@@ -5,8 +5,12 @@ package mockprovider
 import (
 	"encoding/json"
 	"fmt"
+	"hash/fnv"
+	"math"
 	"math/rand/v2"
 	"net/http"
+	"slices"
+	"strconv"
 	"sync"
 	"time"
 
@@ -22,6 +26,24 @@ type Config struct {
 	LatencyMax    time.Duration
 	MaxRPS        int // per channel; 0 = unlimited
 	Seed          uint64
+	ClickRate     float64       // fixed click probability; 0 = ClickRateFor(campaign, variant)
+	ClickDelayMin time.Duration // a simulated click shows on /events this long after delivery
+	ClickDelayMax time.Duration
+}
+
+// Event is a simulated click on a delivered message, served by GET /events.
+type Event struct {
+	Seq               int       `json:"seq"`
+	ProviderMessageID string    `json:"provider_message_id"`
+	At                time.Time `json:"at"`
+}
+
+// ClickRateFor gives each (campaign, variant) a fixed simulated click rate between 2% and 12%,
+// so A and B usually differ and a test has something to find.
+func ClickRateFor(campaign, variant string) float64 {
+	h := fnv.New32a()
+	h.Write([]byte(campaign + ":" + variant))
+	return 0.02 + 0.10*float64(h.Sum32())/math.MaxUint32
 }
 
 type Stats struct {
@@ -30,6 +52,7 @@ type Stats struct {
 	Replayed    int            `json:"replayed"`     // repeated idempotency keys answered without a new delivery
 	RateLimited int            `json:"rate_limited"`
 	Failed      int            `json:"failed"`
+	Clicks      int            `json:"clicks"` // simulated clicks scheduled
 }
 
 type Server struct {
@@ -39,6 +62,8 @@ type Server struct {
 	limiters map[string]*rate.Limiter
 	ids      map[string]string // idempotency key -> provider message id
 	stats    Stats
+	pending  []Event // clicks not yet due; Seq is assigned when they become visible
+	events   []Event // visible clicks, in Seq order
 	mux      *http.ServeMux
 }
 
@@ -57,6 +82,7 @@ func New(cfg Config) *Server {
 		defer s.mu.Unlock()
 		json.NewEncoder(w).Encode(s.stats)
 	})
+	s.mux.HandleFunc("GET /events", s.listEvents)
 	s.mux.HandleFunc("POST /reset", func(w http.ResponseWriter, r *http.Request) { s.mu.Lock(); s.reset(); s.mu.Unlock() })
 	s.mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
 	return s
@@ -65,6 +91,31 @@ func New(cfg Config) *Server {
 func (s *Server) reset() {
 	s.ids = map[string]string{}
 	s.stats = Stats{Deliveries: map[string]int{}, ByRecipient: map[string]int{}}
+	s.pending, s.events = nil, nil
+}
+
+// listEvents returns visible clicks with seq > after, at most 1000. Due clicks get
+// their seq here, in time order, so a client cursor never skips one still pending.
+func (s *Server) listEvents(w http.ResponseWriter, r *http.Request) {
+	after, _ := strconv.Atoi(r.URL.Query().Get("after"))
+	s.mu.Lock()
+	now := time.Now()
+	slices.SortFunc(s.pending, func(a, b Event) int { return a.At.Compare(b.At) })
+	n := 0
+	for n < len(s.pending) && !s.pending[n].At.After(now) {
+		e := s.pending[n]
+		e.Seq = len(s.events) + 1
+		s.events = append(s.events, e)
+		n++
+	}
+	s.pending = s.pending[n:]
+	out := []Event{}
+	if after >= 0 && after < len(s.events) {
+		out = append(out, s.events[after:min(len(s.events), after+1000)]...)
+	}
+	s.mu.Unlock()
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{"events": out})
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.mux.ServeHTTP(w, r) }
@@ -72,7 +123,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.mux.Serve
 func (s *Server) send(channel string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		key := r.Header.Get("Idempotency-Key")
-		var msg struct{ To, Subject, Body string }
+		var msg struct {
+			To, Subject, Body string
+			Tags              map[string]string
+		}
 		if key == "" || json.NewDecoder(r.Body).Decode(&msg) != nil || msg.To == "" || msg.Body == "" ||
 			(channel == "email" && msg.Subject == "") {
 			http.Error(w, `{"error":"bad_request"}`, http.StatusBadRequest)
@@ -109,6 +163,18 @@ func (s *Server) send(channel string) http.HandlerFunc {
 		s.ids[key] = id
 		s.stats.Deliveries[key]++
 		s.stats.ByRecipient[channel+":"+msg.To]++
+		rate := s.cfg.ClickRate
+		if rate == 0 {
+			rate = ClickRateFor(msg.Tags["campaign"], msg.Tags["variant"])
+		}
+		if s.rnd.Float64() < rate { // only a first delivery reaches here, so a message is clicked at most once
+			delay := s.cfg.ClickDelayMin
+			if d := s.cfg.ClickDelayMax - s.cfg.ClickDelayMin; d > 0 {
+				delay += time.Duration(s.rnd.Int64N(int64(d)))
+			}
+			s.pending = append(s.pending, Event{ProviderMessageID: id, At: time.Now().Add(delay)})
+			s.stats.Clicks++
+		}
 		timeout := roll < s.cfg.RateLimitRate+s.cfg.FailRate+s.cfg.TimeoutRate
 		latency := s.cfg.LatencyMin
 		if d := s.cfg.LatencyMax - s.cfg.LatencyMin; d > 0 {

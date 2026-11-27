@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -118,5 +119,81 @@ func TestReplaysAreCounted(t *testing.T) {
 	}
 	if s := stats(t, srv); s.Replayed != 2 {
 		t.Fatalf("Replayed = %d, want 2", s.Replayed)
+	}
+}
+
+type eventsPage struct {
+	Events []Event `json:"events"`
+}
+
+func events(t *testing.T, srv *httptest.Server, after int) []Event {
+	t.Helper()
+	resp, err := http.Get(srv.URL + "/events?after=" + strconv.Itoa(after))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var p eventsPage
+	json.NewDecoder(resp.Body).Decode(&p)
+	return p.Events
+}
+
+func tagged(campaign, variant string) string {
+	return `{"to":"+905550000001","body":"Merhaba","tags":{"campaign":"` + campaign + `","variant":"` + variant + `"}}`
+}
+
+func TestClickRateStablePerVariant(t *testing.T) {
+	if ClickRateFor("7", "a") != ClickRateFor("7", "a") {
+		t.Fatal("rate not stable")
+	}
+	differ := false
+	for c := 1; c <= 20; c++ {
+		r := ClickRateFor(strconv.Itoa(c), "a")
+		if r < 0.02 || r > 0.12 {
+			t.Fatalf("rate %v outside 2–12%%", r)
+		}
+		differ = differ || r != ClickRateFor(strconv.Itoa(c), "b")
+	}
+	if !differ {
+		t.Fatal("a and b never differ")
+	}
+}
+
+func TestReplayIsNeverClickedTwice(t *testing.T) {
+	srv := httptest.NewServer(New(Config{ClickRate: 1}))
+	defer srv.Close()
+	for range 3 {
+		post(t, srv, "/sms", "k1", tagged("1", "a"))
+	}
+	ev := events(t, srv, 0)
+	if len(ev) != 1 || ev[0].Seq != 1 || ev[0].ProviderMessageID == "" {
+		t.Fatalf("events = %+v, want one click", ev)
+	}
+	if s := stats(t, srv); s.Clicks != 1 {
+		t.Fatalf("clicks = %d", s.Clicks)
+	}
+}
+
+func TestEventsPageAfter(t *testing.T) {
+	srv := httptest.NewServer(New(Config{ClickRate: 1}))
+	defer srv.Close()
+	for i := range 5 {
+		post(t, srv, "/sms", "k"+strconv.Itoa(i), tagged("1", "b"))
+	}
+	if ev := events(t, srv, 0); len(ev) != 5 {
+		t.Fatalf("got %d events, want 5", len(ev))
+	}
+	ev := events(t, srv, 3)
+	if len(ev) != 2 || ev[0].Seq != 4 || ev[1].Seq != 5 {
+		t.Fatalf("after=3: %+v", ev)
+	}
+}
+
+func TestClickWaitsForDelay(t *testing.T) {
+	srv := httptest.NewServer(New(Config{ClickRate: 1, ClickDelayMin: time.Hour, ClickDelayMax: time.Hour}))
+	defer srv.Close()
+	post(t, srv, "/sms", "k1", tagged("1", "a"))
+	if ev := events(t, srv, 0); len(ev) != 0 {
+		t.Fatalf("click visible before its delay: %+v", ev)
 	}
 }

@@ -21,6 +21,9 @@ func main() {
 		LatencyMax:    time.Duration(envFloat("LATENCY_MAX_MS", 200)) * time.Millisecond,
 		MaxRPS:        int(envFloat("MAX_RPS", 100)),
 		Seed:          uint64(envFloat("SEED", float64(time.Now().UnixNano()%1e9))),
+		ClickRate:     envFloat("CLICK_RATE", 0),
+		ClickDelayMin: time.Duration(envFloat("CLICK_DELAY_MIN_MS", 1000)) * time.Millisecond,
+		ClickDelayMax: time.Duration(envFloat("CLICK_DELAY_MAX_MS", 20000)) * time.Millisecond,
 	}
 	addr := ":" + envStr("PORT", "9090")
 	log.Printf("mock provider on %s %+v", addr, cfg)
