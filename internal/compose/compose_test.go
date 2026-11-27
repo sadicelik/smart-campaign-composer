@@ -74,21 +74,46 @@ func TestRefusalPropagates(t *testing.T) {
 	}
 }
 
+// pair wraps copy JSON as the model's {a, b} answer.
+func pair(a, varies, b string) string {
+	return `{"a":` + a + `,"b":{"varies":"` + varies + `","content":` + b + `}}`
+}
+
+const (
+	copyA = `{"tr":{"sms":{"body":"Merhaba {{first_name}}"},"email":{"subject":"Sepet","body":"Merhaba"}}}`
+	copyB = `{"tr":{"sms":{"body":"Merhaba {{first_name}}, %30 indirim bugün bitiyor"},"email":{"subject":"Sepet","body":"Merhaba"}}}`
+)
+
+var smsEmail = audience.Rule{Channels: []string{"sms", "email"}}
+
+func TestContentReturnsPair(t *testing.T) {
+	f := llm.NewFake(llm.Reply{Text: pair(copyA, "sms_body", copyB)})
+	p, err := Generator{LLM: f}.Content(context.Background(), brief, smsEmail, []string{"tr"}, longest, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.A["tr"].SMS.Body != "Merhaba {{first_name}}" || p.B.Varies != "sms_body" || !strings.Contains(p.B.Content["tr"].SMS.Body, "%30") {
+		t.Fatalf("pair = %+v", p)
+	}
+	if !strings.Contains(string(f.Requests[0].Schema), `"varies"`) {
+		t.Fatalf("schema lacks varies: %s", f.Requests[0].Schema)
+	}
+}
+
 func TestContentRepairsUnknownPlaceholder(t *testing.T) {
 	bad := `{"tr":{"sms":{"body":"Merhaba {{last_name}}"},"email":{"subject":"Sepet","body":"Merhaba"}}}`
-	good := `{"tr":{"sms":{"body":"Merhaba {{first_name}}"},"email":{"subject":"Sepet","body":"Merhaba"}}}`
-	f := llm.NewFake(llm.Reply{Text: bad}, llm.Reply{Text: good})
+	f := llm.NewFake(llm.Reply{Text: pair(bad, "sms_body", copyB)}, llm.Reply{Text: pair(copyA, "sms_body", copyB)})
 	var attempts []int
-	c, err := Generator{LLM: f}.Content(context.Background(), brief, audience.Rule{Channels: []string{"sms", "email"}},
+	p, err := Generator{LLM: f}.Content(context.Background(), brief, smsEmail,
 		[]string{"tr"}, longest, func(attempt int, _ string) { attempts = append(attempts, attempt) })
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c["tr"].SMS.Body != "Merhaba {{first_name}}" {
-		t.Fatalf("content = %+v", c)
+	if p.A["tr"].SMS.Body != "Merhaba {{first_name}}" {
+		t.Fatalf("content = %+v", p)
 	}
 	last := f.Requests[1].Turns[len(f.Requests[1].Turns)-1].Text
-	if !strings.Contains(last, "tr.sms.body") {
+	if !strings.Contains(last, "a.tr.sms.body") {
 		t.Fatalf("repair turn missing path: %q", last)
 	}
 	if attempts[0] != 1 || attempts[len(attempts)-1] != 2 {
@@ -96,10 +121,33 @@ func TestContentRepairsUnknownPlaceholder(t *testing.T) {
 	}
 }
 
+func TestContentRepairsSecondVariedField(t *testing.T) {
+	twoFields := `{"tr":{"sms":{"body":"Merhaba {{first_name}}, %30 indirim"},"email":{"subject":"Başka konu","body":"Merhaba"}}}`
+	f := llm.NewFake(llm.Reply{Text: pair(copyA, "sms_body", twoFields)}, llm.Reply{Text: pair(copyA, "sms_body", copyB)})
+	if _, err := (Generator{LLM: f}).Content(context.Background(), brief, smsEmail, []string{"tr"}, longest, nil); err != nil {
+		t.Fatal(err)
+	}
+	last := f.Requests[1].Turns[len(f.Requests[1].Turns)-1].Text
+	if !strings.Contains(last, "b.content.tr.email.subject") || strings.Contains(last, "- a.") {
+		t.Fatalf("repair turn = %q", last)
+	}
+}
+
+func TestContentIdenticalBRejected(t *testing.T) {
+	same := llm.Reply{Text: pair(copyA, "sms_body", copyA)}
+	f := llm.NewFake(same, same, same)
+	_, err := Generator{LLM: f}.Content(context.Background(), brief, smsEmail, []string{"tr"}, longest, nil)
+	var ve *ValidationError
+	if !errors.As(err, &ve) || !strings.Contains(ve.Error(), "must differ") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
 func TestContentTooLongGivesUp(t *testing.T) {
 	long := `{"tr":{"sms":{"body":"` + strings.Repeat("a", 170) + `"},"email":{"subject":"S","body":"B"}}}`
-	f := llm.NewFake(llm.Reply{Text: long}, llm.Reply{Text: long}, llm.Reply{Text: long})
-	_, err := Generator{LLM: f}.Content(context.Background(), brief, audience.Rule{Channels: []string{"sms", "email"}}, []string{"tr"}, longest, nil)
+	r := llm.Reply{Text: pair(long, "sms_body", copyB)}
+	f := llm.NewFake(r, r, r)
+	_, err := Generator{LLM: f}.Content(context.Background(), brief, smsEmail, []string{"tr"}, longest, nil)
 	var ve *ValidationError
 	if !errors.As(err, &ve) || len(f.Requests) != 3 {
 		t.Fatalf("err=%v calls=%d", err, len(f.Requests))
@@ -117,8 +165,12 @@ func TestCannedSamplePassesValidators(t *testing.T) {
 		t.Fatal(errs)
 	}
 	for _, langs := range [][]string{{"tr"}, {"en", "tr"}} {
-		if _, err := g.Content(context.Background(), "anything", r, langs, longest, nil); err != nil {
+		p, err := g.Content(context.Background(), "anything", r, langs, longest, nil)
+		if err != nil {
 			t.Fatalf("langs %v: %v", langs, err)
+		}
+		if p.B.Varies != "sms_body" {
+			t.Fatalf("canned varies = %q", p.B.Varies)
 		}
 	}
 }

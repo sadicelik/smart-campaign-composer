@@ -67,14 +67,14 @@ func (s *Server) generate(w http.ResponseWriter, r *http.Request) {
 		out.send("error", apiError{Error: "empty_audience", Message: "Nobody matches this audience. Loosen the rule, then write drafts."})
 		return
 	}
-	cont, err := s.Gen.Content(ctx, c.Brief, c.Rule, langs, longest, func(attempt int, text string) {
+	pair, err := s.Gen.Content(ctx, c.Brief, c.Rule, langs, longest, func(attempt int, text string) {
 		out.send("delta", map[string]any{"attempt": attempt, "text": text})
 	})
 	if _, e := s.llmError("content", err); e != nil {
 		out.send("error", e)
 		return
 	}
-	version, err := store.SetContent(ctx, s.DB, id, c.Version, cont)
+	version, err := store.SetContent(ctx, s.DB, id, c.Version, pair.A)
 	if errors.Is(err, store.ErrStale) {
 		out.send("error", apiError{Error: "conflict", Message: "campaign changed while generating; reload"})
 		return
@@ -82,13 +82,13 @@ func (s *Server) generate(w http.ResponseWriter, r *http.Request) {
 		out.send("error", apiError{Error: "internal", Message: "could not save content"})
 		return
 	}
-	c.Content, c.Version = cont, version
+	c.Content, c.Version = pair.A, version
 	v, err := s.view(ctx, c)
 	if err != nil {
 		out.send("error", apiError{Error: "internal", Message: "could not validate content"})
 		return
 	}
-	out.send("done", map[string]any{"content": cont, "version": version, "errors": v.Errors})
+	out.send("done", map[string]any{"content": pair.A, "version": version, "errors": v.Errors})
 }
 
 // events pushes campaign progress every second until the client leaves.

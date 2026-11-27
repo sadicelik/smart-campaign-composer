@@ -3,6 +3,7 @@ package llm
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"strings"
 	"sync"
 	"time"
@@ -91,21 +92,61 @@ var cannedVariants = map[string]any{
 	},
 }
 
-// canned returns the sample answer; for content it includes only the languages the schema requires.
+// cannedSMSB is the B variant's SMS: same offer as A, a different call to action.
+var cannedSMSB = map[string]string{
+	"tr": "{{first_name}}, %30 indirim sadece bugün! Sepetindekiler tükenmeden siparişini şimdi tamamla.",
+	"en": "{{first_name}}, 30% off today only! Complete your order before the items in your cart sell out.",
+}
+
+// cannedSubjectB is used when the rule has no SMS channel.
+var cannedSubjectB = map[string]string{
+	"tr": "Son şans {{first_name}}: sepetine %30 indirim bugün bitiyor",
+	"en": "Last chance {{first_name}}: 30% off your cart ends today",
+}
+
+// canned returns the sample answer; for content it is an A/B pair (B varies the SMS,
+// or the email subject when the rule has no SMS)
+// holding only the languages the schema requires.
 func canned(req Request) string {
 	if req.Kind == "rule" {
 		return cannedRule
 	}
 	var schema struct {
-		Required []string `json:"required"`
+		Properties struct {
+			A struct {
+				Required []string `json:"required"`
+			} `json:"a"`
+			B struct {
+				Properties struct {
+					Varies struct {
+						Enum []string `json:"enum"`
+					} `json:"varies"`
+				} `json:"properties"`
+			} `json:"b"`
+		} `json:"properties"`
 	}
 	json.Unmarshal(req.Schema, &schema)
-	out := map[string]any{}
-	for _, l := range schema.Required {
-		if v, ok := cannedVariants[strings.ToLower(l)]; ok {
-			out[l] = v
+	varies := "sms_body"
+	if e := schema.Properties.B.Properties.Varies.Enum; len(e) > 0 {
+		varies = e[0]
+	}
+	a, b := map[string]any{}, map[string]any{}
+	for _, l := range schema.Properties.A.Required {
+		v, ok := cannedVariants[strings.ToLower(l)].(map[string]any)
+		if !ok {
+			continue
+		}
+		a[l] = v
+		lang := strings.ToLower(l)
+		if varies == "sms_body" {
+			b[l] = map[string]any{"email": v["email"], "sms": map[string]string{"body": cannedSMSB[lang]}}
+		} else {
+			email := maps.Clone(v["email"].(map[string]string))
+			email["subject"] = cannedSubjectB[lang]
+			b[l] = map[string]any{"email": email, "sms": v["sms"]}
+			varies = "email_subject"
 		}
 	}
-	b, _ := json.Marshal(out)
-	return string(b)
+	out, _ := json.Marshal(map[string]any{"a": a, "b": map[string]any{"varies": varies, "content": b}})
+	return string(out)
 }
