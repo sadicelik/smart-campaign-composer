@@ -27,6 +27,13 @@ func NewFake(script ...Reply) *Fake { return &Fake{script: script} }
 
 func (f *Fake) Name() string { return "mock" }
 
+// Script queues more replies; they are used before falling back to the canned sample.
+func (f *Fake) Script(replies ...Reply) {
+	f.mu.Lock()
+	f.script = append(f.script, replies...)
+	f.mu.Unlock()
+}
+
 func (f *Fake) Complete(ctx context.Context, req Request, onDelta func(string)) (string, error) {
 	f.mu.Lock()
 	f.Requests = append(f.Requests, req)

@@ -13,7 +13,7 @@ const view = (over = {}) => ({
 })
 
 vi.mock('../api.js', () => ({
-  api: { create: vi.fn(), get: vi.fn(), putContent: vi.fn(), putRule: vi.fn(), approve: vi.fn(), cancel: vi.fn() },
+  api: { create: vi.fn(), get: vi.fn(), putContent: vi.fn(), putRule: vi.fn(), approve: vi.fn(), cancel: vi.fn(), putBrief: vi.fn() },
   stream: vi.fn((path, h) => { handlers.generate = h; return () => {} }),
 }))
 import { api } from '../api.js'
@@ -150,5 +150,29 @@ describe('Composer', () => {
     const radios = w.findAll('input[type=radio]')
     expect(radios.map((r) => r.attributes('name'))).toEqual(['when', 'when'])
     expect(radios.map((r) => r.element.labels[0].textContent.trim())).toEqual(['Send now', 'Schedule'])
+  })
+
+  it('updates the reopened draft from an edited brief instead of creating a new campaign', async () => {
+    api.get.mockResolvedValue(view({ content, version: 5 }))
+    api.putBrief.mockResolvedValue(view({ version: 6, brief: 'yeni brief' }))
+    const w = mount(Composer, { props: { id: 7 } })
+    await flushPromises()
+    await w.get('#brief').setValue('yeni brief')
+    const button = w.findAll('button').find((b) => b.text() === 'Update from brief')
+    await button.trigger('click')
+    await flushPromises()
+    expect(api.putBrief).toHaveBeenCalledWith(7, 'yeni brief', 5)
+    expect(api.create).not.toHaveBeenCalled()
+    expect(handlers.generate).toBeDefined() // fresh drafts are being written for the same campaign
+  })
+
+  it('a second click on the new-campaign page updates the campaign it already made', async () => {
+    const w = await ready()
+    api.putBrief.mockResolvedValue(view({ version: 4 }))
+    await w.get('#brief').setValue('değişen brief')
+    await w.findAll('button').find((b) => b.text() === 'Update from brief').trigger('click')
+    await flushPromises()
+    expect(api.create).toHaveBeenCalledTimes(1)
+    expect(api.putBrief).toHaveBeenCalledWith(7, 'değişen brief', 3)
   })
 })

@@ -369,3 +369,58 @@ func TestCancelViaAPI(t *testing.T) {
 		t.Fatalf("second cancel: %d %v", code, out)
 	}
 }
+
+func TestUpdateBriefKeepsTheCampaign(t *testing.T) {
+	fake := llm.NewFake()
+	srv := newServer(t, fake)
+	idURL, v := readyCampaign(t, srv)
+
+	code, c := do(t, "PUT", idURL+"/brief", map[string]any{"brief": "Ankara'daki kullanıcılara %20 indirim", "version": v})
+	if code != 200 || c["brief"] != "Ankara'daki kullanıcılara %20 indirim" || c["content"] != nil || num(c["version"]) != v+1 {
+		t.Fatalf("update brief: %d brief=%v content=%v version=%v", code, c["brief"], c["content"], c["version"])
+	}
+	if !strings.HasSuffix(idURL, "/"+itoa(num(c["id"]))) {
+		t.Fatalf("update created a different campaign: %v", c["id"])
+	}
+	req, _ := http.NewRequest("GET", srv.URL+"/api/campaigns", nil)
+	resp, _ := http.DefaultClient.Do(req)
+	var list []map[string]any
+	json.NewDecoder(resp.Body).Decode(&list)
+	resp.Body.Close()
+	if len(list) != 1 {
+		t.Fatalf("campaigns = %d, want 1", len(list))
+	}
+	if code, _ := do(t, "PUT", idURL+"/brief", map[string]any{"brief": "x", "version": v}); code != 409 {
+		t.Fatalf("stale version: %d, want 409", code)
+	}
+	if code, _ := do(t, "PUT", idURL+"/brief", map[string]any{"brief": "  ", "version": v + 1}); code != 400 {
+		t.Fatalf("empty brief: %d, want 400", code)
+	}
+}
+
+func TestUpdateBriefUnsupportedLeavesCampaignAlone(t *testing.T) {
+	fake := llm.NewFake()
+	srv := newServer(t, fake)
+	idURL, v := readyCampaign(t, srv)
+	_, before := do(t, "GET", idURL, nil)
+	fake.Script(llm.Reply{Text: `{"conditions":[],"channels":["sms"],"unsupported":["ayakkabı seven"]}`})
+	code, out := do(t, "PUT", idURL+"/brief", map[string]any{"brief": "ayakkabı seven kullanıcılar", "version": v})
+	if code != 422 || out["error"] != "unsupported" {
+		t.Fatalf("unsupported: %d %v", code, out)
+	}
+	_, after := do(t, "GET", idURL, nil)
+	if after["brief"] != before["brief"] || num(after["version"]) != num(before["version"]) {
+		t.Fatalf("campaign changed on a refused brief: %v → %v", before["brief"], after["brief"])
+	}
+}
+
+func TestUpdateBriefAfterApproveConflicts(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	idURL, v := readyCampaign(t, srv)
+	if code, _ := do(t, "POST", idURL+"/approve", map[string]any{"version": v}); code != 202 {
+		t.Fatalf("approve: %d", code)
+	}
+	if code, _ := do(t, "PUT", idURL+"/brief", map[string]any{"brief": "yeni brief", "version": v + 1}); code != 409 {
+		t.Fatalf("brief after approve: %d, want 409", code)
+	}
+}

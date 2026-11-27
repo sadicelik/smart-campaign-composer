@@ -46,18 +46,24 @@ func (s *Server) view(ctx context.Context, c store.Campaign) (campaignView, erro
 	return v, nil
 }
 
+// briefRule validates a brief and asks the model for its rule; false means the answer was written.
+func (s *Server) briefRule(w http.ResponseWriter, r *http.Request, brief *string) (audience.Rule, bool) {
+	*brief = strings.TrimSpace(*brief)
+	if *brief == "" || utf8.RuneCountInString(*brief) > maxBrief {
+		fail(w, 400, "bad_brief", fmt.Sprintf("brief must be 1-%d characters", maxBrief), nil)
+		return audience.Rule{}, false
+	}
+	rule, err := s.Gen.Rule(r.Context(), *brief)
+	return rule, !s.llmFailed(w, "rule", err)
+}
+
 func (s *Server) createCampaign(w http.ResponseWriter, r *http.Request) {
 	var in struct{ Brief string }
 	if !readJSON(w, r, &in) {
 		return
 	}
-	in.Brief = strings.TrimSpace(in.Brief)
-	if in.Brief == "" || utf8.RuneCountInString(in.Brief) > maxBrief {
-		fail(w, 400, "bad_brief", fmt.Sprintf("brief must be 1-%d characters", maxBrief), nil)
-		return
-	}
-	rule, err := s.Gen.Rule(r.Context(), in.Brief)
-	if s.llmFailed(w, "rule", err) {
+	rule, ok := s.briefRule(w, r, &in.Brief)
+	if !ok {
 		return
 	}
 	id, _, err := store.CreateCampaign(r.Context(), s.DB, in.Brief, rule)
@@ -262,4 +268,28 @@ func (s *Server) cancel(w http.ResponseWriter, r *http.Request) {
 	default:
 		internal(w, err)
 	}
+}
+
+// putBrief re-reads an edited brief into the same draft campaign.
+func (s *Server) putBrief(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	var in struct {
+		Brief   string
+		Version int
+	}
+	if !ok || !readJSON(w, r, &in) {
+		return
+	}
+	rule, ok := s.briefRule(w, r, &in.Brief)
+	if !ok {
+		return
+	}
+	if _, err := store.SetBrief(r.Context(), s.DB, id, in.Version, in.Brief, rule); errors.Is(err, store.ErrStale) {
+		fail(w, 409, "conflict", "campaign changed or is no longer a draft; reload", nil)
+		return
+	} else if err != nil {
+		internal(w, err)
+		return
+	}
+	s.respond(w, r.Context(), 200, id, nil)
 }

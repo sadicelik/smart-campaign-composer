@@ -77,10 +77,13 @@ async function generate() {
   regenerate.value = false
   stage.value = 'reading'
   try {
-    campaign.value = await api.create(brief.value)
+    // Once a campaign exists (new or reopened), an edited brief updates it instead of making another.
+    campaign.value = campaign.value
+      ? await api.putBrief(campaign.value.id, brief.value, campaign.value.version)
+      : await api.create(brief.value)
     write()
   } catch (e) {
-    stage.value = 'idle'
+    stage.value = campaign.value?.content ? 'ready' : 'idle'
     if (e.code === 'unsupported') unsupported.value = e.details
     else problem.value = e.message
   }
@@ -193,7 +196,7 @@ const field = (l, ch, f) => draft.value?.[l]?.[ch]?.[f] ?? ''
         placeholder="Describe the audience, the offer and the tone, in Turkish or English." />
       <div class="row">
         <button type="button" :disabled="!brief.trim() || stage === 'reading' || stage === 'writing'" @click="generate">
-          {{ stage === 'reading' ? 'Reading the brief…' : 'Create campaign' }}
+          {{ stage === 'reading' ? 'Reading the brief…' : campaign ? 'Update from brief' : 'Create campaign' }}
         </button>
         <button v-if="!brief" type="button" class="link" @click="brief = sample">Use the sample brief</button>
       </div>
