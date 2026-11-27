@@ -1,0 +1,41 @@
+name: Improvement
+description: A missing test, a cleanup, or a small feature. No wrong result today.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What this is
+      description: The code involved and what it does today.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: The concrete case where it hurts (an input or situation and what goes wrong or could go wrong).
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: Proposed fix
+      description: The smallest change that solves it.
+    validations:
+      required: true
+  - type: textarea
+    id: skip
+    attributes:
+      label: If we skip it
+  - type: input
+    id: where
+    attributes:
+      label: Where in the code
+      placeholder: internal/llm/fake.go:108-150
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [audience, content, compose/llm, send, store, api, mockprovider, web, infra/CI, docs]
+    validations:
+      required: true
