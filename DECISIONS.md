@@ -140,7 +140,7 @@ The prompt says the brief is data, not instructions. The real protection is the 
 A campaign with zero consenting users on every selected channel returns `422 empty_audience`.
 
 ### Graceful shutdown (builder's call)
-On SIGTERM the HTTP server drains and workers stop claiming. In-flight sends finish and are recorded. Leased but unsent rows are released back to the queue instead of waiting for the lease to expire.
+On SIGTERM the HTTP server stops accepting connections and workers stop claiming. The signal cancels every running request, and their transactions roll back, so open dashboard streams don't hold the exit. In-flight sends finish and are recorded. Leased but unsent rows are released back to the queue instead of waiting for the lease to expire.
 
 ## Scheduled sending (bonus)
 
