@@ -172,6 +172,14 @@ func TestCannedSamplePassesValidators(t *testing.T) {
 		if p.B.Varies != "sms_body" {
 			t.Fatalf("canned varies = %q", p.B.Varies)
 		}
+		// Email-only rule: B must test the subject, since there is no SMS body to vary.
+		p, err = g.Content(context.Background(), "anything", audience.Rule{Channels: []string{"email"}}, langs, longest, nil)
+		if err != nil {
+			t.Fatalf("email-only, langs %v: %v", langs, err)
+		}
+		if p.B.Varies != "email_subject" {
+			t.Fatalf("email-only canned varies = %q", p.B.Varies)
+		}
 	}
 }
 
