@@ -1,8 +1,8 @@
 <script setup>
 import { computed } from 'vue'
+import { ELEMENT_NAME } from '../lib/sms.js'
 
 const props = defineProps({ ab: { type: Object, required: true } })
-const elementName = { sms_body: 'SMS text', email_subject: 'email subject', email_body: 'email body' }
 const rows = computed(() =>
   ['a', 'b'].map((k) => {
     const v = props.ab.variants[k] ?? { sent: 0, clicked: 0 }
@@ -14,7 +14,7 @@ const lift = computed(() => `${props.ab.lift >= 0 ? '+' : ''}${Math.round(props.
 
 <template>
   <section data-test="ab" aria-labelledby="ab-h">
-    <h2 id="ab-h">A/B test: {{ elementName[ab.varies] }}</h2>
+    <h2 id="ab-h">A/B test: {{ ELEMENT_NAME[ab.varies] }}</h2>
     <table>
       <thead><tr><th>Variant</th><th>Sent ({{ ab.channel.toUpperCase() }})</th><th>Clicks</th><th>CTR</th></tr></thead>
       <tbody>

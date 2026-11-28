@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, toRaw } from 'vue'
 import { api, stream } from '../api.js'
-import { partialPair, render } from '../lib/sms.js'
+import { ELEMENT_NAME, partialPair, render } from '../lib/sms.js'
 import { formatIstanbul, istanbulToISO } from '../lib/time.js'
 import RuleChips from '../components/RuleChips.vue'
 import ChannelEditor from '../components/ChannelEditor.vue'
@@ -61,7 +61,6 @@ const channels = computed(() => campaign.value?.rule.channels ?? [])
 const total = computed(() => (campaign.value ? campaign.value.counts.sms + campaign.value.counts.email : 0))
 const serverErrors = (path) => (campaign.value?.errors ?? []).filter((e) => e.path === path).map((e) => e.msg)
 const langName = { tr: 'Turkish', en: 'English' }
-const elementName = { sms_body: 'SMS', email_subject: 'email subject', email_body: 'email body' }
 const elementOf = (ch, f) => (ch === 'sms' ? 'sms_body' : `email_${f}`)
 // In B only the element under test is editable; the rest mirrors A, so the test changes one thing.
 const locked = (ch, f) => side.value === 'b' && elementOf(ch, f) !== draftB.value?.varies
@@ -262,11 +261,11 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
         <div v-if="draftB" class="tabs ab" role="tablist" aria-label="A/B variant">
           <button role="tab" type="button" :aria-selected="side === 'a'" :class="{ active: side === 'a' }" @click="side = 'a'">A · control</button>
           <button role="tab" type="button" :aria-selected="side === 'b'" :class="{ active: side === 'b' }" @click="side = 'b'">
-            B · tests {{ elementName[draftB.varies] ?? '…' }}</button>
+            B · tests {{ ELEMENT_NAME[draftB.varies] ?? '…' }}</button>
           <button v-if="stage === 'ready'" type="button" class="link" @click="dropB">Send A only</button>
         </div>
         <p v-if="draftB && stage === 'ready'" class="muted ab-note">
-          Half the audience gets A, half gets B. Only the {{ elementName[draftB.varies] }} differs; the dashboard compares click-through rates.
+          Half the audience gets A, half gets B. Only the {{ ELEMENT_NAME[draftB.varies] }} differs; the dashboard compares click-through rates.
         </p>
         <p v-if="side === 'b' && bVariesErrors.length" class="error" role="alert">{{ bVariesErrors.join(' ') }}</p>
         <div class="tabs" role="tablist" aria-label="Language">
