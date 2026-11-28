@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log"
 	"math/rand/v2"
+	"net"
 	"net/http"
 	"os/signal"
 	"syscall"
@@ -58,7 +59,9 @@ func main() {
 	go clicks.Run(ctx, 2*time.Second)
 
 	api := &httpapi.Server{DB: db, Gen: compose.Generator{LLM: model}, LLMName: model.Name(), Workers: workers, Metrics: metrics, AllowedHosts: cfg.AllowedHosts}
-	srv := &http.Server{Addr: cfg.Addr, Handler: api.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	// BaseContext: the signal cancels every request context, so open SSE streams end and Shutdown can drain.
+	srv := &http.Server{Addr: cfg.Addr, Handler: api.Handler(), ReadHeaderTimeout: 10 * time.Second,
+		BaseContext: func(net.Listener) context.Context { return ctx }}
 	go func() {
 		log.Printf("api listening on %s (llm: %s)", cfg.Addr, model.Name())
 		if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
@@ -70,7 +73,7 @@ func main() {
 	log.Print("shutting down: draining HTTP and in-flight sends")
 	shutdown, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	srv.Shutdown(shutdown) // SSE handlers end when their request context is cancelled
+	srv.Shutdown(shutdown)
 	<-workersDone
 }
 
