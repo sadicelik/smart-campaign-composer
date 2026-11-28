@@ -24,6 +24,7 @@ type ClickPoller struct {
 	Metrics *Metrics
 	Client  *http.Client // nil: http.DefaultClient
 	after   int
+	epoch   int64 // the provider's restart id the cursor belongs to
 }
 
 type clickEvent struct {
@@ -49,15 +50,15 @@ func (p *ClickPoller) Poll(ctx context.Context) error {
 		}
 		var page struct {
 			Events []clickEvent
-			Last   int
+			Epoch  int64
 		}
 		err = json.NewDecoder(resp.Body).Decode(&page)
 		resp.Body.Close()
 		if err != nil {
 			return fmt.Errorf("click events: %w", err)
 		}
-		if page.Last < p.after { // the provider restarted and numbers events from 1 again
-			p.after = 0
+		if page.Epoch != p.epoch { // the provider (re)started and numbers events from 1 again
+			p.epoch, p.after = page.Epoch, 0
 			continue
 		}
 		if len(page.Events) == 0 {

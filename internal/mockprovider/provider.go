@@ -65,6 +65,7 @@ type Server struct {
 	stats    Stats
 	pending  []Event // clicks not yet due; Seq is assigned when they become visible
 	events   []Event // visible clicks, in Seq order
+	epoch    int64   // changes on every start and reset, so a client knows Seq restarted at 1
 	mux      *http.ServeMux
 }
 
@@ -93,6 +94,7 @@ func (s *Server) reset() {
 	s.ids = map[string]string{}
 	s.stats = Stats{Deliveries: map[string]int{}, ByRecipient: map[string]int{}}
 	s.pending, s.events = nil, nil
+	s.epoch = time.Now().UnixNano()
 }
 
 // listEvents returns visible clicks with seq > after, at most 1000. Due clicks get
@@ -114,11 +116,10 @@ func (s *Server) listEvents(w http.ResponseWriter, r *http.Request) {
 	if after >= 0 && after < len(s.events) {
 		out = append(out, s.events[after:min(len(s.events), after+1000)]...)
 	}
-	last := len(s.events)
+	epoch := s.epoch
 	s.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
-	// last lets a client notice a restart: a cursor beyond it belongs to the old event list.
-	json.NewEncoder(w).Encode(map[string]any{"events": out, "last": last})
+	json.NewEncoder(w).Encode(map[string]any{"events": out, "epoch": epoch})
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.mux.ServeHTTP(w, r) }
