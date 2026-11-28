@@ -188,7 +188,7 @@ describe('Composer A/B', () => {
   it('shows A and B tabs; in B only the varied field is editable', async () => {
     const w = await abReady()
     expect(tab(w, 'A · control')).toBeTruthy()
-    await tab(w, 'B · tests SMS').trigger('click')
+    await tab(w, 'B · tests SMS text').trigger('click')
     expect(w.get('#b-tr-sms').element.value).toBe('Son şans {{first_name}}!')
     expect(w.get('#b-tr-sms').attributes('readonly')).toBeUndefined()
     expect(w.get('#b-tr-subject').attributes('readonly')).toBeDefined()
@@ -222,7 +222,7 @@ describe('Composer A/B', () => {
     api.get.mockResolvedValue(view({ content, content_b: contentB, version: 3 }))
     const w = mount(Composer, { props: { id: 7 } })
     await flushPromises()
-    expect(tab(w, 'B · tests SMS')).toBeTruthy()
+    expect(tab(w, 'B · tests SMS text')).toBeTruthy()
   })
 })
 
@@ -237,6 +237,6 @@ describe('Composer A/B regenerate failure', () => {
     handlers.generate.error({ message: 'model failed' })
     await flushPromises()
     expect(w.get('#tr-sms').element.value).toBe('Merhaba {{first_name}}')
-    expect(w.findAll('[role=tab]').some((b) => b.text().startsWith('B · tests SMS'))).toBe(true)
+    expect(w.findAll('[role=tab]').some((b) => b.text().startsWith('B · tests SMS text'))).toBe(true)
   })
 })

@@ -7,6 +7,8 @@ const GSM_EXT = '^{}\\[~]|€\f'
 
 export const MAX = { sms: 160, subject: 80, body: 5000 }
 export const ALLOWED = ['first_name', 'city']
+// A/B elements (internal/content.Elements) as the marketer reads them.
+export const ELEMENT_NAME = { sms_body: 'SMS text', email_subject: 'email subject', email_body: 'email body' }
 
 const parts = (n, single, multi) => (n === 0 ? 0 : n <= single ? 1 : Math.ceil(n / multi))
 
