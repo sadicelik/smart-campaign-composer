@@ -85,7 +85,7 @@ func (s *Server) generate(w http.ResponseWriter, r *http.Request) {
 		out.send("error", apiError{Error: "internal", Message: "could not save content"})
 		return
 	}
-	c.Content, c.Version = pair.A, version
+	c.Content, c.ContentB, c.Version = pair.A, &pair.B, version
 	v, err := s.view(ctx, c)
 	if err != nil {
 		out.send("error", apiError{Error: "internal", Message: "could not validate content"})
