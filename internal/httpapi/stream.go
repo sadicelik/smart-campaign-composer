@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/sadicelik/smart-campaign-composer/internal/audience"
+	"github.com/sadicelik/smart-campaign-composer/internal/content"
 	"github.com/sadicelik/smart-campaign-composer/internal/send"
 	"github.com/sadicelik/smart-campaign-composer/internal/store"
 )
@@ -143,7 +143,7 @@ func (s *Server) abResult(ctx context.Context, c store.Campaign) (*abResult, err
 	if c.ContentB == nil {
 		return nil, nil
 	}
-	ch, _, _ := strings.Cut(c.ContentB.Varies, "_")
+	ch := content.ChannelOf(c.ContentB.Varies)
 	vs, err := store.VariantTotals(ctx, s.DB, c.ID, ch)
 	if err != nil {
 		return nil, err
