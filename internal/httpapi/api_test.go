@@ -438,6 +438,25 @@ func TestGenerateStoresB(t *testing.T) {
 	}
 }
 
+func TestRegenerateDoneErrorsDescribeTheNewPair(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	idURL, v := readyCampaign(t, srv)
+	_, c := do(t, "GET", idURL, nil)
+	// Save a valid pair whose shared email body differs from the canned one.
+	a, b := c["content"].(map[string]any), c["content_b"].(map[string]any)
+	for _, side := range []map[string]any{a, b["content"].(map[string]any)} {
+		side["tr"].(map[string]any)["email"].(map[string]any)["body"] = "Merhaba, sepetin seni bekliyor."
+	}
+	code, out := do(t, "PUT", idURL+"/content", map[string]any{"content": a, "content_b": b, "version": v})
+	if code != 200 || len(out["errors"].([]any)) != 0 {
+		t.Fatalf("put: %d errors=%v", code, out["errors"])
+	}
+	_, data := sse(t, idURL+"/generate", "done")
+	if errs := data[len(data)-1]["errors"].([]any); len(errs) != 0 {
+		t.Fatalf("regenerate done errors = %v, want none for the pair just saved", errs)
+	}
+}
+
 func TestPutContentWithoutBMakesAOnly(t *testing.T) {
 	srv := newServer(t, llm.NewFake())
 	idURL, v := readyCampaign(t, srv)
