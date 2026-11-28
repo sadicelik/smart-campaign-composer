@@ -12,7 +12,7 @@ onMounted(async () => {
   }
 })
 const stateText = { draft: 'Draft', approved: 'Queued', scheduled: 'Scheduled', sending: 'Sending', done: 'Finished' }
-const sent = (t) => t?.sent ?? 0
+const done = (t) => (t?.sent ?? 0) + (t?.failed ?? 0) + (t?.skipped ?? 0)
 const total = (t) => Object.values(t ?? {}).reduce((a, b) => a + b, 0)
 </script>
 
@@ -22,7 +22,7 @@ const total = (t) => Object.values(t ?? {}).reduce((a, b) => a + b, 0)
     <p v-if="problem" class="error" role="alert">{{ problem }}</p>
     <p v-else-if="list && !list.length">No campaigns yet. <a href="#/">Create the first one.</a></p>
     <table v-else-if="list">
-      <thead><tr><th>#</th><th>Brief</th><th>Status</th><th>Sent</th></tr></thead>
+      <thead><tr><th>#</th><th>Brief</th><th>Status</th><th>Done</th></tr></thead>
       <tbody>
         <tr v-for="c in list" :key="c.id">
           <td>{{ c.id }}</td>
@@ -31,7 +31,7 @@ const total = (t) => Object.values(t ?? {}).reduce((a, b) => a + b, 0)
             <a v-else :href="`#/compose/${c.id}`">{{ c.brief }}</a>
           </td>
           <td>{{ stateText[c.status] }}</td>
-          <td>{{ c.status === 'draft' ? '–' : `${sent(c.totals)} / ${total(c.totals)}` }}</td>
+          <td>{{ c.status === 'draft' ? '–' : `${done(c.totals)} / ${total(c.totals)}` }}</td>
         </tr>
       </tbody>
     </table>
