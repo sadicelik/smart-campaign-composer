@@ -4,6 +4,7 @@ import { api, stream } from '../api.js'
 import ThroughputChart from '../components/ThroughputChart.vue'
 import ABPanel from '../components/ABPanel.vue'
 import { formatIstanbul } from '../lib/time.js'
+import { STATE_TEXT } from '../lib/labels.js'
 
 const props = defineProps({ id: Number })
 const campaign = ref(null)
@@ -26,7 +27,6 @@ const channels = computed(() =>
     return { name, counts, total, pct: total ? Math.round(((counts.sent + counts.failed + (counts.skipped ?? 0)) / total) * 100) : 0 }
   }),
 )
-const stateText = { approved: 'Queued', scheduled: 'Scheduled', sending: 'Sending', done: 'Finished' }
 const cancelling = ref(false)
 const problem = ref('')
 
@@ -55,7 +55,7 @@ async function cancelSchedule() {
       <button type="button" class="secondary" :disabled="cancelling" @click="cancelSchedule">Cancel schedule</button>
       <p v-if="problem" class="error" role="alert">{{ problem }}</p>
     </div>
-    <p v-else-if="status" class="state" aria-live="polite">{{ stateText[status.campaign_status] ?? status.campaign_status }}</p>
+    <p v-else-if="status" class="state" aria-live="polite">{{ STATE_TEXT[status.campaign_status] ?? status.campaign_status }}</p>
     <p v-else class="muted">Connecting…</p>
 
     <section class="channels">
