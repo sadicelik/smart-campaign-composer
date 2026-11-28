@@ -685,4 +685,28 @@ func TestClickCursorResetsWhenProviderRestarts(t *testing.T) {
 	if sent == 0 || clicked != sent {
 		t.Fatalf("after restart: clicked %d of %d sent", clicked, sent)
 	}
+	cursor := clicked // the poller's cursor now
+	// Another restart, then more clicks than the cursor before the next poll: the new list's
+	// `last` is not below the old cursor, so only the restart id tells the poller to re-read.
+	if _, err := http.Post(h.mock.URL+"/reset", "", nil); err != nil {
+		t.Fatal(err)
+	}
+	id3, v3, err := store.CreateCampaign(ctx, db, "third", audience.Rule{Channels: []string{"sms"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v3, err = store.SetContent(ctx, db, id3, v3, copyAll, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := send.Approve(ctx, db, id3, v3, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	h.runUntilDone(t, id3, 30*time.Second)
+	if err := p.Poll(ctx); err != nil {
+		t.Fatal(err)
+	}
+	db.QueryRow(ctx, `SELECT count(*) FILTER (WHERE status='sent'), count(clicked_at) FROM messages WHERE campaign_id=$1`, id3).Scan(&sent, &clicked)
+	if sent <= cursor || clicked != sent {
+		t.Fatalf("after a restart with a burst: clicked %d of %d sent", clicked, sent)
+	}
 }
