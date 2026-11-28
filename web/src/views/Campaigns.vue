@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { api } from '../api.js'
+import { STATE_TEXT } from '../lib/labels.js'
 
 const list = ref(null)
 const problem = ref('')
@@ -11,7 +12,6 @@ onMounted(async () => {
     problem.value = e.message
   }
 })
-const stateText = { draft: 'Draft', approved: 'Queued', scheduled: 'Scheduled', sending: 'Sending', done: 'Finished' }
 const done = (t) => (t?.sent ?? 0) + (t?.failed ?? 0) + (t?.skipped ?? 0)
 const total = (t) => Object.values(t ?? {}).reduce((a, b) => a + b, 0)
 </script>
@@ -30,7 +30,7 @@ const total = (t) => Object.values(t ?? {}).reduce((a, b) => a + b, 0)
             <a v-if="c.status !== 'draft'" :href="`#/campaigns/${c.id}`">{{ c.brief }}</a>
             <a v-else :href="`#/compose/${c.id}`">{{ c.brief }}</a>
           </td>
-          <td>{{ stateText[c.status] }}</td>
+          <td>{{ STATE_TEXT[c.status] }}</td>
           <td>{{ c.status === 'draft' ? '–' : `${done(c.totals)} / ${total(c.totals)}` }}</td>
         </tr>
       </tbody>

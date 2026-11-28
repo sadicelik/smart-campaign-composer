@@ -19,5 +19,7 @@ describe('Campaigns', () => {
     const rows = w.findAll('tbody tr')
     expect(rows[0].text()).toContain('782 / 782')
     expect(rows[1].text()).toContain('50 / 158')
+    expect(rows[0].text()).toContain('Finished')
+    expect(rows[1].text()).toContain('Sending')
   })
 })

@@ -33,6 +33,7 @@ describe('Dashboard', () => {
     expect(sms.text()).toContain('70%') // 640 of 912
     expect(w.get('[data-test=failures]').text()).toContain('429')
     expect(w.text()).toContain('97')
+    expect(w.get('.state').text()).toBe('Sending')
   })
 
   it('shows a scheduled campaign with a working cancel', async () => {
