@@ -35,11 +35,17 @@ func element(v Variant, e string) string {
 
 func elementPath(e string) string { return strings.Replace(e, "_", ".", 1) }
 
+// ChannelOf gives an element's channel: the part of its name before the "_".
+func ChannelOf(element string) string {
+	ch, _, _ := strings.Cut(element, "_")
+	return ch
+}
+
 // ElementsFor lists the elements B may vary for the rule's channels.
 func ElementsFor(channels []string) []string {
 	var out []string
 	for _, e := range Elements {
-		if slices.Contains(channels, strings.SplitN(e, "_", 2)[0]) {
+		if slices.Contains(channels, ChannelOf(e)) {
 			out = append(out, e)
 		}
 	}
