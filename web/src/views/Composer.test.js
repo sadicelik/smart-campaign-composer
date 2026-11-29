@@ -250,6 +250,38 @@ describe('Composer regenerate', () => {
   })
 })
 
+describe('Composer steps', () => {
+  it('shows Drafts done only when approve could proceed', async () => {
+    const w = await ready()
+    const drafts = () => w.findAll('ol.steps li')[2]
+    expect(drafts().classes()).toContain('done')
+    await w.get('#tr-subject').setValue('') // invalid and unsaved
+    expect(drafts().classes()).not.toContain('done')
+  })
+})
+
+describe('Composer audience', () => {
+  it('draws one consent bar per selected channel against everyone matched', async () => {
+    const w = await ready({ counts: { total: 10, sms: 5, email: 6 } })
+    expect(w.get('[data-test=consent-sms]').text()).toContain('5 of 10')
+    expect(w.get('[data-test=consent-sms] .fill').attributes('style')).toContain('width: 50%')
+    expect(w.get('[data-test=consent-email] .fill').attributes('style')).toContain('width: 60%')
+  })
+
+  it('announces the per-channel consent counts when the audience changes', async () => {
+    const w = await ready({ counts: { total: 10, sms: 5, email: 6 } })
+    const live = w.get('.audience-card [aria-live=polite]')
+    expect(live.text()).toContain('10')
+    expect(live.text()).toContain('5 of 10')
+    expect(live.text()).toContain('6 of 10')
+  })
+
+  it('has no consent bar for an unselected channel', async () => {
+    const w = await ready({ rule: { conditions: [], channels: ['sms'], unsupported: [] } })
+    expect(w.find('[data-test=consent-email]').exists()).toBe(false)
+  })
+})
+
 describe('Composer approve', () => {
   const confirmButton = (w) => w.findAll('button').find((b) => b.text().startsWith('Confirm:'))
 
@@ -278,7 +310,7 @@ describe('Composer approve', () => {
     expect(w.get('[data-test=rendered-email]').text()).toContain('Sepet')
     await w.get('input[aria-label="Sample first name"]').setValue('Mehmet')
     expect(w.get('[data-test=rendered-sms]').text()).toContain('Merhaba Mehmet')
-    expect(w.get('[data-test=rendered-email]').text()).toContain('Mehmet from İstanbul receives')
+    expect(w.get('.stage').text()).toContain('Mehmet from İstanbul receives')
   })
 
   it('needs a second click to send', async () => {
@@ -364,6 +396,23 @@ describe('Composer A/B', () => {
     expect(a.tr.email.subject).toBe('Yeni konu')
     expect(b.content.tr.email.subject).toBe('Yeni konu')
     expect(b.content.tr.sms.body).toBe('Son şans {{first_name}}!')
+  })
+
+  it('the stage follows the A/B tab', async () => {
+    const w = await abReady()
+    await tab(w, 'B · tests SMS text').trigger('click')
+    expect(w.get('[data-test=rendered-sms]').text()).toContain('Son şans Ayşe!')
+  })
+
+  it('streams partial copy into the phone while writing', async () => {
+    api.create.mockResolvedValue(view())
+    const w = mount(Composer)
+    await w.get('#brief').setValue('sample')
+    await w.findAll('button').find((b) => b.text() === 'Create campaign').trigger('click')
+    await flushPromises()
+    handlers.generate.delta({ attempt: 1, text: '{"a":{"tr":{"sms":{"body":"Merhaba' })
+    await flushPromises()
+    expect(w.get('[data-test=rendered-sms]').text()).toContain('Merhaba')
   })
 
   it("B shows A's version of the element under test, and Send A only sits outside the tablist", async () => {

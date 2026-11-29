@@ -79,7 +79,6 @@ textarea {
   width: 100%; resize: vertical; font: inherit; line-height: 1.45; padding: 10px 12px;
   border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink);
 }
-.sms textarea { border-radius: 16px 16px 16px 4px; background: var(--bubble); }
 textarea[readonly] { color: var(--muted); }
 .invalid textarea { border-color: var(--error); }
 .ruler { position: relative; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }

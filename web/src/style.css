@@ -10,6 +10,10 @@
   --error: #b93a32;
   --error-bg: #fbeceb;
   --bubble: #e9f4f2;
+  --ink-wash: #e8eaf4;
+  --radius-card: 10px;
+  --shadow-card: 0 1px 2px rgba(30, 35, 64, 0.06), 0 4px 16px rgba(30, 35, 64, 0.06);
+  --stage: linear-gradient(160deg, #e9f4f2, #e4e8f5);
   font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 16px;
   line-height: 1.5;
@@ -24,7 +28,13 @@ button {
   background: var(--ink); color: var(--panel); cursor: pointer;
 }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
+a.button { display: inline-block; font-weight: 600; padding: 9px 16px; border-radius: 6px; border: 1px solid var(--ink); background: var(--ink); color: var(--panel); text-decoration: none; }
 button.secondary { background: var(--panel); color: var(--ink); }
 button.link { background: none; border: 0; color: var(--ink); text-decoration: underline; padding: 0; font-weight: 400; }
 :focus-visible { outline: 3px solid var(--ok); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Cards: the one raised surface. Shadows belong to cards only, never to controls. */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 16px 18px; }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.card-head h2, .card-head h3 { font-size: 16px; font-weight: 600; margin: 0; }

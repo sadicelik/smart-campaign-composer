@@ -24,7 +24,7 @@ const lift = computed(() => `${props.ab.lift >= 0 ? '+' : ''}${Math.round(props.
       </tbody>
     </table>
     <p class="verdict" aria-live="polite">
-      <strong>{{ ab.verdict }}</strong> · B vs A {{ lift }} · p = {{ ab.p_value.toFixed(3) }}
+      <strong>{{ ab.verdict }}</strong> <span class="stats">B vs A {{ lift }} · p = {{ ab.p_value.toFixed(3) }}</span>
     </p>
     <p class="muted">Clicks are simulated by the mock provider. A winner needs p &lt; 0.05 and at least 100 sent per variant.</p>
   </section>
@@ -33,5 +33,7 @@ const lift = computed(() => `${props.ab.lift >= 0 ? '+' : ''}${Math.round(props.
 <style scoped>
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
-.verdict { margin: 8px 0 0; }
+.verdict { margin: 12px 0 4px; font-size: 16px; }
+.verdict .stats { color: var(--muted); font-size: 14px; margin-left: 8px; font-variant-numeric: tabular-nums; }
+h2 { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
 </style>
