@@ -5,6 +5,7 @@ import ThroughputChart from '../components/ThroughputChart.vue'
 import ABPanel from '../components/ABPanel.vue'
 import { formatIstanbul } from '../lib/time.js'
 import { STATE_TEXT } from '../lib/labels.js'
+import StatusPill from '../components/StatusPill.vue'
 
 const props = defineProps({ id: Number })
 const campaign = ref(null)
@@ -47,9 +48,13 @@ async function cancelSchedule() {
 
 <template>
   <div class="dash">
-    <p><a href="#/campaigns">All campaigns</a></p>
-    <h2>Campaign {{ id }}</h2>
-    <p v-if="campaign" class="brief">{{ campaign.brief }}</p>
+    <header class="card head">
+      <a href="#/campaigns" class="back">← All campaigns</a>
+      <div class="title">
+        <h2>Campaign {{ id }}</h2>
+        <StatusPill v-if="status" :status="status.campaign_status" decorative data-test="status-pill" />
+      </div>
+      <p v-if="campaign" class="brief">{{ campaign.brief }}</p>
     <div v-if="status?.campaign_status === 'scheduled'" class="scheduled">
       <p class="state" aria-live="polite">Scheduled for {{ formatIstanbul(status.send_at) }} (Istanbul)</p>
       <button type="button" class="secondary" :disabled="cancelling" @click="cancelSchedule">Cancel schedule</button>
@@ -57,10 +62,11 @@ async function cancelSchedule() {
     </div>
     <p v-else-if="status" class="state" aria-live="polite">{{ STATE_TEXT[status.campaign_status] ?? status.campaign_status }}</p>
     <p v-else class="muted">Connecting…</p>
+    </header>
 
     <section class="channels">
-      <article v-for="c in channels" :key="c.name" :data-test="`channel-${c.name}`" class="channel">
-        <h3>{{ c.name === 'sms' ? 'SMS' : 'Email' }}</h3>
+      <article v-for="c in channels" :key="c.name" :data-test="`channel-${c.name}`" class="card channel">
+        <div class="card-head"><h3>{{ c.name === 'sms' ? 'SMS' : 'Email' }}</h3></div>
         <p class="big">{{ c.counts.sent.toLocaleString('tr-TR') }} <span>of {{ c.total.toLocaleString('tr-TR') }} sent</span></p>
         <div class="bar" role="progressbar" :aria-valuenow="c.pct" aria-valuemin="0" aria-valuemax="100"
           :aria-label="`${c.name} progress`">
@@ -77,11 +83,13 @@ async function cancelSchedule() {
       </article>
     </section>
 
-    <ABPanel v-if="status?.ab" :ab="status.ab" />
-    <ThroughputChart :points="rates" />
+    <ABPanel v-if="status?.ab" class="card" :ab="status.ab" />
+    <section class="card" aria-label="Throughput">
+      <ThroughputChart :points="rates" />
+    </section>
 
-    <section data-test="failures">
-      <h3>Recent problems</h3>
+    <section class="card failures" data-test="failures">
+      <div class="card-head"><h3>Recent problems</h3></div>
       <p v-if="!status?.recent_failures.length" class="muted">No delivery problems so far.</p>
       <table v-else>
         <thead><tr><th>Channel</th><th>User</th><th>Reason</th><th>Attempts</th><th>Next</th></tr></thead>
@@ -101,12 +109,17 @@ async function cancelSchedule() {
 
 <style scoped>
 .dash { max-width: 1080px; margin: 0 auto; padding: 24px; display: grid; gap: 18px; }
-.dash > p { margin: 0; }
+.head { display: grid; gap: 8px; }
+.head p { margin: 0; }
+.back { color: var(--muted); font-size: 14px; text-decoration: none; justify-self: start; }
+.back:hover { color: var(--ink); text-decoration: underline; }
+.title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 h2 { margin: 0; font-size: 28px; }
+.failures { display: grid; gap: 10px; }
 .brief { color: var(--muted); max-width: 72ch; }
 .state { font-weight: 600; }
 .channels { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
-.channel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: grid; gap: 8px; }
+.channel { display: grid; gap: 8px; }
 h3 { margin: 0; font-size: 16px; }
 .big { margin: 0; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .big span { font-size: 16px; font-weight: 400; color: var(--muted); }

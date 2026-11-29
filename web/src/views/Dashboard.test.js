@@ -36,6 +36,17 @@ describe('Dashboard', () => {
     expect(w.get('.state').text()).toBe('Sending')
   })
 
+  it('shows the status as a pill and keeps the live status line', async () => {
+    const w = mount(Dashboard, { props: { id: 12 } })
+    await flushPromises()
+    handlers['/campaigns/12/events'].status({ campaign_status: 'sending', per_channel: { sms: { queued: 1, sending: 0, sent: 1, retrying: 0, failed: 0 } }, recent_failures: [] })
+    await flushPromises()
+    const pill = w.get('[data-test=status-pill]')
+    expect(pill.classes()).toContain('pill-sending')
+    expect(pill.attributes('aria-hidden')).toBe('true')
+    expect(w.get('.state[aria-live=polite]').text()).toContain('Sending')
+  })
+
   it('shows a scheduled campaign with a working cancel', async () => {
     const w = mount(Dashboard, { props: { id: 12 } })
     await flushPromises()
