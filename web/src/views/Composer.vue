@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref, toRaw } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, toRaw, watch } from 'vue'
 import { api, stream } from '../api.js'
 import { ELEMENT_NAME, partialPair, render } from '../lib/sms.js'
 import { formatIstanbul, istanbulToISO } from '../lib/time.js'
@@ -167,6 +167,7 @@ let pending = 0
 let saveChain = Promise.resolve()
 
 function edit(l, channel, field, value) {
+  cancelConfirm()
   if (side.value === 'b') draftB.value.content[l][channel][field] = value
   else {
     draft.value[l][channel][field] = value
@@ -199,6 +200,45 @@ async function save() {
     saving.value = --pending > 0
   }
 }
+
+const n = (x) => x.toLocaleString('tr-TR')
+const messages = (x) => `${n(x)} message${x === 1 ? '' : 's'}`
+const approveLabel = computed(() => {
+  if (mode.value === 'schedule') return `Schedule ${messages(total.value)}${sendAt.value ? ' for ' + formatIstanbul(sendAt.value) : ''}`
+  return draftB.value ? `Send A/B test: ${messages(total.value)}` : `Approve and send ${messages(total.value)}`
+})
+// One line with everything the approve commits to: channels, variant, languages, time.
+const recap = computed(() => {
+  const c = campaign.value.counts
+  const parts = [
+    [channels.value.includes('sms') && `${n(c.sms)} SMS`, channels.value.includes('email') && `${n(c.email)} email`].filter(Boolean).join(' + '),
+  ]
+  if (draftB.value?.varies) parts.push(`A/B on ${ELEMENT_NAME[draftB.value.varies]}`)
+  if (languages.value.length) parts.push(languages.value.map((l) => langName[l] ?? l).join(', '))
+  parts.push(mode.value === 'now' ? 'sent now' : sendAt.value ? `sent ${formatIstanbul(sendAt.value)} (Istanbul)` : 'time not set')
+  return parts.join(' · ')
+})
+
+// Approving is a deliberate two-step: the first click arms it, the second sends.
+// Back, Esc, any edit, a changed send time, or 8 s of waiting disarms it.
+const confirming = ref(false)
+let confirmTimer
+function cancelConfirm() {
+  confirming.value = false
+  clearTimeout(confirmTimer)
+}
+function onApprove() {
+  if (!confirming.value) {
+    confirming.value = true
+    clearTimeout(confirmTimer)
+    confirmTimer = setTimeout(cancelConfirm, 8000)
+    return
+  }
+  cancelConfirm()
+  approve()
+}
+watch([canApprove, mode, sendAtLocal, draftB], cancelConfirm)
+onBeforeUnmount(() => clearTimeout(confirmTimer))
 
 async function approve() {
   approving.value = true
@@ -306,13 +346,20 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
       </template>
     </section>
 
-    <footer v-if="campaign" class="approve">
-      <p v-if="problem" class="error" role="alert">{{ problem }}</p>
-      <p v-else-if="mode === 'schedule' && !sendAtLocal" class="muted">Pick a send time.</p>
-      <p v-else-if="mode === 'schedule' && !scheduleOK" class="error">Pick a time between 1 minute and 30 days from now.</p>
-      <p v-else-if="stage === 'ready' && !canApprove && !saving" class="muted">Fix the highlighted fields to approve.</p>
-      <p v-else-if="saving" class="muted">Saving…</p>
-      <p v-else class="muted">Nothing is sent until you approve.</p>
+    <footer v-if="campaign" class="approve" @keydown.esc="cancelConfirm">
+      <div class="summary">
+        <p class="recap" data-test="recap">{{ recap }}</p>
+        <p v-if="problem" class="error" role="alert">{{ problem }}</p>
+        <div v-else class="status" aria-live="polite">
+          <p v-if="stage === 'reading' || stage === 'writing'" class="muted">Drafts are still being written.</p>
+          <p v-else-if="mode === 'schedule' && !sendAtLocal" class="muted">Pick a send time.</p>
+          <p v-else-if="mode === 'schedule' && !scheduleOK" class="error">Pick a time between 1 minute and 30 days from now.</p>
+          <p v-else-if="saving" class="muted">Saving…</p>
+          <p v-else-if="stage === 'ready' && !canApprove" class="muted">Fix the highlighted fields to approve.</p>
+          <p v-else-if="confirming" class="confirm-note">Check the summary, then confirm. Back or Esc cancels.</p>
+          <p v-else class="muted">Nothing is sent until you approve. Consent is checked again at send time.</p>
+        </div>
+      </div>
       <fieldset class="when">
         <legend class="sr-only">When to send</legend>
         <input id="when-now" v-model="mode" type="radio" name="when" value="now" />
@@ -324,12 +371,9 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
         </label>
       </fieldset>
       <button v-if="dirty && !saving" type="button" class="secondary" @click="queueSave">Save edits</button>
-      <button type="button" :disabled="!canApprove || approving" @click="approve">
-        <template v-if="mode === 'schedule'">
-          Schedule {{ total.toLocaleString('tr-TR') }} message{{ total === 1 ? '' : 's' }}<template v-if="sendAt"> for {{ formatIstanbul(sendAt) }}</template>
-        </template>
-        <template v-else-if="draftB">Send A/B test to {{ total.toLocaleString('tr-TR') }} message{{ total === 1 ? '' : 's' }}</template>
-        <template v-else>Approve and send {{ total.toLocaleString('tr-TR') }} message{{ total === 1 ? '' : 's' }}</template>
+      <button v-if="confirming" type="button" class="secondary" @click="cancelConfirm">Back</button>
+      <button type="button" :class="{ confirming }" :disabled="!canApprove || approving" @click="onApprove">
+        {{ confirming ? 'Confirm: ' + approveLabel.charAt(0).toLowerCase() + approveLabel.slice(1) : approveLabel }}
       </button>
     </footer>
   </div>
@@ -346,7 +390,7 @@ h2 { font-size: 20px; margin: 8px 0 0; }
 #brief { width: 100%; font: inherit; padding: 12px; border: 1px solid var(--line); border-radius: 6px; line-height: 1.5; resize: vertical; }
 .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .count { margin: 0; }
-.count strong { font-size: 28px; font-weight: 600; margin-right: 4px; }
+.count strong { font-size: 28px; font-weight: 600; margin-right: 4px; font-variant-numeric: tabular-nums; }
 .count span { color: var(--muted); margin-left: 6px; }
 .notice { padding: 12px 14px; border-radius: 6px; background: var(--warn-bg); display: grid; gap: 8px; }
 .notice p { margin: 0; }
@@ -367,6 +411,9 @@ h2 { font-size: 20px; margin: 8px 0 0; }
   gap: 16px; padding: 14px 18px; background: #fff; border: 1px solid var(--line); border-radius: 8px;
 }
 .approve p { margin: 0; }
+.summary { display: grid; gap: 2px; min-width: 0; }
+.recap { font-weight: 600; font-variant-numeric: tabular-nums; }
+.confirm-note { color: var(--ink); }
 .muted { color: var(--muted); }
 .when { border: 0; margin: 0 0 0 auto; padding: 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .when .at { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 14px; }

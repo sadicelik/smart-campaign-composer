@@ -115,7 +115,8 @@ describe('Composer', () => {
     expect(button.text()).toMatch(/^Schedule 11 messages for \d+ \w+ \d\d:\d\d$/)
     expect(button.attributes('disabled')).toBeUndefined()
     api.approve.mockResolvedValue({ created: 11, status: 'scheduled' })
-    await button.trigger('click')
+    await button.trigger('click') // arms
+    await button.trigger('click') // confirms
     await flushPromises()
     expect(api.approve.mock.calls[0][2]).toBe(new Date(local + ':00+03:00').toISOString())
   })
@@ -177,6 +178,51 @@ describe('Composer', () => {
   })
 })
 
+describe('Composer approve', () => {
+  const confirmButton = (w) => w.findAll('button').find((b) => b.text().startsWith('Confirm:'))
+
+  it('recaps channels, languages and time next to the approve', async () => {
+    const w = await ready()
+    expect(w.get('[data-test=recap]').text()).toContain('sent now')
+    expect(w.get('[data-test=recap]').text()).toContain('Turkish')
+  })
+
+  it('needs a second click to send', async () => {
+    const w = await ready()
+    api.approve.mockResolvedValue({ created: 11, status: 'approved' })
+    await approveButton(w).trigger('click')
+    expect(api.approve).not.toHaveBeenCalled()
+    expect(confirmButton(w).text()).toMatch(/^Confirm: approve and send \d+ messages?$/)
+    await confirmButton(w).trigger('click')
+    await flushPromises()
+    expect(api.approve).toHaveBeenCalledTimes(1)
+  })
+
+  it('Back, Esc, an edit or waiting disarms the confirm', async () => {
+    const w = await ready()
+    await approveButton(w).trigger('click')
+    await w.findAll('button').find((b) => b.text() === 'Back').trigger('click')
+    expect(confirmButton(w)).toBeUndefined()
+
+    await approveButton(w).trigger('click')
+    await w.get('footer').trigger('keydown', { key: 'Escape' })
+    expect(confirmButton(w)).toBeUndefined()
+
+    await approveButton(w).trigger('click')
+    await w.get('#tr-sms').setValue('Yeni metin')
+    expect(confirmButton(w)).toBeUndefined()
+  })
+
+  it('disarms after 8 seconds', async () => {
+    const w = await ready()
+    await approveButton(w).trigger('click')
+    vi.advanceTimersByTime(8000)
+    await flushPromises()
+    expect(confirmButton(w)).toBeUndefined()
+    expect(api.approve).not.toHaveBeenCalled()
+  })
+})
+
 describe('Composer A/B', () => {
   const contentB = {
     varies: 'sms_body',
@@ -193,7 +239,7 @@ describe('Composer A/B', () => {
     expect(w.get('#b-tr-sms').attributes('readonly')).toBeUndefined()
     expect(w.get('#b-tr-subject').attributes('readonly')).toBeDefined()
     expect(approveButton(w)).toBeUndefined()
-    expect(w.findAll('button').some((b) => b.text().startsWith('Send A/B test to'))).toBe(true)
+    expect(w.findAll('button').some((b) => b.text().startsWith('Send A/B test:'))).toBe(true)
   })
 
   it('editing a shared field in A mirrors it into B', async () => {
