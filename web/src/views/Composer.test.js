@@ -203,6 +203,24 @@ describe('Composer errors', () => {
   })
 })
 
+describe('Composer accessibility', () => {
+  it('wires tabs to their panels and moves between them with arrow keys', async () => {
+    const w = await ready({ languages: ['en', 'tr'], content: { ...content, en: content.tr } })
+    const tabs = w.findAll('[role=tablist][aria-label=Language] [role=tab]')
+    expect(tabs[1].attributes('aria-controls')).toBe('panel-tr')
+    expect(w.get('#panel-tr').attributes('aria-labelledby')).toBe('tab-lang-tr')
+    expect(tabs[1].attributes('tabindex')).toBe('0') // Turkish is selected first
+    expect(tabs[0].attributes('tabindex')).toBe('-1')
+    await tabs[1].trigger('keydown', { key: 'ArrowLeft' })
+    expect(tabs[0].attributes('aria-selected')).toBe('true')
+  })
+
+  it('names the condition each remove button removes', async () => {
+    const w = await ready({ rule: { conditions: [{ field: 'city', op: 'eq', value: 'İstanbul' }], channels: ['sms', 'email'], unsupported: [] } })
+    expect(w.get('button.remove').attributes('aria-label')).toBe('Remove condition: city is İstanbul')
+  })
+})
+
 describe('Composer approve', () => {
   const confirmButton = (w) => w.findAll('button').find((b) => b.text().startsWith('Confirm:'))
 

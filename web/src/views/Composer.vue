@@ -79,6 +79,19 @@ const locked = (ch, f) => side.value === 'b' && elementOf(ch, f) !== draftB.valu
 // While editing B, the element under test shows A's version above it, so the difference is visible.
 const compareA = (l, ch, f) =>
   side.value === 'b' && elementOf(ch, f) === draftB.value?.varies ? (draft.value?.[l]?.[ch]?.[f] ?? '') : undefined
+const panelIds = computed(() => languages.value.map((l) => `panel-${l}`).join(' '))
+// Arrow keys, Home and End move between tabs and select them (WAI-ARIA tabs pattern).
+function tabKeys(e) {
+  const tabs = [...e.currentTarget.querySelectorAll('[role=tab]')]
+  const i = tabs.indexOf(e.target.closest('[role=tab]'))
+  if (i < 0) return
+  const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key]
+  if (next === undefined) return
+  e.preventDefault()
+  const t = tabs[(next + tabs.length) % tabs.length]
+  t.focus()
+  t.click()
+}
 const pre = computed(() => (side.value === 'b' ? 'b-' : ''))
 const errPath = (l, ch, f) => (side.value === 'b' ? 'b.content.' : '') + `${l}.${ch}.${f}`
 const bVariesErrors = computed(() => serverErrors('b.varies'))
@@ -314,9 +327,11 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
       </div>
       <template v-else>
         <div v-if="draftB" class="tabrow">
-          <div class="tabs ab" role="tablist" aria-label="A/B variant">
-            <button role="tab" type="button" :aria-selected="side === 'a'" :class="{ active: side === 'a' }" @click="side = 'a'">A · control</button>
-            <button role="tab" type="button" :aria-selected="side === 'b'" :class="{ active: side === 'b' }" @click="side = 'b'">
+          <div class="tabs ab" role="tablist" aria-label="A/B variant" @keydown="tabKeys">
+            <button id="tab-a" role="tab" type="button" :aria-selected="side === 'a'" :aria-controls="panelIds" :tabindex="side === 'a' ? 0 : -1"
+              :class="{ active: side === 'a' }" @click="side = 'a'">A · control</button>
+            <button id="tab-b" role="tab" type="button" :aria-selected="side === 'b'" :aria-controls="panelIds" :tabindex="side === 'b' ? 0 : -1"
+              :class="{ active: side === 'b' }" @click="side = 'b'">
               B · tests {{ ELEMENT_NAME[draftB.varies] ?? '…' }}</button>
           </div>
           <button v-if="stage === 'ready'" type="button" class="link" @click="dropB">Send A only</button>
@@ -325,15 +340,15 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
           Half the audience gets A, half gets B. Only the {{ ELEMENT_NAME[draftB.varies] }} differs; the dashboard compares click-through rates.
         </p>
         <p v-if="side === 'b' && bVariesErrors.length" class="error" role="alert">{{ bVariesErrors.join(' ') }}</p>
-        <div class="tabs" role="tablist" aria-label="Language">
-          <button v-for="l in languages" :key="l" role="tab" type="button" :aria-selected="lang === l"
-            :class="{ active: lang === l }" @click="lang = l">{{ langName[l] }}</button>
+        <div class="tabs" role="tablist" aria-label="Language" @keydown="tabKeys">
+          <button v-for="l in languages" :id="`tab-lang-${l}`" :key="l" role="tab" type="button" :aria-selected="lang === l"
+            :aria-controls="`panel-${l}`" :tabindex="lang === l ? 0 : -1" :class="{ active: lang === l }" @click="lang = l">{{ langName[l] }}</button>
           <span v-if="stage === 'writing'" class="writing" aria-live="polite">
             Claude is writing{{ attempt > 1 ? ` (fixing round ${attempt - 1})` : '' }}…
           </span>
         </div>
         <template v-for="l in languages" :key="l">
-          <div v-show="lang === l" class="drafts" role="tabpanel">
+          <div v-show="lang === l" :id="`panel-${l}`" class="drafts" role="tabpanel" :aria-labelledby="`tab-lang-${l}`">
             <ChannelEditor v-if="channels.includes('sms')" :id="`${pre}${l}-sms`" label="SMS" kind="sms"
               :model-value="field(l, 'sms', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
               :locked="locked('sms', 'body')" :compare="compareA(l, 'sms', 'body')" :server-errors="serverErrors(errPath(l, 'sms', 'body'))"
@@ -428,7 +443,7 @@ h2 { font-size: 20px; margin: 8px 0 0; }
 .mail { white-space: pre-wrap; max-width: 66ch; }
 .approve {
   grid-area: approve; position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center;
-  gap: 16px; padding: 14px 18px; background: #fff; border: 1px solid var(--line); border-radius: 8px;
+  gap: 16px; padding: 14px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
 }
 .approve p { margin: 0; }
 .summary { display: grid; gap: 2px; min-width: 0; }

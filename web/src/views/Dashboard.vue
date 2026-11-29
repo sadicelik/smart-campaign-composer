@@ -106,7 +106,7 @@ h2 { margin: 0; font-size: 28px; }
 .brief { color: var(--muted); max-width: 72ch; }
 .state { font-weight: 600; }
 .channels { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
-.channel { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: grid; gap: 8px; }
+.channel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: grid; gap: 8px; }
 h3 { margin: 0; font-size: 16px; }
 .big { margin: 0; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .big span { font-size: 16px; font-weight: 400; color: var(--muted); }
@@ -119,7 +119,7 @@ dt { color: var(--muted); }
 dd { margin: 0; font-variant-numeric: tabular-nums; }
 dd.retrying { color: var(--warn); }
 dd.failed { color: var(--error); }
-table { width: 100%; border-collapse: collapse; font-size: 14px; background: #fff; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--panel); }
 th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); }
 th { color: var(--muted); font-weight: 600; }
 .muted { color: var(--muted); }

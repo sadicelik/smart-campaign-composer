@@ -321,7 +321,7 @@
       }
     ],
     "dos": [
-      "**Do** use the CSS variables in `web/src/style.css` (`--ink`, `--ok`, `--line`, `--muted` and the others). Never hard-code their hex values.",
+      "**Do** use the CSS variables in `web/src/style.css` (`--ink`, `--ok`, `--line`, `--muted`, `--panel` for Panel White, and the others). Never hard-code their hex values.",
       "**Do** raise a surface with white and a 1px Hairline border, with 8px corners for panels and 6px for controls.",
       "**Do** show status as text on its wash: amber on `--warn-bg`, red on `--error-bg`.",
       "**Do** use tabular figures for every live or compared number.",

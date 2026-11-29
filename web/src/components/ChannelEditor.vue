@@ -66,14 +66,14 @@ const fill = computed(() => Math.min(100, (length.value / max.value) * 100))
 .compare { margin: 0; color: var(--muted); font-size: 14px; white-space: pre-wrap; }
 .compare span { font-weight: 600; }
 .locked textarea { opacity: 0.6; cursor: not-allowed; }
-.same { font-weight: normal; color: var(--muted, #666); }
+.same { font-weight: normal; color: var(--muted); }
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 label { font-weight: 600; }
 .counter { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
 .counter.over { color: var(--error); font-weight: 600; }
 textarea {
   width: 100%; resize: vertical; font: inherit; line-height: 1.45; padding: 10px 12px;
-  border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink);
+  border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink);
 }
 .sms textarea { border-radius: 16px 16px 16px 4px; background: var(--bubble); }
 textarea[readonly] { color: var(--muted); }
