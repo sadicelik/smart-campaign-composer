@@ -272,6 +272,15 @@ describe('Composer approve', () => {
     expect(w.get('[data-test=rendered-sms]').text()).toContain('Merhaba Ayşe')
   })
 
+  it('always shows the rendered email, and one sample person drives both proofs', async () => {
+    const w = await ready()
+    expect(w.find('details').exists()).toBe(false)
+    expect(w.get('[data-test=rendered-email]').text()).toContain('Sepet')
+    await w.get('input[aria-label="Sample first name"]').setValue('Mehmet')
+    expect(w.get('[data-test=rendered-sms]').text()).toContain('Merhaba Mehmet')
+    expect(w.get('[data-test=rendered-email]').text()).toContain('Mehmet from İstanbul receives')
+  })
+
   it('needs a second click to send', async () => {
     const w = await ready()
     api.approve.mockResolvedValue({ created: 11, status: 'approved' })
