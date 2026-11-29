@@ -301,7 +301,7 @@
     "rules": [
       {
         "name": "The One Ink Rule",
-        "body": "Deep Indigo is the only color for text and primary actions. No second brand color carries a button or a heading.",
+        "body": "Deep Indigo is the only color for text and primary actions. No second brand color carries a button or a heading. The one exception is the armed send: once the approve is clicked and waits for its confirm, the button fills with Verdigris and the approve bar takes the SMS Bubble wash, so the moment of commitment looks different from everything else.",
         "section": "colors"
       },
       {

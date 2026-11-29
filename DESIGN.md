@@ -170,7 +170,7 @@ A restrained cool palette: one dark ink for authority, one teal signal, and pair
 
 ### Named Rules
 
-**The One Ink Rule.** Deep Indigo is the only color for text and primary actions. No second brand color carries a button or a heading.
+**The One Ink Rule.** Deep Indigo is the only color for text and primary actions. No second brand color carries a button or a heading. The one exception is the armed send: once the approve is clicked and waits for its confirm, the button fills with Verdigris and the approve bar takes the SMS Bubble wash, so the moment of commitment looks different from everything else.
 
 **The Wash-Not-Block Rule.** Status colors appear as text on their pale wash, or as a thin bar segment. Never fill a large area with solid amber or red.
 
@@ -224,6 +224,7 @@ Corners are gently rounded and grow with the size of the element: 4px for small 
 - **Secondary:** Deep Indigo text on white with the same indigo border.
 - **Link:** underlined indigo text with no padding or background. It is used for inline actions such as "Use the sample brief".
 - **Disabled:** 45% opacity with a not-allowed cursor.
+- **Armed send:** approving takes two clicks. After the first, the button reads "Confirm: send N messages" and fills with Verdigris, and the approve bar turns SMS Bubble with a Verdigris border. A second click within 400 ms of the first is ignored. After 8 s the confirm disarms and the status line says so.
 - **Focus:** a 3px Verdigris outline with a 2px offset, applied to every focusable element.
 
 ### Tabs
