@@ -497,7 +497,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 
 <style scoped>
 .workspace {
-  display: grid; grid-template-columns: minmax(280px, 0.9fr) minmax(360px, 1.25fr) minmax(300px, 1fr);
+  display: grid; grid-template-columns: minmax(320px, 1fr) minmax(380px, 1.2fr) minmax(300px, 0.9fr);
   grid-template-areas: 'steps steps steps' 'setup write see' 'approve approve approve';
   gap: 24px; padding: 24px; max-width: 1440px; margin: 0 auto; align-items: start;
 }

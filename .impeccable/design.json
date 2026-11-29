@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-29T15:41:14+00:00",
+  "generatedAt": "2026-11-29T18:26:29+00:00",
   "title": "Design System: Smart Campaign Composer",
   "extensions": {
     "colorMeta": {
@@ -168,6 +168,21 @@
           "#cfd6d5",
           "#eaf0ef"
         ]
+      },
+      "ink-wash": {
+        "role": "neutral",
+        "displayName": "Ink Wash",
+        "canonical": "#e8eaf4",
+        "tonalRamp": [
+          "#0d1124",
+          "#232a4a",
+          "#3b4370",
+          "#555e92",
+          "#7a82b0",
+          "#a3a9cc",
+          "#ccd0e6",
+          "#e8eaf4"
+        ]
       }
     },
     "typographyMeta": {
@@ -196,7 +211,13 @@
         "purpose": "Character counters, field errors, preview inputs."
       }
     },
-    "shadows": [],
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 1px 2px rgba(30,35,64,.06), 0 4px 16px rgba(30,35,64,.06)",
+        "purpose": "The one raised level: cards, the approve card, the inbox card."
+      }
+    ],
     "motion": [
       {
         "name": "ruler-fill",
@@ -205,6 +226,10 @@
       }
     ],
     "breakpoints": [
+      {
+        "name": "composer-two-col",
+        "value": "1199px"
+      },
       {
         "name": "composer-stack",
         "value": "860px"
@@ -265,14 +290,6 @@
       "css": ".ds-chip { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; border: 1px solid var(--line, #dfe2ec); border-left: 3px solid var(--ink, #1e2340); border-radius: 4px; background: #fff; font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: var(--ink, #1e2340); } .ds-chip select { font: inherit; padding: 2px 6px; border: 1px solid var(--line, #dfe2ec); border-radius: 4px; background: var(--paper, #fafbfd); } .ds-chip-x { margin-left: auto; border: 0; background: none; font-size: 18px; line-height: 1; color: var(--muted, #5d6380); cursor: pointer; } .ds-chip-x:hover { color: var(--error, #b93a32); }"
     },
     {
-      "name": "Channel Panel",
-      "kind": "card",
-      "refersTo": "panel",
-      "description": "Dashboard panel: channel progress with a sent/failed bar.",
-      "html": "<section class=\"ds-panel\"><h3>SMS</h3><p class=\"ds-big\">640 <span>/ 912</span></p><div class=\"ds-bar\"><span class=\"ds-sent\" style=\"width:70%\"></span><span class=\"ds-failed\" style=\"width:2%\"></span></div><p class=\"ds-pct\">70% done</p></section>",
-      "css": ".ds-panel { background: #fff; border: 1px solid var(--line, #dfe2ec); border-radius: 8px; padding: 16px 18px; display: grid; gap: 8px; font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: var(--ink, #1e2340); } .ds-panel h3 { margin: 0; font-size: 16px; font-weight: 600; } .ds-big { margin: 0; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; } .ds-big span { font-size: 16px; font-weight: 400; color: var(--muted, #5d6380); } .ds-bar { display: flex; height: 10px; background: var(--line, #dfe2ec); border-radius: 5px; overflow: hidden; } .ds-sent { background: var(--ok, #0b7f73); } .ds-failed { background: var(--error, #b93a32); } .ds-pct { margin: 0; color: var(--muted, #5d6380); font-size: 14px; }"
-    },
-    {
       "name": "Notice",
       "kind": "custom",
       "refersTo": "notice-caution",
@@ -286,13 +303,46 @@
       "description": "White top bar: wordmark left, text links right, underline for the current page.",
       "html": "<header class=\"ds-top\"><strong>Smart Campaign Composer</strong><nav><a href=\"#\" aria-current=\"page\">New campaign</a><a href=\"#\">Campaigns</a></nav></header>",
       "css": ".ds-top { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 24px; border-bottom: 1px solid var(--line, #dfe2ec); background: #fff; font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: var(--ink, #1e2340); } .ds-top strong { font-size: 18px; letter-spacing: -0.01em; } .ds-top nav { display: flex; gap: 20px; } .ds-top a { color: var(--ink, #1e2340); text-decoration: none; } .ds-top a:hover, .ds-top a[aria-current='page'] { text-decoration: underline; text-underline-offset: 4px; } .ds-top a:focus-visible { outline: 3px solid var(--ok, #0b7f73); outline-offset: 2px; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The one raised surface, with a title header.",
+      "html": "<section class=\"ds-card\"><div class=\"ds-card-head\"><h3>Audience</h3><span>edit</span></div><p>482 people match.</p></section>",
+      "css": ".ds-card { background: var(--panel, #fff); border: 1px solid var(--line, #dfe2ec); border-radius: 10px; box-shadow: 0 1px 2px rgba(30,35,64,.06), 0 4px 16px rgba(30,35,64,.06); padding: 16px 18px; font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: var(--ink, #1e2340); } .ds-card-head { display: flex; justify-content: space-between; align-items: baseline; } .ds-card-head h3 { margin: 0; font-size: 16px; font-weight: 600; } .ds-card-head span { color: var(--muted, #5d6380); font-size: 14px; } .ds-card p { margin: 10px 0 0; }"
+    },
+    {
+      "name": "Step Bar",
+      "kind": "nav",
+      "refersTo": "step-current",
+      "description": "Where the marketer is: done, current, to come.",
+      "html": "<ol class=\"ds-steps\" aria-label=\"Step 3 of 4: Drafts\"><li class=\"done\">1 Brief ✓</li><li class=\"done\">2 Audience ✓</li><li class=\"current\">3 Drafts</li><li>4 Approve</li></ol>",
+      "css": ".ds-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; font: 400 14px/1.5 'IBM Plex Sans', system-ui, sans-serif; } .ds-steps li { padding: 4px 12px; border-radius: 999px; color: var(--muted, #5d6380); box-shadow: inset 0 0 0 1px var(--line, #dfe2ec); background: #fff; } .ds-steps li.done { background: var(--ink, #1e2340); color: #fff; box-shadow: none; } .ds-steps li.current { background: var(--ok, #0b7f73); color: #fff; box-shadow: none; font-weight: 600; }"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "chip",
+      "refersTo": "status-pill-sending",
+      "description": "Campaign status on its own wash.",
+      "html": "<span class=\"ds-pill ds-sending\">Sending</span> <span class=\"ds-pill ds-done\">Finished</span> <span class=\"ds-pill ds-scheduled\">Scheduled</span>",
+      "css": ".ds-pill { display: inline-block; font: 600 13px/1.5 'IBM Plex Sans', system-ui, sans-serif; padding: 2px 10px; border-radius: 999px; } .ds-sending { color: var(--ok, #0b7f73); background: var(--bubble, #e9f4f2); } .ds-done { color: #fff; background: var(--ok, #0b7f73); } .ds-scheduled { color: var(--warn, #8a5607); background: var(--warn-bg, #fdf3e1); }"
+    },
+    {
+      "name": "Preview Stage",
+      "kind": "custom",
+      "refersTo": "preview-phone",
+      "description": "Proof stand: the SMS on a phone, the email in an inbox, for a sample person.",
+      "html": "<section class=\"ds-stage\"><p class=\"ds-cap\">Ayşe from İstanbul receives</p><div class=\"ds-phone\"><div class=\"ds-screen\"><p class=\"ds-bubble\">Merhaba Ayşe, sepetindeki ürünler seni bekliyor!</p></div></div><div class=\"ds-inbox\"><p class=\"ds-cap\">From: Your store · To: Ayşe</p><p class=\"ds-subj\">Ayşe, sepetine özel %30 indirim</p><p>Merhaba Ayşe, sepetine eklediğin ürünleri unutmadık.</p></div></section>",
+      "css": ".ds-stage { background: linear-gradient(160deg, #e9f4f2, #e4e8f5); border-radius: 10px; padding: 16px; display: grid; gap: 12px; justify-items: center; font: 400 14px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: var(--ink, #1e2340); } .ds-stage p { margin: 0; } .ds-cap { color: var(--muted, #5d6380); font-size: 13px; justify-self: start; } .ds-phone { width: 160px; background: var(--ink, #1e2340); border-radius: 24px; padding: 8px; } .ds-screen { background: #fff; border-radius: 17px; min-height: 160px; padding: 12px 8px; } .ds-bubble { background: var(--bubble, #e9f4f2); padding: 8px 10px; border-radius: 14px 14px 14px 4px; } .ds-inbox { justify-self: stretch; background: #fff; border: 1px solid var(--line, #dfe2ec); border-radius: 10px; box-shadow: 0 1px 2px rgba(30,35,64,.06), 0 4px 16px rgba(30,35,64,.06); padding: 12px 14px; display: grid; gap: 6px; } .ds-subj { font-weight: 600; font-size: 16px; }"
     }
   ],
   "narrative": {
     "northStar": "The Send Desk",
-    "overview": "The interface is an editor's desk: the place where a campaign gets checked before it goes out. The marketer reads each line the model wrote, sees how many people it will reach and why, fixes what is wrong, and makes one deliberate approve. Everything on the desk serves that last decision, so surfaces stay quiet and the copy, the counts and the guardrails are what the eye lands on. The mood is calm, exact and accountable. Calm: cool paper, one dark ink, no shadows, no motion beyond a limit ruler filling up. Exact: numbers are tabular and limits are counted live; errors name the field and the reason. Accountable: consent counts, simulated data and mock mode are stated where the marketer acts, never tucked away.",
+    "overview": "The interface is an editor's desk: the place where a campaign gets checked before it goes out. The marketer reads each line the model wrote, sees how many people it will reach and why, fixes what is wrong, and makes one deliberate approve. Everything on the desk serves that last decision, so surfaces stay quiet and the copy, the counts and the guardrails are what the eye lands on. The desk is a guided workspace. A step bar says where the marketer is (Brief, Audience, Drafts, Approve). The composer is laid out as set up · write · see, and the third column is a **proof stand**: a phone and an inbox showing what the customer receives, filled in for a sample person, updating as the copy is written. The mood is **calm, exact and accountable**: - **Calm:** cool paper, one dark ink, soft card depth, no motion beyond a limit ruler filling up. - **Exact:** numbers are tabular and limits are counted live. Errors name the field and the reason. - **Accountable:** consent counts, simulated data and mock mode are stated where the marketer acts, never tucked away. Density is moderate. It is a working tool with room to read the copy, not a dashboard packed edge to edge.",
     "keyCharacteristics": [
-      "Flat, with borders: white panels and hairline rules on cool paper. There are no drop shadows.",
+      "White cards with a hairline border and a soft, low shadow on cool paper. Only cards are raised, never controls.",
+      "What the customer receives is always in view: the SMS on a phone, the email in an inbox.",
       "One voice of ink (Deep Indigo), with Verdigris as the \"go\" and progress signal.",
       "A single typeface (IBM Plex Sans) in two weights. Hierarchy comes from size and weight, not from color.",
       "SMS copy is shaped like a message bubble. Email copy reads as a plain mail body.",
@@ -311,25 +361,26 @@
       },
       {
         "name": "The Tabular Numbers Rule",
-        "body": "Every number that changes or is compared (counts, counters, progress, rates) uses font-variant-numeric: tabular-nums, so it doesn't jitter as it updates.",
+        "body": "Every number that changes or is compared (counts, counters, progress, rates) uses `font-variant-numeric: tabular-nums`, so it doesn't jitter as it updates.",
         "section": "typography"
       },
       {
-        "name": "The Paper-and-Line Rule",
-        "body": "A surface is raised by being white with a hairline border, never by a shadow. If something needs more emphasis, give it more space or a heavier weight, not elevation.",
+        "name": "The One-Level Rule",
+        "body": "Only cards are raised, and they all share `--shadow-card`. Controls, chips, pills and text areas stay flat. If something needs more emphasis, give it more space or weight, not a deeper shadow.",
         "section": "elevation"
       }
     ],
     "dos": [
       "**Do** use the CSS variables in `web/src/style.css` (`--ink`, `--ok`, `--line`, `--muted`, `--panel` for Panel White, and the others). Never hard-code their hex values.",
-      "**Do** raise a surface with white and a 1px Hairline border, with 8px corners for panels and 6px for controls.",
+      "**Do** group content in cards (`.card`, `.card-head` in `style.css`), with 10px corners for cards and 6px for controls.",
+      "**Do** keep what the customer receives in view while the copy is written.",
       "**Do** show status as text on its wash: amber on `--warn-bg`, red on `--error-bg`.",
       "**Do** use tabular figures for every live or compared number.",
       "**Do** keep the 3px Verdigris focus outline on every focusable control.",
       "**Do** label simulated or mock data where it is shown. For example, the A/B panel says its clicks are simulated."
     ],
     "donts": [
-      "**Don't** add drop shadows or floating layers. The system is flat.",
+      "**Don't** put shadows on anything but cards, and don't add a second, deeper shadow level.",
       "**Don't** introduce a second accent color for buttons or headings. Deep Indigo carries all actions.",
       "**Don't** fill large areas with solid status colors.",
       "**Don't** add motion beyond small state feedback, and always honor `prefers-reduced-motion`.",

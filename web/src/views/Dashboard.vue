@@ -60,7 +60,8 @@ async function cancelSchedule() {
       <button type="button" class="secondary" :disabled="cancelling" @click="cancelSchedule">Cancel schedule</button>
       <p v-if="problem" class="error" role="alert">{{ problem }}</p>
     </div>
-    <p v-else-if="status" class="state" aria-live="polite">{{ STATE_TEXT[status.campaign_status] ?? status.campaign_status }}</p>
+    <!-- The pill shows the status; this live line announces changes to screen readers. -->
+    <p v-else-if="status" class="state sr-only" aria-live="polite">{{ STATE_TEXT[status.campaign_status] ?? status.campaign_status }}</p>
     <p v-else class="muted">Connecting…</p>
     </header>
 

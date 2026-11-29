@@ -13,6 +13,7 @@ colors:
   alert-red: "#b93a32"
   alert-wash: "#fbeceb"
   sms-bubble: "#e9f4f2"
+  ink-wash: "#e8eaf4"
 typography:
   display:
     fontFamily: "IBM Plex Sans, system-ui, -apple-system, Segoe UI, sans-serif"
@@ -50,6 +51,7 @@ rounded:
   sm: "4px"
   md: "6px"
   lg: "8px"
+  card: "10px"
   bubble: "16px 16px 16px 4px"
 spacing:
   xs: "4px"
@@ -100,10 +102,37 @@ components:
     textColor: "{colors.deep-indigo}"
     rounded: "{rounded.sm}"
     padding: "6px 8px 6px 12px"
-  panel:
+  card:
     backgroundColor: "{colors.panel-white}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.card}"
     padding: "16px 18px"
+  step-done:
+    backgroundColor: "{colors.deep-indigo}"
+    textColor: "{colors.panel-white}"
+    padding: "4px 12px"
+  step-current:
+    backgroundColor: "{colors.verdigris}"
+    textColor: "{colors.panel-white}"
+    padding: "4px 12px"
+  status-pill-approved:
+    backgroundColor: "{colors.ink-wash}"
+    textColor: "{colors.deep-indigo}"
+    padding: "2px 10px"
+  status-pill-scheduled:
+    backgroundColor: "{colors.caution-wash}"
+    textColor: "{colors.caution-amber}"
+    padding: "2px 10px"
+  status-pill-sending:
+    backgroundColor: "{colors.sms-bubble}"
+    textColor: "{colors.verdigris}"
+    padding: "2px 10px"
+  status-pill-done:
+    backgroundColor: "{colors.verdigris}"
+    textColor: "{colors.panel-white}"
+    padding: "2px 10px"
+  preview-phone:
+    backgroundColor: "{colors.deep-indigo}"
+    width: "200px"
   notice-caution:
     backgroundColor: "{colors.caution-wash}"
     textColor: "{colors.deep-indigo}"
@@ -127,9 +156,11 @@ components:
 
 The interface is an editor's desk: the place where a campaign gets checked before it goes out. The marketer reads each line the model wrote, sees how many people it will reach and why, fixes what is wrong, and makes one deliberate approve. Everything on the desk serves that last decision, so surfaces stay quiet and the copy, the counts and the guardrails are what the eye lands on.
 
+The desk is a guided workspace. A step bar says where the marketer is (Brief, Audience, Drafts, Approve). The composer is laid out as set up · write · see, and the third column is a **proof stand**: a phone and an inbox showing what the customer receives, filled in for a sample person, updating as the copy is written.
+
 The mood is **calm, exact and accountable**:
 
-- **Calm:** cool paper, one dark ink, no shadows, no motion beyond a limit ruler filling up.
+- **Calm:** cool paper, one dark ink, soft card depth, no motion beyond a limit ruler filling up.
 - **Exact:** numbers are tabular and limits are counted live. Errors name the field and the reason.
 - **Accountable:** consent counts, simulated data and mock mode are stated where the marketer acts, never tucked away.
 
@@ -137,7 +168,8 @@ Density is moderate. It is a working tool with room to read the copy, not a dash
 
 **Key Characteristics:**
 
-- Flat, with borders: white panels and hairline rules on cool paper. There are no drop shadows.
+- White cards with a hairline border and a soft, low shadow on cool paper. Only cards are raised, never controls.
+- What the customer receives is always in view: the SMS on a phone, the email in an inbox.
 - One voice of ink (Deep Indigo), with Verdigris as the "go" and progress signal.
 - A single typeface (IBM Plex Sans) in two weights. Hierarchy comes from size and weight, not from color.
 - SMS copy is shaped like a message bubble. Email copy reads as a plain mail body.
@@ -158,7 +190,8 @@ A restrained cool palette: one dark ink for authority, one teal signal, and pair
 ### Neutral
 
 - **Cool Paper** (`cool-paper`): the page background behind everything.
-- **Panel White** (`panel-white`): every raised surface. That covers the top bar, cards, channel panels, tables, text areas, the sticky approve bar and chart frames.
+- **Panel White** (`panel-white`, `--panel`): every raised surface. That covers the top bar, cards, text areas, the sticky approve bar, the phone screen and the inbox card.
+- **Ink Wash** (`ink-wash`): a pale indigo tint behind the "Queued" status pill.
 - **Slate Muted** (`slate-muted`): secondary text such as table headers, counters, figure captions, inactive tabs and helper notes.
 - **Hairline** (`hairline`): 1px borders and dividers, and the empty track of progress bars and rulers.
 - **SMS Bubble** (`sms-bubble`): a soft teal tint that fills the SMS editor and preview, so SMS copy reads as a message on a phone.
@@ -183,8 +216,8 @@ A restrained cool palette: one dark ink for authority, one teal signal, and pair
 ### Hierarchy
 
 - **Display** (600, 28px, tabular figures): headline numbers. That covers the recipient count, the sent / total figure on each channel and the dashboard campaign title.
-- **Headline** (600, 20px): section headings in the composer, such as Audience and Drafts.
-- **Title** (600, 16px): field labels, channel headings, the active tab and button text. The wordmark in the top bar is 18px.
+- **Headline** (600, 20px): page-level headings, such as "Campaigns" and the empty state.
+- **Title** (600, 16px): card titles ("What do you want to send?", "Audience", "Drafts", "SMS"), field labels, the active tab and button text. The wordmark in the top bar is 18px.
 - **Body** (400, 16px, line-height 1.5): briefs, copy editors and running text. Email copy is limited to 66ch, the brief to 72ch and SMS bubbles to 46ch.
 - **Label** (400, 14px): metadata such as dashboard figures, tables, captions, the schedule time and the mock banner.
 - **Caption** (400, 13px, tabular figures): character counters, field errors and preview inputs.
@@ -195,25 +228,27 @@ A restrained cool palette: one dark ink for authority, one teal signal, and pair
 
 ## Layout
 
-- **Composer:** a two-column workspace, max 1280px wide and centered, with 32px gaps and 24px padding.
-  - The columns are the brief and audience at 5fr (min 300px) and the drafts at 7fr (min 360px).
-  - A full-width approve bar sits below them and stays at the bottom of the window (`position: sticky`).
-  - Below 860px it becomes one column with 16px padding.
-- **Dashboard:** a single column, max 1080px, with 18px gaps. Channel panels fill an auto-fit grid of columns at least 300px wide.
-- **Campaigns list:** a single column, max 1080px, with one full-width table.
+- **Composer:** max 1440px wide and centered, with 24px gaps and padding.
+  - The step bar spans the top.
+  - At 1200px and wider, there are three columns: set up (`minmax(320px, 1fr)`: the Brief and Audience cards), write (`minmax(380px, 1.2fr)`: the Drafts card) and see (`minmax(300px, 0.9fr)`: the preview stage, sticky at 16px from the top).
+  - From 860 to 1199px there are two columns, with the stage under the Drafts card and not sticky.
+  - Below 860px everything stacks in one column with 16px padding.
+  - A full-width approve card stays at the bottom of the window (`position: sticky`).
+- **Dashboard:** a single column, max 1080px, with 18px gaps. It has a header card, channel cards in an auto-fit grid of columns at least 300px wide, then cards for A/B, throughput and recent problems.
+- **Campaigns list:** a single column, max 1080px, with one card holding the table.
 - **Spacing rhythm:** 4 / 8 / 12 / 16 / 24 / 32px. Columns stack with 14px gaps, and the drafts list uses 18px.
 
 ## Elevation & Depth
 
-The system is fully flat: there is no `box-shadow` anywhere. Depth comes from tone and line. White panels sit on Cool Paper and are outlined with a 1px Hairline border. The sticky approve bar uses the same treatment, so it reads as part of the desk rather than a floating layer.
+Depth has one level: the **card**. A card is Panel White with a 1px Hairline border, 10px corners and a soft, low shadow (`--shadow-card: 0 1px 2px rgba(30,35,64,.06), 0 4px 16px rgba(30,35,64,.06)`). It sits on Cool Paper. The preview stage is the one surface tinted instead of raised (`--stage`, a Verdigris-to-indigo wash). The inbox card on it uses the card shadow.
 
 ### Named Rules
 
-**The Paper-and-Line Rule.** A surface is raised by being white with a hairline border, never by a shadow. If something needs more emphasis, give it more space or a heavier weight, not elevation.
+**The One-Level Rule.** Only cards are raised, and they all share `--shadow-card`. Controls, chips, pills and text areas stay flat. If something needs more emphasis, give it more space or weight, not a deeper shadow.
 
 ## Shapes
 
-Corners are gently rounded and grow with the size of the element: 4px for small inputs and rule chips, 6px for buttons, text areas, notices and chart frames, and 8px for panels and the approve bar. The one shape with character is the **SMS bubble**: 16px corners with a 4px bottom-left "tail", used for the SMS editor and preview. Progress bars and rulers are rounded pill tracks (10px and 4px tall).
+Corners are gently rounded and grow with the size of the element: 4px for small inputs and rule chips, 6px for buttons, text areas, notices and chart frames, 10px for cards and the preview stage, and 24px for the phone. Steps and status pills are fully rounded. The one shape with character is the **SMS bubble**: 16px corners with a 4px bottom-left "tail", used for the SMS editor and preview. Progress bars and rulers are rounded pill tracks (10px and 4px tall).
 
 ## Components
 
@@ -236,9 +271,6 @@ Corners are gently rounded and grow with the size of the element: 4px for small 
 
 - **Text area:** a white fill, 1px Hairline border, 6px corners and 10px × 12px padding. Long fields such as the brief and email body resize vertically.
 - **SMS text area:** filled with SMS Bubble and shaped like a bubble.
-- **Proof bubble:** once drafts are ready, each SMS editor is followed by the rendered message as a sample recipient receives it ("Ayşe from İstanbul receives"), in a read-only SMS bubble with a muted 13px caption.
-- **Email proof:** the email body editor is followed by the rendered email in the same way: a Panel White card with a Hairline border, 6px corners and 12px × 14px padding, the subject in 600 weight above the body (`pre-wrap`, 66ch max).
-- **Sample person:** one compact row under the language tabs, "Preview as [Ayşe] from [İstanbul]", in 14px muted text with small inline inputs. It drives both proofs.
 - **Limit ruler:** a 4px track under each editor that fills with Verdigris. It turns Alert Red past the limit, next to a tabular "n/max · k SMS parts" counter. For SMS with Turkish letters (UCS-2), thin Panel White ticks mark where the next billed part starts (70 and 134 characters), and the fill turns Caution Amber once the SMS needs more than one part. It animates in 0.15s and stays still under `prefers-reduced-motion`.
 - **Invalid:** the border turns Alert Red, and the errors list in red 13px text below the field.
 - **Locked (B tab):** the text area dims to 60% opacity with a not-allowed cursor and a muted "· same as A" note.
@@ -248,12 +280,39 @@ Corners are gently rounded and grow with the size of the element: 4px for small 
 - **Style:** a white chip with a 1px Hairline border on all sides and 4px corners. There is no one-sided accent bar. Each chip holds a condition with inline selects and inputs, plus a muted × that turns red on hover.
 - **Use:** the editable audience rule in the composer.
 
-### Cards / Panels
+### Cards
 
-- **Corner style:** 8px.
-- **Background:** Panel White on Cool Paper, with a 1px Hairline border.
-- **Shadow strategy:** none (see Elevation & Depth).
-- **Internal padding:** 16px × 18px for dashboard channel panels and 14px × 18px for the approve bar.
+- **Shape:** 10px corners, Panel White, 1px Hairline border, `--shadow-card`.
+- **Header:** each card opens with a title (16px, 600) at the left and optional meta or an action at the right. There are no eyebrow labels above headings.
+- **Internal padding:** 16px × 18px, and 14px × 18px for the approve card.
+
+### Step Bar
+
+- **Style:** four fully rounded pills (14px, 4px × 12px padding, 6px apart): Brief, Audience, Drafts, Approve. A done step is Deep Indigo with Panel White text and a ✓. The current step is Verdigris with white 600-weight text. Steps still to come are outlined in Hairline with muted text.
+- **Behaviour:** progress only, not clickable, not sticky. Drafts is done exactly when nothing about the copy blocks approval, and Approve is never done on the composer. The bar's `aria-label` reads e.g. "Step 3 of 4: Drafts".
+
+### Audience Card
+
+- **Headline:** "482 people match" with the number in Display.
+- **Consent bars:** one row per selected channel, each with a label, a 6px rounded track and a tabular "348 of 482". SMS fills with Deep Indigo and email with Verdigris, each measured against everyone matched. A person can opt in to both, so the bars do not add up.
+
+### Preview Stage
+
+- **Surface:** the `--stage` wash, 10px corners, 16px padding. At 1200px and wider it sticks 16px from the top.
+- **Sample person:** "Preview as [Ayşe] from [İstanbul]" (14px muted, small inline inputs), then the caption "Ayşe from İstanbul receives".
+- **Phone:** 200px wide, a Deep Indigo body with 24px corners and an 8px bezel, a Panel White screen holding one SMS bubble. Below it the caption reads "SMS · up to N parts", the same worst-case figure as the editor counter.
+- **Inbox card:** a card with a muted "From: Your store · To: Ayşe" line, the subject in 600 weight and the body (`pre-wrap`, scrolling inside the card after 40vh). It is hidden when the rule has no email channel.
+- **States:** before drafts exist, a dimmed phone and inbox with "Drafts appear here". While drafts are being written, the copy streams in. The stage follows the language and A/B side on screen.
+
+### Status Pill
+
+- **Style:** 13px, 600, fully rounded, 2px × 10px.
+  - draft: muted with a Hairline outline;
+  - Queued: Deep Indigo on Ink Wash;
+  - Scheduled: Caution Amber on Caution Wash;
+  - Sending: Verdigris on SMS Bubble;
+  - Finished: Panel White on Verdigris.
+- **Use:** the campaigns table, and next to the dashboard title. On the dashboard it is `aria-hidden`, and a visually hidden live line announces the status. The scheduled line with its time stays visible.
 
 ### Notices and Banner
 
@@ -269,14 +328,16 @@ Corners are gently rounded and grow with the size of the element: 4px for small 
 
 - **Progress bar:** a 10px Hairline track whose segments are Verdigris for sent and Alert Red for failed.
 - **Throughput chart:** a white SVG frame 160px tall, with a 2px line per channel (SMS in indigo, email in Verdigris) and a dashed red line at the rate cap.
-- **Tables:** 14px text, a muted 600-weight header and hairline row rules, on white.
+- **Tables:** 14px text, a muted 600-weight header and hairline row rules, inside a card. Campaign rows tint with Cool Paper on hover. The Done column shows "sent / total" over a 4px Verdigris progress line.
+- **Empty campaigns list:** a card with "No campaigns yet.", one muted line and a primary "Create the first campaign" button.
 
 ## Do's and Don'ts
 
 ### Do:
 
 - **Do** use the CSS variables in `web/src/style.css` (`--ink`, `--ok`, `--line`, `--muted`, `--panel` for Panel White, and the others). Never hard-code their hex values.
-- **Do** raise a surface with white and a 1px Hairline border, with 8px corners for panels and 6px for controls.
+- **Do** group content in cards (`.card`, `.card-head` in `style.css`), with 10px corners for cards and 6px for controls.
+- **Do** keep what the customer receives in view while the copy is written.
 - **Do** show status as text on its wash: amber on `--warn-bg`, red on `--error-bg`.
 - **Do** use tabular figures for every live or compared number.
 - **Do** keep the 3px Verdigris focus outline on every focusable control.
@@ -284,7 +345,7 @@ Corners are gently rounded and grow with the size of the element: 4px for small 
 
 ### Don't:
 
-- **Don't** add drop shadows or floating layers. The system is flat.
+- **Don't** put shadows on anything but cards, and don't add a second, deeper shadow level.
 - **Don't** introduce a second accent color for buttons or headings. Deep Indigo carries all actions.
 - **Don't** fill large areas with solid status colors.
 - **Don't** add motion beyond small state feedback, and always honor `prefers-reduced-motion`.
