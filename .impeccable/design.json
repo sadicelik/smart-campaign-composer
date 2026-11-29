@@ -1,0 +1,339 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T15:41:14+00:00",
+  "title": "Design System: Smart Campaign Composer",
+  "extensions": {
+    "colorMeta": {
+      "deep-indigo": {
+        "role": "primary",
+        "displayName": "Deep Indigo",
+        "canonical": "#1e2340",
+        "tonalRamp": [
+          "#080a16",
+          "#212538",
+          "#3e435c",
+          "#5d6484",
+          "#8087a7",
+          "#a6adc8",
+          "#cdd3ea",
+          "#e9eeff"
+        ]
+      },
+      "verdigris": {
+        "role": "secondary",
+        "displayName": "Verdigris",
+        "canonical": "#0b7f73",
+        "tonalRamp": [
+          "#00110d",
+          "#002f29",
+          "#005249",
+          "#0a766b",
+          "#459a8e",
+          "#7abdb2",
+          "#ace1d8",
+          "#cef9f1"
+        ]
+      },
+      "cool-paper": {
+        "role": "neutral",
+        "displayName": "Cool Paper",
+        "canonical": "#fafbfd",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#262627",
+          "#444546",
+          "#656668",
+          "#88898b",
+          "#adaeaf",
+          "#d3d4d5",
+          "#eeeeef"
+        ]
+      },
+      "panel-white": {
+        "role": "neutral",
+        "displayName": "Panel White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d4d4d4",
+          "#eeeeee"
+        ]
+      },
+      "slate-muted": {
+        "role": "neutral",
+        "displayName": "Slate Muted",
+        "canonical": "#5d6380",
+        "tonalRamp": [
+          "#080a15",
+          "#222535",
+          "#3f4459",
+          "#5f6480",
+          "#8288a3",
+          "#a7adc5",
+          "#cfd3e7",
+          "#eaeefe"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#dfe2ec",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#25262b",
+          "#43454b",
+          "#63666e",
+          "#868991",
+          "#abaeb5",
+          "#d2d4da",
+          "#edeef3"
+        ]
+      },
+      "caution-amber": {
+        "role": "status",
+        "displayName": "Caution Amber",
+        "canonical": "#8a5607",
+        "tonalRamp": [
+          "#190600",
+          "#3b1e00",
+          "#623b00",
+          "#8b5a17",
+          "#af7e45",
+          "#cfa577",
+          "#f0cda8",
+          "#ffe9ca"
+        ]
+      },
+      "caution-wash": {
+        "role": "status",
+        "displayName": "Caution Wash",
+        "canonical": "#fdf3e1",
+        "tonalRamp": [
+          "#0e0b06",
+          "#2b261d",
+          "#4b4439",
+          "#6d6556",
+          "#90887a",
+          "#b4ada0",
+          "#d9d3c9",
+          "#f3eee5"
+        ]
+      },
+      "alert-red": {
+        "role": "status",
+        "displayName": "Alert Red",
+        "canonical": "#b93a32",
+        "tonalRamp": [
+          "#240000",
+          "#4e0304",
+          "#7c1d18",
+          "#ae372f",
+          "#d46055",
+          "#f28e82",
+          "#ffbcb1",
+          "#ffdbd1"
+        ]
+      },
+      "alert-wash": {
+        "role": "status",
+        "displayName": "Alert Wash",
+        "canonical": "#fbeceb",
+        "tonalRamp": [
+          "#0e0a0a",
+          "#2b2424",
+          "#4c4242",
+          "#6f6362",
+          "#928685",
+          "#b6abaa",
+          "#dbd2d1",
+          "#f4ecec"
+        ]
+      },
+      "sms-bubble": {
+        "role": "neutral",
+        "displayName": "SMS Bubble",
+        "canonical": "#e9f4f2",
+        "tonalRamp": [
+          "#090c0b",
+          "#222827",
+          "#404745",
+          "#5f6867",
+          "#828b8a",
+          "#a8b0ae",
+          "#cfd6d5",
+          "#eaf0ef"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Headline numbers and the dashboard campaign title."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Composer section headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Field labels, channel headings, active tab, button text."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Briefs, copy editors, running text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Metadata, tables, captions, banner."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Character counters, field errors, preview inputs."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ruler-fill",
+        "value": "width 0.15s",
+        "purpose": "Limit ruler under each editor; disabled under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "composer-stack",
+        "value": "860px"
+      }
+    ],
+    "focus": {
+      "value": "outline: 3px solid var(--ok); outline-offset: 2px",
+      "purpose": "Every focusable element."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action of a step: Create campaign, Send A/B test.",
+      "html": "<button class=\"ds-btn-primary\">Create campaign</button>",
+      "css": ".ds-btn-primary { font: 600 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; padding: 9px 16px; border-radius: 6px; border: 1px solid var(--ink, #1e2340); background: var(--ink, #1e2340); color: #fff; cursor: pointer; } .ds-btn-primary:focus-visible { outline: 3px solid var(--ok, #0b7f73); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Supporting action: Write drafts again, Save edits, Cancel schedule.",
+      "html": "<button class=\"ds-btn-secondary\">Write drafts again</button>",
+      "css": ".ds-btn-secondary { font: 600 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; padding: 9px 16px; border-radius: 6px; border: 1px solid var(--ink, #1e2340); background: #fff; color: var(--ink, #1e2340); cursor: pointer; } .ds-btn-secondary:focus-visible { outline: 3px solid var(--ok, #0b7f73); outline-offset: 2px; }"
+    },
+    {
+      "name": "Link Button",
+      "kind": "button",
+      "refersTo": "button-link",
+      "description": "Inline action in running text: Use the sample brief, Send A only.",
+      "html": "<button class=\"ds-btn-link\">Use the sample brief</button>",
+      "css": ".ds-btn-link { font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; background: none; border: 0; padding: 0; color: var(--ink, #1e2340); text-decoration: underline; cursor: pointer; } .ds-btn-link:focus-visible { outline: 3px solid var(--ok, #0b7f73); outline-offset: 2px; }"
+    },
+    {
+      "name": "Tabs",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "Language and A/B tabs on a hairline baseline.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab ds-tab-active\" role=\"tab\" aria-selected=\"true\">A · control</button><button class=\"ds-tab\" role=\"tab\">B · tests SMS text</button></div>",
+      "css": ".ds-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line, #dfe2ec); } .ds-tab { font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; border: 0; background: none; padding: 8px 12px; color: var(--muted, #5d6380); border-bottom: 2px solid transparent; cursor: pointer; } .ds-tab:hover { color: var(--ink, #1e2340); } .ds-tab-active { color: var(--ink, #1e2340); border-bottom-color: var(--ink, #1e2340); font-weight: 600; } .ds-tab:focus-visible { outline: 3px solid var(--ok, #0b7f73); outline-offset: 2px; }"
+    },
+    {
+      "name": "SMS Editor",
+      "kind": "input",
+      "refersTo": "textarea-sms",
+      "description": "Bubble-shaped SMS field with a live limit ruler and counter.",
+      "html": "<div class=\"ds-sms\"><div class=\"ds-sms-head\"><label>SMS</label><span class=\"ds-counter\">74 / 160</span></div><textarea class=\"ds-sms-input\" rows=\"3\">Merhaba {{first_name}}, sepetindeki ürünler %30 indirimle seni bekliyor!</textarea><div class=\"ds-ruler\"><span style=\"width:46%\"></span></div></div>",
+      "css": ".ds-sms { display: grid; gap: 6px; font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: var(--ink, #1e2340); } .ds-sms-head { display: flex; justify-content: space-between; } .ds-sms-head label { font-weight: 600; } .ds-counter { color: var(--muted, #5d6380); font-size: 13px; font-variant-numeric: tabular-nums; } .ds-sms-input { font: inherit; line-height: 1.45; padding: 10px 12px; border: 1px solid var(--line, #dfe2ec); border-radius: 16px 16px 16px 4px; background: var(--bubble, #e9f4f2); color: inherit; resize: vertical; } .ds-sms-input:focus-visible { outline: 3px solid var(--ok, #0b7f73); outline-offset: 2px; } .ds-ruler { height: 4px; background: var(--line, #dfe2ec); border-radius: 2px; overflow: hidden; } .ds-ruler span { display: block; height: 100%; background: var(--ok, #0b7f73); transition: width 0.15s; }"
+    },
+    {
+      "name": "Rule Chip",
+      "kind": "chip",
+      "refersTo": "rule-chip",
+      "description": "One editable audience condition with a remove control.",
+      "html": "<div class=\"ds-chip\"><span>city is</span><select><option>İstanbul</option></select><button class=\"ds-chip-x\" aria-label=\"Remove\">×</button></div>",
+      "css": ".ds-chip { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; border: 1px solid var(--line, #dfe2ec); border-left: 3px solid var(--ink, #1e2340); border-radius: 4px; background: #fff; font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: var(--ink, #1e2340); } .ds-chip select { font: inherit; padding: 2px 6px; border: 1px solid var(--line, #dfe2ec); border-radius: 4px; background: var(--paper, #fafbfd); } .ds-chip-x { margin-left: auto; border: 0; background: none; font-size: 18px; line-height: 1; color: var(--muted, #5d6380); cursor: pointer; } .ds-chip-x:hover { color: var(--error, #b93a32); }"
+    },
+    {
+      "name": "Channel Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Dashboard panel: channel progress with a sent/failed bar.",
+      "html": "<section class=\"ds-panel\"><h3>SMS</h3><p class=\"ds-big\">640 <span>/ 912</span></p><div class=\"ds-bar\"><span class=\"ds-sent\" style=\"width:70%\"></span><span class=\"ds-failed\" style=\"width:2%\"></span></div><p class=\"ds-pct\">70% done</p></section>",
+      "css": ".ds-panel { background: #fff; border: 1px solid var(--line, #dfe2ec); border-radius: 8px; padding: 16px 18px; display: grid; gap: 8px; font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: var(--ink, #1e2340); } .ds-panel h3 { margin: 0; font-size: 16px; font-weight: 600; } .ds-big { margin: 0; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; } .ds-big span { font-size: 16px; font-weight: 400; color: var(--muted, #5d6380); } .ds-bar { display: flex; height: 10px; background: var(--line, #dfe2ec); border-radius: 5px; overflow: hidden; } .ds-sent { background: var(--ok, #0b7f73); } .ds-failed { background: var(--error, #b93a32); } .ds-pct { margin: 0; color: var(--muted, #5d6380); font-size: 14px; }"
+    },
+    {
+      "name": "Notice",
+      "kind": "custom",
+      "refersTo": "notice-caution",
+      "description": "Status text on a pale wash; the error variant is red on red wash.",
+      "html": "<div class=\"ds-notice\">Languages changed: write drafts again.</div><div class=\"ds-notice ds-notice-error\">Lost the connection while writing drafts. Try again.</div>",
+      "css": ".ds-notice { padding: 12px 14px; border-radius: 6px; background: var(--warn-bg, #fdf3e1); color: var(--ink, #1e2340); font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; margin-bottom: 8px; } .ds-notice-error { background: var(--error-bg, #fbeceb); color: var(--error, #b93a32); }"
+    },
+    {
+      "name": "Top Navigation",
+      "kind": "nav",
+      "description": "White top bar: wordmark left, text links right, underline for the current page.",
+      "html": "<header class=\"ds-top\"><strong>Smart Campaign Composer</strong><nav><a href=\"#\" aria-current=\"page\">New campaign</a><a href=\"#\">Campaigns</a></nav></header>",
+      "css": ".ds-top { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 24px; border-bottom: 1px solid var(--line, #dfe2ec); background: #fff; font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: var(--ink, #1e2340); } .ds-top strong { font-size: 18px; letter-spacing: -0.01em; } .ds-top nav { display: flex; gap: 20px; } .ds-top a { color: var(--ink, #1e2340); text-decoration: none; } .ds-top a:hover, .ds-top a[aria-current='page'] { text-decoration: underline; text-underline-offset: 4px; } .ds-top a:focus-visible { outline: 3px solid var(--ok, #0b7f73); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Send Desk",
+    "overview": "The interface is an editor's desk: the place where a campaign gets checked before it goes out. The marketer reads each line the model wrote, sees how many people it will reach and why, fixes what is wrong, and makes one deliberate approve. Everything on the desk serves that last decision, so surfaces stay quiet and the copy, the counts and the guardrails are what the eye lands on. The mood is calm, exact and accountable. Calm: cool paper, one dark ink, no shadows, no motion beyond a limit ruler filling up. Exact: numbers are tabular and limits are counted live; errors name the field and the reason. Accountable: consent counts, simulated data and mock mode are stated where the marketer acts, never tucked away.",
+    "keyCharacteristics": [
+      "Flat, with borders: white panels and hairline rules on cool paper. There are no drop shadows.",
+      "One voice of ink (Deep Indigo), with Verdigris as the \"go\" and progress signal.",
+      "A single typeface (IBM Plex Sans) in two weights. Hierarchy comes from size and weight, not from color.",
+      "SMS copy is shaped like a message bubble. Email copy reads as a plain mail body.",
+      "Status colors (amber, red) appear only as text on a pale wash, never as solid blocks."
+    ],
+    "rules": [
+      {
+        "name": "The One Ink Rule",
+        "body": "Deep Indigo is the only color for text and primary actions. No second brand color carries a button or a heading.",
+        "section": "colors"
+      },
+      {
+        "name": "The Wash-Not-Block Rule",
+        "body": "Status colors appear as text on their pale wash, or as a thin bar segment. Never fill a large area with solid amber or red.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Numbers Rule",
+        "body": "Every number that changes or is compared (counts, counters, progress, rates) uses font-variant-numeric: tabular-nums, so it doesn't jitter as it updates.",
+        "section": "typography"
+      },
+      {
+        "name": "The Paper-and-Line Rule",
+        "body": "A surface is raised by being white with a hairline border, never by a shadow. If something needs more emphasis, give it more space or a heavier weight, not elevation.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use the CSS variables in `web/src/style.css` (`--ink`, `--ok`, `--line`, `--muted` and the others). Never hard-code their hex values.",
+      "**Do** raise a surface with white and a 1px Hairline border, with 8px corners for panels and 6px for controls.",
+      "**Do** show status as text on its wash: amber on `--warn-bg`, red on `--error-bg`.",
+      "**Do** use tabular figures for every live or compared number.",
+      "**Do** keep the 3px Verdigris focus outline on every focusable control.",
+      "**Do** label simulated or mock data where it is shown. For example, the A/B panel says its clicks are simulated."
+    ],
+    "donts": [
+      "**Don't** add drop shadows or floating layers. The system is flat.",
+      "**Don't** introduce a second accent color for buttons or headings. Deep Indigo carries all actions.",
+      "**Don't** fill large areas with solid status colors.",
+      "**Don't** add motion beyond small state feedback, and always honor `prefers-reduced-motion`.",
+      "**Don't** use Insider One's logo, colors or marks. The product identity stays neutral."
+    ]
+  }
+}
