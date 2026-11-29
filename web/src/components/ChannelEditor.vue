@@ -35,8 +35,8 @@ const fill = computed(() => Math.min(100, (length.value / max.value) * 100))
   <div class="editor" :class="[kind, { invalid, locked }]">
     <div class="head">
       <label :for="id">{{ label }}<span v-if="locked" class="same"> · same as A</span></label>
-      <span data-test="counter" class="counter" :class="{ over: length > max }">
-        {{ length }}/{{ max }}<template v-if="enc"> · {{ enc.enc }} · {{ enc.segments }} segment{{ enc.segments === 1 ? '' : 's' }}</template>
+      <span data-test="counter" class="counter" :class="{ over: length > max }" :title="enc ? `${enc.enc} encoding` : undefined">
+        {{ length }}/{{ max }}<template v-if="enc"> · {{ enc.segments }} SMS part{{ enc.segments === 1 ? '' : 's' }}</template>
       </span>
     </div>
     <p v-if="compare !== undefined" class="compare" data-test="compare"><span>A:</span> {{ compare }}</p>
@@ -52,6 +52,9 @@ const fill = computed(() => Math.min(100, (length.value / max.value) * 100))
     <div v-if="kind !== 'body'" class="ruler" aria-hidden="true">
       <span :style="{ width: fill + '%' }" :class="{ over: length > max }" />
     </div>
+    <p v-if="enc && enc.enc === 'UCS-2' && enc.segments > 1" class="hint" data-test="parts-hint">
+      Letters such as ş, ğ and ı switch the SMS to the longer encoding: 67 characters per part once split, so it is sent as {{ enc.segments }} parts.
+    </p>
     <ul v-if="invalid" :id="id + '-err'" class="errors">
       <li v-for="e in errors" :key="e">{{ e }}</li>
     </ul>
@@ -78,6 +81,7 @@ textarea[readonly] { color: var(--muted); }
 .ruler { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
 .ruler span { display: block; height: 100%; background: var(--ok); transition: width 0.15s; }
 .ruler span.over { background: var(--error); }
+.hint { margin: 0; color: var(--muted); font-size: 13px; }
 .errors { margin: 0; padding-left: 18px; color: var(--error); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .ruler span { transition: none; } }
 </style>

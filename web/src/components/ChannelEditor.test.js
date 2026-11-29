@@ -13,10 +13,18 @@ describe('ChannelEditor', () => {
     expect(w.emitted('validity').at(-1)).toEqual([false])
   })
 
-  it('shows encoding and segments for SMS', () => {
+  it('shows SMS parts in plain words, with the encoding as a tooltip', () => {
     const w = mount(ChannelEditor, { props: { ...base, modelValue: 'Merhaba Şule' } })
-    expect(w.get('[data-test=counter]').text()).toContain('UCS-2')
-    expect(w.get('[data-test=counter]').text()).toContain('1 segment')
+    expect(w.get('[data-test=counter]').text()).toContain('1 SMS part')
+    expect(w.get('[data-test=counter]').text()).not.toContain('UCS-2')
+    expect(w.get('[data-test=counter]').attributes('title')).toBe('UCS-2 encoding')
+    expect(w.find('[data-test=parts-hint]').exists()).toBe(false)
+  })
+
+  it('explains why Turkish letters make a multi-part SMS', () => {
+    const w = mount(ChannelEditor, { props: { ...base, modelValue: 'Ş'.repeat(80) } })
+    expect(w.get('[data-test=counter]').text()).toContain('2 SMS parts')
+    expect(w.get('[data-test=parts-hint]').text()).toContain('67 characters per part')
   })
 
   it('explains a malformed placeholder', () => {

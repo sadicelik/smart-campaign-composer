@@ -61,6 +61,18 @@ const channels = computed(() => campaign.value?.rule.channels ?? [])
 const total = computed(() => (campaign.value ? campaign.value.counts.sms + campaign.value.counts.email : 0))
 const serverErrors = (path) => (campaign.value?.errors ?? []).filter((e) => e.path === path).map((e) => e.msg)
 const langName = { tr: 'Turkish', en: 'English' }
+const FIELD_NAME = { 'sms.body': 'SMS', 'email.subject': 'email subject', 'email.body': 'email body' }
+// Validator paths ("b.content.tr.sms.body", "conditions[0].value") in the marketer's words.
+function fieldName(path) {
+  const copy = /^(?:(a|b)\.)?(?:content\.)?([a-z]{2})\.(sms\.body|email\.subject|email\.body)$/.exec(path)
+  if (copy) return `${langName[copy[2]] ?? copy[2]} ${FIELD_NAME[copy[3]]}${copy[1] === 'b' ? ' (B)' : ''}`
+  if (path === 'b.varies') return 'A/B variant'
+  const cond = /^conditions\[(\d+)\]/.exec(path)
+  if (cond) return `Audience condition ${Number(cond[1]) + 1}`
+  if (path.startsWith('channels')) return 'Channels'
+  return path
+}
+const describeErrors = (details) => details.map((x) => `${fieldName(x.path)}: ${x.msg}`).join('; ')
 const elementOf = (ch, f) => (ch === 'sms' ? 'sms_body' : `email_${f}`)
 // In B only the element under test is editable; the rest mirrors A, so the test changes one thing.
 const locked = (ch, f) => side.value === 'b' && elementOf(ch, f) !== draftB.value?.varies
@@ -144,7 +156,7 @@ function write() {
       draftB.value = campaign.value?.content_b ? structuredClone(toRaw(campaign.value.content_b)) : null
       stage.value = campaign.value?.content ? 'ready' : 'idle'
       problem.value = d?.message ?? 'Lost the connection while writing drafts. Try again.'
-      if (d?.details) problem.value += ' ' + d.details.map((x) => `${x.path}: ${x.msg}`).join('; ')
+      if (d?.details) problem.value += ' ' + describeErrors(d.details)
     },
   })
 }
@@ -156,7 +168,7 @@ async function applyRule(rule) {
     campaign.value = await api.putRule(campaign.value.id, rule, campaign.value.version)
     regenerate.value = campaign.value.regenerate_suggested
   } catch (e) {
-    problem.value = e.details ? e.details.map((x) => `${x.path}: ${x.msg}`).join('; ') : e.message
+    problem.value = e.details ? describeErrors(e.details) : e.message
   } finally {
     ruleBusy.value = false
   }

@@ -193,6 +193,16 @@ describe('Composer layout', () => {
   })
 })
 
+describe('Composer errors', () => {
+  it('names fields in the marketer\'s words when generation fails', async () => {
+    const w = await ready()
+    handlers.generate.error({ message: 'The model\'s answer did not pass validation.', details: [{ path: 'b.content.tr.sms.body', msg: 'too long' }] })
+    await flushPromises()
+    expect(w.get('[role=alert]').text()).toContain('Turkish SMS (B): too long')
+    expect(w.get('[role=alert]').text()).not.toContain('b.content')
+  })
+})
+
 describe('Composer approve', () => {
   const confirmButton = (w) => w.findAll('button').find((b) => b.text().startsWith('Confirm:'))
 
