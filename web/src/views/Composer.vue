@@ -387,7 +387,8 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 
       <section v-if="campaign" class="card audience-card" aria-labelledby="audience-h">
         <div class="card-head"><h2 id="audience-h">Audience</h2></div>
-        <p class="count" aria-live="polite">
+        <div class="reach" aria-live="polite">
+        <p class="count">
           <strong>{{ campaign.counts.total.toLocaleString('tr-TR') }}</strong> people match.
         </p>
         <ul class="consent" aria-label="Opted in per channel">
@@ -397,6 +398,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
             <span class="num">{{ n(c.count) }} of {{ n(campaign.counts.total) }}</span>
           </li>
         </ul>
+        </div>
         <RuleChips :rule="campaign.rule" :busy="ruleBusy" :disabled="stage === 'writing'" @apply="applyRule" />
         <div v-if="regenerate" class="notice">
           <p>The audience now has different languages than the drafts.</p>
@@ -506,7 +508,10 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 .setup .card, .write { display: grid; gap: 14px; align-content: start; }
 .write { grid-area: write; }
 .see { grid-area: see; position: sticky; top: 16px; }
+/* The stage must end above the sticky approve bar (~104px with its 12px offset), or the email's last lines hide under it. */
+.see { max-height: calc(100dvh - 16px - 112px); overflow-y: auto; border-radius: var(--radius-card); }
 h2 { font-size: 20px; margin: 0; }
+.reach { display: grid; gap: 10px; }
 .consent { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
 .consent li { display: grid; grid-template-columns: 4.5em 1fr auto; align-items: center; gap: 10px; }
 .consent .label { color: var(--muted); }
@@ -550,7 +555,7 @@ h2 { font-size: 20px; margin: 0; }
 .when input[type=datetime-local] { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; }
 .error { color: var(--error); }
 @media (max-width: 1199px) {
-  .see { position: static; }
+  .see { position: static; max-height: none; overflow: visible; }
   .workspace { grid-template-columns: minmax(280px, 0.9fr) minmax(360px, 1.4fr); grid-template-areas: 'steps steps' 'setup write' 'setup see' 'approve approve'; }
 }
 @media (max-width: 860px) {

@@ -268,6 +268,14 @@ describe('Composer audience', () => {
     expect(w.get('[data-test=consent-email] .fill').attributes('style')).toContain('width: 60%')
   })
 
+  it('announces the per-channel consent counts when the audience changes', async () => {
+    const w = await ready({ counts: { total: 10, sms: 5, email: 6 } })
+    const live = w.get('.audience-card [aria-live=polite]')
+    expect(live.text()).toContain('10')
+    expect(live.text()).toContain('5 of 10')
+    expect(live.text()).toContain('6 of 10')
+  })
+
   it('has no consent bar for an unselected channel', async () => {
     const w = await ready({ rule: { conditions: [], channels: ['sms'], unsupported: [] } })
     expect(w.find('[data-test=consent-email]').exists()).toBe(false)
