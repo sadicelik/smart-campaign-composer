@@ -259,6 +259,19 @@ describe('Composer approve', () => {
     expect(w.get('[data-test=recap]').text()).toContain('Turkish')
   })
 
+  it('estimates billed SMS parts in the recap when Turkish copy splits', async () => {
+    const long = { tr: { ...content.tr, sms: { body: 'Ş'.repeat(90) } } }
+    const w = await ready({ content: long })
+    handlers.generate.done({ content: structuredClone(long), content_b: null, version: 3, errors: [] })
+    await flushPromises()
+    expect(w.get('[data-test=recap]').text()).toContain('5 SMS (~10 parts)')
+  })
+
+  it('shows the rendered SMS as the sample person receives it', async () => {
+    const w = await ready()
+    expect(w.get('[data-test=rendered-sms]').text()).toContain('Merhaba Ayşe')
+  })
+
   it('needs a second click to send', async () => {
     const w = await ready()
     api.approve.mockResolvedValue({ created: 11, status: 'approved' })

@@ -21,6 +21,16 @@ describe('ChannelEditor', () => {
     expect(w.find('[data-test=parts-hint]').exists()).toBe(false)
   })
 
+  it('marks billed-part boundaries on the ruler and turns it amber past one part', () => {
+    const one = mount(ChannelEditor, { props: { ...base, modelValue: 'Şule' } })
+    expect(one.findAll('[data-test=ruler-tick]')).toHaveLength(2) // UCS-2: at 70 and 134
+    expect(one.get('[data-test=ruler-fill]').classes()).not.toContain('multi')
+    const two = mount(ChannelEditor, { props: { ...base, modelValue: 'Ş'.repeat(80) } })
+    expect(two.get('[data-test=ruler-fill]').classes()).toContain('multi')
+    const gsm = mount(ChannelEditor, { props: { ...base, modelValue: 'Hello' } })
+    expect(gsm.findAll('[data-test=ruler-tick]')).toHaveLength(0) // one GSM-7 part fits the whole limit
+  })
+
   it('explains why Turkish letters make a multi-part SMS', () => {
     const w = mount(ChannelEditor, { props: { ...base, modelValue: 'Ş'.repeat(80) } })
     expect(w.get('[data-test=counter]').text()).toContain('2 SMS parts')

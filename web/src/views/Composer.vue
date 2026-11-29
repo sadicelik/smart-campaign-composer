@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, toRaw, watch } from 'vue'
 import { api, stream } from '../api.js'
-import { ELEMENT_NAME, partialPair, render } from '../lib/sms.js'
+import { ELEMENT_NAME, encoding, partialPair, render } from '../lib/sms.js'
 import { formatIstanbul, istanbulToISO } from '../lib/time.js'
 import RuleChips from '../components/RuleChips.vue'
 import ChannelEditor from '../components/ChannelEditor.vue'
@@ -265,10 +265,21 @@ const confirmLabel = computed(() =>
   mode.value === 'schedule' ? `Confirm: s${approveLabel.value.slice(1)}` : `Confirm: send ${messages(total.value)}`,
 )
 // One line with everything the approve commits to: channels, variant, languages, time.
+// Billed SMS parts per message, estimated with the longest real name and city filled in.
+// shortcut: assumes every recipient gets the longest copy; per-language recipient counts would make it exact.
+const smsPartsEach = computed(() => {
+  const fill = { first_name: 'a'.repeat(campaign.value?.longest?.first_name ?? 0), city: 'a'.repeat(campaign.value?.longest?.city ?? 0) }
+  const bodies = languages.value.flatMap((l) => [draft.value?.[l]?.sms?.body, draftB.value?.content?.[l]?.sms?.body]).filter(Boolean)
+  return bodies.map((b) => encoding(render(b, fill)).segments)
+})
 const recap = computed(() => {
   const c = campaign.value.counts
+  const most = Math.max(0, ...smsPartsEach.value)
+  const sms = most > 1
+    ? `${n(c.sms)} SMS (${smsPartsEach.value.every((p) => p === most) ? '~' : 'up to '}${n(c.sms * most)} parts)`
+    : `${n(c.sms)} SMS`
   const parts = [
-    [channels.value.includes('sms') && `${n(c.sms)} SMS`, channels.value.includes('email') && `${n(c.email)} email`].filter(Boolean).join(' + '),
+    [channels.value.includes('sms') && sms, channels.value.includes('email') && `${n(c.email)} email`].filter(Boolean).join(' + '),
   ]
   if (draftB.value?.varies) parts.push(`A/B on ${ELEMENT_NAME[draftB.value.varies]}`)
   if (languages.value.length) parts.push(languages.value.map((l) => langName[l] ?? l).join(', '))
@@ -396,6 +407,10 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
               :model-value="field(l, 'sms', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
               :locked="locked('sms', 'body')" :compare="compareA(l, 'sms', 'body')" :server-errors="serverErrors(errPath(l, 'sms', 'body'))"
               @update:model-value="edit(l, 'sms', 'body', $event)" @validity="local[`${pre}${l}-sms`] = $event" />
+            <figure v-if="channels.includes('sms') && stage === 'ready'" class="proof" data-test="rendered-sms">
+              <figcaption>{{ preview.first_name }} from {{ preview.city }} receives</figcaption>
+              <p class="bubble">{{ render(field(l, 'sms', 'body'), preview) }}</p>
+            </figure>
             <template v-if="channels.includes('email')">
               <ChannelEditor :id="`${pre}${l}-subject`" label="Email subject" kind="subject"
                 :model-value="field(l, 'email', 'subject')" :longest="campaign.longest" :streaming="stage !== 'ready'"
@@ -407,12 +422,11 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
                 @update:model-value="edit(l, 'email', 'body', $event)" @validity="local[`${pre}${l}-body`] = $event" />
             </template>
             <details v-if="stage === 'ready'" class="preview">
-              <summary>Preview as {{ preview.first_name }} from {{ preview.city }}</summary>
+              <summary>Change the sample person{{ channels.includes('email') ? ' and preview the email' : '' }}</summary>
               <div class="row">
                 <label>First name <input v-model="preview.first_name" /></label>
                 <label>City <input v-model="preview.city" /></label>
               </div>
-              <p v-if="channels.includes('sms')" class="bubble">{{ render(field(l, 'sms', 'body'), preview) }}</p>
               <p v-if="channels.includes('email')"><strong>{{ render(field(l, 'email', 'subject'), preview) }}</strong></p>
               <p v-if="channels.includes('email')" class="mail">{{ render(field(l, 'email', 'body'), preview) }}</p>
             </details>
@@ -483,6 +497,8 @@ h2 { font-size: 20px; margin: 8px 0 0; }
 .preview summary { cursor: pointer; color: var(--muted); }
 .preview label { display: grid; font-size: 13px; color: var(--muted); }
 .preview input { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; }
+.proof { margin: 0; display: grid; gap: 4px; }
+.proof figcaption { color: var(--muted); font-size: 13px; }
 .bubble { background: var(--bubble); padding: 10px 14px; border-radius: 16px 16px 16px 4px; max-width: 46ch; }
 .mail { white-space: pre-wrap; max-width: 66ch; }
 .approve {
