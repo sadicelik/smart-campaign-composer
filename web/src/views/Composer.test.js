@@ -250,6 +250,16 @@ describe('Composer regenerate', () => {
   })
 })
 
+describe('Composer steps', () => {
+  it('shows Drafts done only when approve could proceed', async () => {
+    const w = await ready()
+    const drafts = () => w.findAll('ol.steps li')[2]
+    expect(drafts().classes()).toContain('done')
+    await w.get('#tr-subject').setValue('') // invalid and unsaved
+    expect(drafts().classes()).not.toContain('done')
+  })
+})
+
 describe('Composer approve', () => {
   const confirmButton = (w) => w.findAll('button').find((b) => b.text().startsWith('Confirm:'))
 

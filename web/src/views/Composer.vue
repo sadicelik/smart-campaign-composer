@@ -5,6 +5,7 @@ import { ELEMENT_NAME, encoding, partialPair, render } from '../lib/sms.js'
 import { formatIstanbul, istanbulToISO } from '../lib/time.js'
 import RuleChips from '../components/RuleChips.vue'
 import ChannelEditor from '../components/ChannelEditor.vue'
+import StepBar from '../components/StepBar.vue'
 
 const props = defineProps({ id: Number }) // set when reopening a saved draft
 
@@ -103,10 +104,17 @@ const visibleIds = computed(() =>
     ...(channels.value.includes('email') ? [`${l}-subject`, `${l}-body`] : []),
   ]),
 )
-const canApprove = computed(
-  () => stage.value === 'ready' && !saving.value && !dirty.value && total.value > 0 && scheduleOK.value &&
+// Drafts are done when nothing about the copy blocks approval: ready, saved, valid on server and client.
+const draftsReady = computed(
+  () => stage.value === 'ready' && !saving.value && !dirty.value &&
     !(campaign.value?.errors ?? []).length && visibleIds.value.every((id) => local[id] !== false),
 )
+const canApprove = computed(() => draftsReady.value && total.value > 0 && scheduleOK.value)
+const stepsDone = computed(() => ({
+  brief: !!campaign.value,
+  audience: !!campaign.value && total.value > 0 && !campaign.value.rule.unsupported?.length,
+  drafts: draftsReady.value,
+}))
 
 function dropB() {
   edited.value = true
@@ -337,6 +345,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 
 <template>
   <div class="workspace">
+    <StepBar class="stepbar" :done="stepsDone" />
     <section class="left" aria-labelledby="brief-h">
       <h2 id="brief-h">What do you want to send?</h2>
       <label for="brief" class="sr-only">Campaign brief</label>
@@ -478,6 +487,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
   display: grid; grid-template-columns: minmax(300px, 5fr) minmax(360px, 7fr);
   grid-template-areas: 'left right' 'approve approve'; gap: 32px; padding: 24px; max-width: 1280px; margin: 0 auto;
 }
+.stepbar { grid-column: 1 / -1; }
 .left { grid-area: left; display: grid; gap: 14px; align-content: start; }
 .right { grid-area: right; display: grid; gap: 14px; align-content: start; }
 h2 { font-size: 20px; margin: 8px 0 0; }
