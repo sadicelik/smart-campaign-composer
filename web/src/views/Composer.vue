@@ -401,6 +401,12 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
             Claude is writing{{ attempt > 1 ? ` (fixing round ${attempt - 1})` : '' }}…
           </span>
         </div>
+        <div v-if="stage === 'ready'" class="sample" data-test="sample-person">
+          <span>Preview as</span>
+          <input v-model="preview.first_name" aria-label="Sample first name" />
+          <span>from</span>
+          <input v-model="preview.city" aria-label="Sample city" />
+        </div>
         <template v-for="l in languages" :key="l">
           <div v-show="lang === l" :id="`panel-${l}`" class="drafts" role="tabpanel" :aria-labelledby="`tab-lang-${l}`">
             <ChannelEditor v-if="channels.includes('sms')" :id="`${pre}${l}-sms`" label="SMS" kind="sms"
@@ -420,16 +426,14 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
                 :model-value="field(l, 'email', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
                 :locked="locked('email', 'body')" :compare="compareA(l, 'email', 'body')" :server-errors="serverErrors(errPath(l, 'email', 'body'))"
                 @update:model-value="edit(l, 'email', 'body', $event)" @validity="local[`${pre}${l}-body`] = $event" />
+              <figure v-if="stage === 'ready'" class="proof" data-test="rendered-email">
+                <figcaption>{{ preview.first_name }} from {{ preview.city }} receives</figcaption>
+                <div class="mailcard">
+                  <p class="subject">{{ render(field(l, 'email', 'subject'), preview) }}</p>
+                  <p class="mail">{{ render(field(l, 'email', 'body'), preview) }}</p>
+                </div>
+              </figure>
             </template>
-            <details v-if="stage === 'ready'" class="preview">
-              <summary>Change the sample person{{ channels.includes('email') ? ' and preview the email' : '' }}</summary>
-              <div class="row">
-                <label>First name <input v-model="preview.first_name" /></label>
-                <label>City <input v-model="preview.city" /></label>
-              </div>
-              <p v-if="channels.includes('email')"><strong>{{ render(field(l, 'email', 'subject'), preview) }}</strong></p>
-              <p v-if="channels.includes('email')" class="mail">{{ render(field(l, 'email', 'body'), preview) }}</p>
-            </details>
           </div>
         </template>
       </template>
@@ -494,13 +498,15 @@ h2 { font-size: 20px; margin: 8px 0 0; }
 .writing { margin-left: auto; color: var(--ok); font-size: 14px; }
 .drafts { display: grid; gap: 18px; }
 .empty { color: var(--muted); }
-.preview summary { cursor: pointer; color: var(--muted); }
-.preview label { display: grid; font-size: 13px; color: var(--muted); }
-.preview input { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; }
+.sample { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; }
+.sample input { font: inherit; color: var(--ink); width: 12ch; padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
 .proof { margin: 0; display: grid; gap: 4px; }
 .proof figcaption { color: var(--muted); font-size: 13px; }
 .bubble { background: var(--bubble); padding: 10px 14px; border-radius: 16px 16px 16px 4px; max-width: 46ch; }
-.mail { white-space: pre-wrap; max-width: 66ch; }
+.mailcard { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; display: grid; gap: 8px; max-width: 66ch; }
+.mailcard p { margin: 0; }
+.subject { font-weight: 600; }
+.mail { white-space: pre-wrap; }
 .approve {
   grid-area: approve; position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center;
   gap: 16px; padding: 14px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;

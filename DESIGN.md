@@ -237,6 +237,8 @@ Corners are gently rounded and grow with the size of the element: 4px for small 
 - **Text area:** a white fill, 1px Hairline border, 6px corners and 10px × 12px padding. Long fields such as the brief and email body resize vertically.
 - **SMS text area:** filled with SMS Bubble and shaped like a bubble.
 - **Proof bubble:** once drafts are ready, each SMS editor is followed by the rendered message as a sample recipient receives it ("Ayşe from İstanbul receives"), in a read-only SMS bubble with a muted 13px caption.
+- **Email proof:** the email body editor is followed by the rendered email in the same way: a Panel White card with a Hairline border, 6px corners and 12px × 14px padding, the subject in 600 weight above the body (`pre-wrap`, 66ch max).
+- **Sample person:** one compact row under the language tabs, "Preview as [Ayşe] from [İstanbul]", in 14px muted text with small inline inputs. It drives both proofs.
 - **Limit ruler:** a 4px track under each editor that fills with Verdigris. It turns Alert Red past the limit, next to a tabular "n/max · k SMS parts" counter. For SMS with Turkish letters (UCS-2), thin Panel White ticks mark where the next billed part starts (70 and 134 characters), and the fill turns Caution Amber once the SMS needs more than one part. It animates in 0.15s and stays still under `prefers-reduced-motion`.
 - **Invalid:** the border turns Alert Red, and the errors list in red 13px text below the field.
 - **Locked (B tab):** the text area dims to 60% opacity with a not-allowed cursor and a muted "· same as A" note.
