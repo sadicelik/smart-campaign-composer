@@ -235,6 +235,9 @@ const approveLabel = computed(() => {
   if (mode.value === 'schedule') return `Schedule ${messages(total.value)}${sendAt.value ? ' for ' + formatIstanbul(sendAt.value) : ''}`
   return draftB.value ? `Send A/B test: ${messages(total.value)}` : `Approve and send ${messages(total.value)}`
 })
+const confirmLabel = computed(() =>
+  mode.value === 'schedule' ? `Confirm: s${approveLabel.value.slice(1)}` : `Confirm: send ${messages(total.value)}`,
+)
 // One line with everything the approve commits to: channels, variant, languages, time.
 const recap = computed(() => {
   const c = campaign.value.counts
@@ -405,7 +408,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
       <button v-if="dirty && !saving" type="button" class="secondary" @click="queueSave">Save edits</button>
       <button v-if="confirming" type="button" class="secondary" @click="cancelConfirm">Back</button>
       <button type="button" :class="{ confirming }" :disabled="!canApprove || approving" @click="onApprove">
-        {{ confirming ? 'Confirm: ' + approveLabel.charAt(0).toLowerCase() + approveLabel.slice(1) : approveLabel }}
+        {{ confirming ? confirmLabel : approveLabel }}
       </button>
     </footer>
   </div>

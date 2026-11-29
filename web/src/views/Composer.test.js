@@ -235,7 +235,7 @@ describe('Composer approve', () => {
     api.approve.mockResolvedValue({ created: 11, status: 'approved' })
     await approveButton(w).trigger('click')
     expect(api.approve).not.toHaveBeenCalled()
-    expect(confirmButton(w).text()).toMatch(/^Confirm: approve and send \d+ messages?$/)
+    expect(confirmButton(w).text()).toMatch(/^Confirm: send \d+ messages?$/)
     await confirmButton(w).trigger('click')
     await flushPromises()
     expect(api.approve).toHaveBeenCalledTimes(1)
