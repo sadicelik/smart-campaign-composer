@@ -31,6 +31,23 @@ function describe(c) {
   if (c.field === 'language') return `language is ${c.value === 'tr' ? 'Turkish' : 'English'}`
   return `${c.field} ${c.op}`
 }
+// Conditions a marketer can add, in the shapes internal/audience/rule.go accepts.
+// Fields start blank or at a sensible default; "Update audience" sends them to the server, which validates.
+const addable = {
+  city_eq: { label: 'city is…', make: () => ({ field: 'city', op: 'eq', value: '' }) },
+  city_in: { label: 'city is one of…', make: () => ({ field: 'city', op: 'in', value: [] }) },
+  age_gte: { label: 'age at least…', make: () => ({ field: 'age', op: 'gte', value: 18 }) },
+  age_lte: { label: 'age at most…', make: () => ({ field: 'age', op: 'lte', value: 65 }) },
+  age_between: { label: 'age between…', make: () => ({ field: 'age', op: 'between', value: [18, 65] }) },
+  language: { label: 'language is…', make: () => ({ field: 'language', op: 'eq', value: 'tr' }) },
+  event: { label: 'did or did not do something…', make: () => ({ event: 'cart_add', op: 'did', within_days: 30 }) },
+}
+function addCondition(e) {
+  const kind = addable[e.target.value]
+  e.target.value = ''
+  if (kind) draft.value.conditions.push(kind.make())
+}
+const reset = () => (draft.value = clone(props.rule))
 const dirty = () => JSON.stringify(draft.value) !== JSON.stringify(props.rule)
 </script>
 
@@ -78,14 +95,19 @@ const dirty = () => JSON.stringify(draft.value) !== JSON.stringify(props.rule)
       </li>
       <li v-if="!draft.conditions.length" class="everyone">Everyone in the database</li>
     </ul>
+    <select v-if="!disabled" class="add" aria-label="Add condition" data-test="add-condition" @change="addCondition">
+      <option value="">+ Add condition</option>
+      <option v-for="(k, key) in addable" :key="key" :value="key">{{ k.label }}</option>
+    </select>
     <fieldset class="channels" :disabled="disabled">
       <legend>Send by</legend>
       <label><input type="checkbox" :checked="draft.channels.includes('sms')" @change="toggleChannel('sms')" /> SMS</label>
       <label><input type="checkbox" :checked="draft.channels.includes('email')" @change="toggleChannel('email')" /> Email</label>
     </fieldset>
-    <button v-if="!disabled && dirty()" type="button" class="secondary apply" :disabled="busy" @click="emit('apply', draft)">
-      Update audience
-    </button>
+    <div v-if="!disabled && dirty()" class="actions">
+      <button type="button" class="secondary" :disabled="busy" @click="emit('apply', draft)">Update audience</button>
+      <button type="button" class="link" :disabled="busy" @click="reset">Reset changes</button>
+    </div>
   </section>
 </template>
 
@@ -100,7 +122,8 @@ const dirty = () => JSON.stringify(draft.value) !== JSON.stringify(props.rule)
 .chip input.num { width: 64px; }
 .remove { margin-left: auto; border: 0; background: none; font-size: 18px; line-height: 1; color: var(--muted); cursor: pointer; padding: 2px 6px; min-width: 28px; min-height: 28px; }
 .remove:hover { color: var(--error); }
-.apply { justify-self: start; }
+.actions { display: flex; gap: 12px; align-items: center; }
+.add { justify-self: start; font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--ink); cursor: pointer; }
 .everyone { color: var(--muted); }
 .channels { border: 0; padding: 0; margin: 0; display: flex; gap: 16px; align-items: center; }
 .channels legend { float: left; margin-right: 8px; color: var(--muted); }
