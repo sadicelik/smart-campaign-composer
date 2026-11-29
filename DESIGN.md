@@ -91,12 +91,6 @@ components:
     typography: "{typography.body}"
     rounded: "{rounded.md}"
     padding: "10px 12px"
-  textarea-sms:
-    backgroundColor: "{colors.sms-bubble}"
-    textColor: "{colors.deep-indigo}"
-    typography: "{typography.body}"
-    rounded: "{rounded.bubble}"
-    padding: "10px 12px"
   rule-chip:
     backgroundColor: "{colors.panel-white}"
     textColor: "{colors.deep-indigo}"
@@ -194,7 +188,7 @@ A restrained cool palette: one dark ink for authority, one teal signal, and pair
 - **Ink Wash** (`ink-wash`): a pale indigo tint behind the "Queued" status pill.
 - **Slate Muted** (`slate-muted`): secondary text such as table headers, counters, figure captions, inactive tabs and helper notes.
 - **Hairline** (`hairline`): 1px borders and dividers, and the empty track of progress bars and rulers.
-- **SMS Bubble** (`sms-bubble`): a soft teal tint that fills the SMS editor and preview, so SMS copy reads as a message on a phone.
+- **SMS Bubble** (`sms-bubble`): a soft teal tint for the SMS bubble on the preview phone, so SMS copy reads as a message on a phone. The SMS editor itself stays plain white.
 
 ### Status
 
@@ -270,7 +264,7 @@ Corners are gently rounded and grow with the size of the element: 4px for small 
 ### Inputs / Fields
 
 - **Text area:** a white fill, 1px Hairline border, 6px corners and 10px × 12px padding. Long fields such as the brief and email body resize vertically.
-- **SMS text area:** filled with SMS Bubble and shaped like a bubble.
+- **SMS text area:** plain, like the email fields. The bubble shape and tint live only on the preview phone, so the editor and the proof are not doubled.
 - **Limit ruler:** a 4px track under each editor that fills with Verdigris. It turns Alert Red past the limit, next to a tabular "n/max · k SMS parts" counter. For SMS with Turkish letters (UCS-2), thin Panel White ticks mark where the next billed part starts (70 and 134 characters), and the fill turns Caution Amber once the SMS needs more than one part. It animates in 0.15s and stays still under `prefers-reduced-motion`.
 - **Invalid:** the border turns Alert Red, and the errors list in red 13px text below the field.
 - **Locked (B tab):** the text area dims to 60% opacity with a not-allowed cursor and a muted "· same as A" note.

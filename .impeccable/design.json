@@ -277,9 +277,9 @@
       "name": "SMS Editor",
       "kind": "input",
       "refersTo": "textarea-sms",
-      "description": "Bubble-shaped SMS field with a live limit ruler and counter.",
+      "description": "Plain SMS field with a live limit ruler and counter; the bubble lives on the preview phone.",
       "html": "<div class=\"ds-sms\"><div class=\"ds-sms-head\"><label>SMS</label><span class=\"ds-counter\">74 / 160</span></div><textarea class=\"ds-sms-input\" rows=\"3\">Merhaba {{first_name}}, sepetindeki ürünler %30 indirimle seni bekliyor!</textarea><div class=\"ds-ruler\"><span style=\"width:46%\"></span></div></div>",
-      "css": ".ds-sms { display: grid; gap: 6px; font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: var(--ink, #1e2340); } .ds-sms-head { display: flex; justify-content: space-between; } .ds-sms-head label { font-weight: 600; } .ds-counter { color: var(--muted, #5d6380); font-size: 13px; font-variant-numeric: tabular-nums; } .ds-sms-input { font: inherit; line-height: 1.45; padding: 10px 12px; border: 1px solid var(--line, #dfe2ec); border-radius: 16px 16px 16px 4px; background: var(--bubble, #e9f4f2); color: inherit; resize: vertical; } .ds-sms-input:focus-visible { outline: 3px solid var(--ok, #0b7f73); outline-offset: 2px; } .ds-ruler { height: 4px; background: var(--line, #dfe2ec); border-radius: 2px; overflow: hidden; } .ds-ruler span { display: block; height: 100%; background: var(--ok, #0b7f73); transition: width 0.15s; }"
+      "css": ".ds-sms { display: grid; gap: 6px; font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: var(--ink, #1e2340); } .ds-sms-head { display: flex; justify-content: space-between; } .ds-sms-head label { font-weight: 600; } .ds-counter { color: var(--muted, #5d6380); font-size: 13px; font-variant-numeric: tabular-nums; } .ds-sms-input { font: inherit; line-height: 1.45; padding: 10px 12px; border: 1px solid var(--line, #dfe2ec); border-radius: 6px; background: var(--panel, #fff); color: inherit; resize: vertical; } .ds-sms-input:focus-visible { outline: 3px solid var(--ok, #0b7f73); outline-offset: 2px; } .ds-ruler { height: 4px; background: var(--line, #dfe2ec); border-radius: 2px; overflow: hidden; } .ds-ruler span { display: block; height: 100%; background: var(--ok, #0b7f73); transition: width 0.15s; }"
     },
     {
       "name": "Rule Chip",
