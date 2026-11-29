@@ -64,6 +64,9 @@ const langName = { tr: 'Turkish', en: 'English' }
 const elementOf = (ch, f) => (ch === 'sms' ? 'sms_body' : `email_${f}`)
 // In B only the element under test is editable; the rest mirrors A, so the test changes one thing.
 const locked = (ch, f) => side.value === 'b' && elementOf(ch, f) !== draftB.value?.varies
+// While editing B, the element under test shows A's version above it, so the difference is visible.
+const compareA = (l, ch, f) =>
+  side.value === 'b' && elementOf(ch, f) === draftB.value?.varies ? (draft.value?.[l]?.[ch]?.[f] ?? '') : undefined
 const pre = computed(() => (side.value === 'b' ? 'b-' : ''))
 const errPath = (l, ch, f) => (side.value === 'b' ? 'b.content.' : '') + `${l}.${ch}.${f}`
 const bVariesErrors = computed(() => serverErrors('b.varies'))
@@ -264,7 +267,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
       <textarea id="brief" v-model="brief" rows="6" maxlength="2000"
         placeholder="Describe the audience, the offer and the tone, in Turkish or English." />
       <div class="row">
-        <button type="button" :disabled="!brief.trim() || stage === 'reading' || stage === 'writing'" @click="generate">
+        <button type="button" :class="{ secondary: campaign }" :disabled="!brief.trim() || stage === 'reading' || stage === 'writing'" @click="generate">
           {{ stage === 'reading' ? 'Reading the brief…' : campaign ? 'Update from brief' : 'Create campaign' }}
         </button>
         <button v-if="!brief" type="button" class="link" @click="brief = sample">Use the sample brief</button>
@@ -298,10 +301,12 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
         <button type="button" class="secondary" @click="write">Write drafts</button>
       </div>
       <template v-else>
-        <div v-if="draftB" class="tabs ab" role="tablist" aria-label="A/B variant">
-          <button role="tab" type="button" :aria-selected="side === 'a'" :class="{ active: side === 'a' }" @click="side = 'a'">A · control</button>
-          <button role="tab" type="button" :aria-selected="side === 'b'" :class="{ active: side === 'b' }" @click="side = 'b'">
-            B · tests {{ ELEMENT_NAME[draftB.varies] ?? '…' }}</button>
+        <div v-if="draftB" class="tabrow">
+          <div class="tabs ab" role="tablist" aria-label="A/B variant">
+            <button role="tab" type="button" :aria-selected="side === 'a'" :class="{ active: side === 'a' }" @click="side = 'a'">A · control</button>
+            <button role="tab" type="button" :aria-selected="side === 'b'" :class="{ active: side === 'b' }" @click="side = 'b'">
+              B · tests {{ ELEMENT_NAME[draftB.varies] ?? '…' }}</button>
+          </div>
           <button v-if="stage === 'ready'" type="button" class="link" @click="dropB">Send A only</button>
         </div>
         <p v-if="draftB && stage === 'ready'" class="muted ab-note">
@@ -319,16 +324,16 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
           <div v-show="lang === l" class="drafts" role="tabpanel">
             <ChannelEditor v-if="channels.includes('sms')" :id="`${pre}${l}-sms`" label="SMS" kind="sms"
               :model-value="field(l, 'sms', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
-              :locked="locked('sms', 'body')" :server-errors="serverErrors(errPath(l, 'sms', 'body'))"
+              :locked="locked('sms', 'body')" :compare="compareA(l, 'sms', 'body')" :server-errors="serverErrors(errPath(l, 'sms', 'body'))"
               @update:model-value="edit(l, 'sms', 'body', $event)" @validity="local[`${pre}${l}-sms`] = $event" />
             <template v-if="channels.includes('email')">
               <ChannelEditor :id="`${pre}${l}-subject`" label="Email subject" kind="subject"
                 :model-value="field(l, 'email', 'subject')" :longest="campaign.longest" :streaming="stage !== 'ready'"
-                :locked="locked('email', 'subject')" :server-errors="serverErrors(errPath(l, 'email', 'subject'))"
+                :locked="locked('email', 'subject')" :compare="compareA(l, 'email', 'subject')" :server-errors="serverErrors(errPath(l, 'email', 'subject'))"
                 @update:model-value="edit(l, 'email', 'subject', $event)" @validity="local[`${pre}${l}-subject`] = $event" />
               <ChannelEditor :id="`${pre}${l}-body`" label="Email body" kind="body"
                 :model-value="field(l, 'email', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
-                :locked="locked('email', 'body')" :server-errors="serverErrors(errPath(l, 'email', 'body'))"
+                :locked="locked('email', 'body')" :compare="compareA(l, 'email', 'body')" :server-errors="serverErrors(errPath(l, 'email', 'body'))"
                 @update:model-value="edit(l, 'email', 'body', $event)" @validity="local[`${pre}${l}-body`] = $event" />
             </template>
             <details v-if="stage === 'ready'" class="preview">
@@ -395,6 +400,9 @@ h2 { font-size: 20px; margin: 8px 0 0; }
 .notice { padding: 12px 14px; border-radius: 6px; background: var(--warn-bg); display: grid; gap: 8px; }
 .notice p { margin: 0; }
 .notice.error { background: var(--error-bg); color: var(--error); }
+.tabrow { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+.tabrow .tabs { border-bottom: 0; }
+.tabrow .link { margin-left: auto; font-size: 14px; }
 .tabs { display: flex; gap: 4px; align-items: center; border-bottom: 1px solid var(--line); }
 .tabs button { border: 0; background: none; padding: 8px 12px; font: inherit; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
 .tabs button.active { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
@@ -421,5 +429,8 @@ h2 { font-size: 20px; margin: 8px 0 0; }
 .error { color: var(--error); }
 @media (max-width: 860px) {
   .workspace { grid-template-columns: 1fr; grid-template-areas: 'left' 'right' 'approve'; padding: 16px; }
+  .approve { flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; }
+  .summary { flex-basis: 100%; }
+  .when { margin-left: 0; }
 }
 </style>

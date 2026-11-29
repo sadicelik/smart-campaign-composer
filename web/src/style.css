@@ -16,6 +16,7 @@
   background: var(--paper);
 }
 * { box-sizing: border-box; }
+html { scroll-padding-bottom: 112px; } /* focused fields scroll clear of the composer's sticky approve bar */
 body { margin: 0; }
 button {
   font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 6px; border: 1px solid var(--ink);

@@ -75,7 +75,7 @@ const dirty = () => JSON.stringify(draft.value) !== JSON.stringify(props.rule)
       <label><input type="checkbox" :checked="draft.channels.includes('sms')" @change="toggleChannel('sms')" /> SMS</label>
       <label><input type="checkbox" :checked="draft.channels.includes('email')" @change="toggleChannel('email')" /> Email</label>
     </fieldset>
-    <button v-if="!disabled" type="button" class="secondary" :disabled="busy || !dirty()" @click="emit('apply', draft)">
+    <button v-if="!disabled && dirty()" type="button" class="secondary apply" :disabled="busy" @click="emit('apply', draft)">
       Update audience
     </button>
   </section>
@@ -85,13 +85,14 @@ const dirty = () => JSON.stringify(draft.value) !== JSON.stringify(props.rule)
 .rule { display: grid; gap: 12px; }
 .chips { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .chip {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px 6px 12px;
-  border: 1px solid var(--line); border-left: 3px solid var(--ink); border-radius: 4px; background: #fff;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px 6px 10px;
+  border: 1px solid var(--line); border-radius: 4px; background: #fff;
 }
 .chip input, .chip select { font: inherit; padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); }
 .chip input.num { width: 64px; }
 .remove { margin-left: auto; border: 0; background: none; font-size: 18px; line-height: 1; color: var(--muted); cursor: pointer; padding: 2px 6px; }
 .remove:hover { color: var(--error); }
+.apply { justify-self: start; }
 .everyone { color: var(--muted); }
 .channels { border: 0; padding: 0; margin: 0; display: flex; gap: 16px; align-items: center; }
 .channels legend { float: left; margin-right: 8px; color: var(--muted); }

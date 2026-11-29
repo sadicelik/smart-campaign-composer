@@ -178,6 +178,21 @@ describe('Composer', () => {
   })
 })
 
+describe('Composer layout', () => {
+  it('offers Update audience only after the chips change', async () => {
+    const w = await ready()
+    const update = () => w.findAll('button').find((b) => b.text() === 'Update audience')
+    expect(update()).toBeUndefined()
+    await w.findAll('input[type=checkbox]')[1].trigger('change')
+    expect(update()).toBeTruthy()
+  })
+
+  it('demotes Update from brief once a campaign exists', async () => {
+    const w = await ready()
+    expect(w.findAll('button').find((b) => b.text() === 'Update from brief').classes()).toContain('secondary')
+  })
+})
+
 describe('Composer approve', () => {
   const confirmButton = (w) => w.findAll('button').find((b) => b.text().startsWith('Confirm:'))
 
@@ -252,6 +267,14 @@ describe('Composer A/B', () => {
     expect(a.tr.email.subject).toBe('Yeni konu')
     expect(b.content.tr.email.subject).toBe('Yeni konu')
     expect(b.content.tr.sms.body).toBe('Son şans {{first_name}}!')
+  })
+
+  it("B shows A's version of the element under test, and Send A only sits outside the tablist", async () => {
+    const w = await abReady()
+    await tab(w, 'B · tests SMS text').trigger('click')
+    expect(w.get('[data-test=compare]').text()).toBe('A: ' + content.tr.sms.body)
+    expect(w.findAll('[data-test=compare]')).toHaveLength(1) // only the varied element
+    expect(w.get('[role=tablist]').text()).not.toContain('Send A only')
   })
 
   it('Send A only drops B', async () => {
