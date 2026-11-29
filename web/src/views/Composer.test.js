@@ -302,7 +302,7 @@ describe('Composer approve', () => {
     expect(w.get('[data-test=rendered-email]').text()).toContain('Sepet')
     await w.get('input[aria-label="Sample first name"]').setValue('Mehmet')
     expect(w.get('[data-test=rendered-sms]').text()).toContain('Merhaba Mehmet')
-    expect(w.get('[data-test=rendered-email]').text()).toContain('Mehmet from İstanbul receives')
+    expect(w.get('.stage').text()).toContain('Mehmet from İstanbul receives')
   })
 
   it('needs a second click to send', async () => {
@@ -388,6 +388,23 @@ describe('Composer A/B', () => {
     expect(a.tr.email.subject).toBe('Yeni konu')
     expect(b.content.tr.email.subject).toBe('Yeni konu')
     expect(b.content.tr.sms.body).toBe('Son şans {{first_name}}!')
+  })
+
+  it('the stage follows the A/B tab', async () => {
+    const w = await abReady()
+    await tab(w, 'B · tests SMS text').trigger('click')
+    expect(w.get('[data-test=rendered-sms]').text()).toContain('Son şans Ayşe!')
+  })
+
+  it('streams partial copy into the phone while writing', async () => {
+    api.create.mockResolvedValue(view())
+    const w = mount(Composer)
+    await w.get('#brief').setValue('sample')
+    await w.findAll('button').find((b) => b.text() === 'Create campaign').trigger('click')
+    await flushPromises()
+    handlers.generate.delta({ attempt: 1, text: '{"a":{"tr":{"sms":{"body":"Merhaba' })
+    await flushPromises()
+    expect(w.get('[data-test=rendered-sms]').text()).toContain('Merhaba')
   })
 
   it("B shows A's version of the element under test, and Send A only sits outside the tablist", async () => {

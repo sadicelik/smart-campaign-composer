@@ -6,6 +6,7 @@ import { formatIstanbul, istanbulToISO } from '../lib/time.js'
 import RuleChips from '../components/RuleChips.vue'
 import ChannelEditor from '../components/ChannelEditor.vue'
 import StepBar from '../components/StepBar.vue'
+import PreviewStage from '../components/PreviewStage.vue'
 
 const props = defineProps({ id: Number }) // set when reopening a saved draft
 
@@ -284,11 +285,14 @@ const confirmLabel = computed(() =>
 // One line with everything the approve commits to: channels, variant, languages, time.
 // Billed SMS parts per message, estimated with the longest real name and city filled in.
 // shortcut: assumes every recipient gets the longest copy; per-language recipient counts would make it exact.
-const smsPartsEach = computed(() => {
+function partsOf(body) {
+  if (!body) return 0
   const fill = { first_name: 'a'.repeat(campaign.value?.longest?.first_name ?? 0), city: 'a'.repeat(campaign.value?.longest?.city ?? 0) }
-  const bodies = languages.value.flatMap((l) => [draft.value?.[l]?.sms?.body, draftB.value?.content?.[l]?.sms?.body]).filter(Boolean)
-  return bodies.map((b) => encoding(render(b, fill)).segments)
-})
+  return encoding(render(body, fill)).segments
+}
+const smsPartsEach = computed(() =>
+  languages.value.flatMap((l) => [draft.value?.[l]?.sms?.body, draftB.value?.content?.[l]?.sms?.body]).filter(Boolean).map(partsOf),
+)
 const recap = computed(() => {
   const c = campaign.value.counts
   const most = Math.max(0, ...smsPartsEach.value)
@@ -349,6 +353,9 @@ async function approve() {
   }
 }
 
+// The stage shows the language and A/B side on screen, filled in for the sample person.
+const shown = (ch, f) => render(field(lang.value, ch, f), preview)
+const stageParts = computed(() => partsOf(field(lang.value, 'sms', 'body')))
 const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.value)?.[l]?.[ch]?.[f] ?? ''
 </script>
 
@@ -427,22 +434,12 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
             Claude is writing{{ attempt > 1 ? ` (fixing round ${attempt - 1})` : '' }}…
           </span>
         </div>
-        <div v-if="stage === 'ready'" class="sample" data-test="sample-person">
-          <span>Preview as</span>
-          <input v-model="preview.first_name" aria-label="Sample first name" />
-          <span>from</span>
-          <input v-model="preview.city" aria-label="Sample city" />
-        </div>
         <template v-for="l in languages" :key="l">
           <div v-show="lang === l" :id="`panel-${l}`" class="drafts" role="tabpanel" :aria-labelledby="`tab-lang-${l}`">
             <ChannelEditor v-if="channels.includes('sms')" :id="`${pre}${l}-sms`" label="SMS" kind="sms"
               :model-value="field(l, 'sms', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
               :locked="locked('sms', 'body')" :compare="compareA(l, 'sms', 'body')" :server-errors="serverErrors(errPath(l, 'sms', 'body'))"
               @update:model-value="edit(l, 'sms', 'body', $event)" @validity="local[`${pre}${l}-sms`] = $event" />
-            <figure v-if="channels.includes('sms') && stage === 'ready'" class="proof" data-test="rendered-sms">
-              <figcaption>{{ preview.first_name }} from {{ preview.city }} receives</figcaption>
-              <p class="bubble">{{ render(field(l, 'sms', 'body'), preview) }}</p>
-            </figure>
             <template v-if="channels.includes('email')">
               <ChannelEditor :id="`${pre}${l}-subject`" label="Email subject" kind="subject"
                 :model-value="field(l, 'email', 'subject')" :longest="campaign.longest" :streaming="stage !== 'ready'"
@@ -452,20 +449,17 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
                 :model-value="field(l, 'email', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
                 :locked="locked('email', 'body')" :compare="compareA(l, 'email', 'body')" :server-errors="serverErrors(errPath(l, 'email', 'body'))"
                 @update:model-value="edit(l, 'email', 'body', $event)" @validity="local[`${pre}${l}-body`] = $event" />
-              <figure v-if="stage === 'ready'" class="proof" data-test="rendered-email">
-                <figcaption>{{ preview.first_name }} from {{ preview.city }} receives</figcaption>
-                <div class="mailcard">
-                  <p class="subject">{{ render(field(l, 'email', 'subject'), preview) }}</p>
-                  <p class="mail">{{ render(field(l, 'email', 'body'), preview) }}</p>
-                </div>
-              </figure>
             </template>
           </div>
         </template>
       </template>
     </section>
 
-    <aside class="see" aria-label="Preview" />
+    <div class="see">
+      <PreviewStage :sms="shown('sms', 'body')" :subject="shown('email', 'subject')" :body="shown('email', 'body')"
+        :channels="channels" :parts="stageParts" :person="preview" :placeholder="!campaign || stage === 'reading'"
+        @update:person="Object.assign(preview, $event)" />
+    </div>
 
     <footer v-if="campaign" class="card approve" :class="{ armed: confirming }" @keydown.esc="cancelConfirm">
       <div class="summary">
@@ -511,7 +505,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 .setup { grid-area: setup; display: grid; gap: 24px; align-content: start; }
 .setup .card, .write { display: grid; gap: 14px; align-content: start; }
 .write { grid-area: write; }
-.see { grid-area: see; }
+.see { grid-area: see; position: sticky; top: 16px; }
 h2 { font-size: 20px; margin: 0; }
 .consent { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
 .consent li { display: grid; grid-template-columns: 4.5em 1fr auto; align-items: center; gap: 10px; }
@@ -538,15 +532,6 @@ h2 { font-size: 20px; margin: 0; }
 .writing { margin-left: auto; color: var(--ok); font-size: 14px; }
 .drafts { display: grid; gap: 18px; }
 .empty { color: var(--muted); }
-.sample { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; }
-.sample input { font: inherit; color: var(--ink); width: 12ch; padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
-.proof { margin: 0; display: grid; gap: 4px; }
-.proof figcaption { color: var(--muted); font-size: 13px; }
-.bubble { background: var(--bubble); padding: 10px 14px; border-radius: 16px 16px 16px 4px; max-width: 46ch; }
-.mailcard { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; display: grid; gap: 8px; max-width: 66ch; }
-.mailcard p { margin: 0; }
-.subject { font-weight: 600; }
-.mail { white-space: pre-wrap; }
 .approve {
   grid-area: approve; position: sticky; bottom: 12px; display: flex; justify-content: space-between; align-items: center;
   gap: 16px; padding: 14px 18px;
@@ -565,6 +550,7 @@ h2 { font-size: 20px; margin: 0; }
 .when input[type=datetime-local] { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; }
 .error { color: var(--error); }
 @media (max-width: 1199px) {
+  .see { position: static; }
   .workspace { grid-template-columns: minmax(280px, 0.9fr) minmax(360px, 1.4fr); grid-template-areas: 'steps steps' 'setup write' 'setup see' 'approve approve'; }
 }
 @media (max-width: 860px) {
