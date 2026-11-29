@@ -49,6 +49,7 @@ onMounted(async () => {
     draftB.value = campaign.value.content_b ? structuredClone(toRaw(campaign.value.content_b)) : null
     lang.value = campaign.value.languages.includes('tr') ? 'tr' : (campaign.value.languages[0] ?? 'tr')
     stage.value = campaign.value.content ? 'ready' : 'idle'
+    edited.value = !!campaign.value.content
   } catch (e) {
     problem.value = e.message
   }
@@ -108,12 +109,34 @@ const canApprove = computed(
 )
 
 function dropB() {
+  edited.value = true
   draftB.value = null
   side.value = 'a'
   editSeq++
   dirty.value = true
   queueSave()
 }
+
+// Drafts the marketer changed since they were written. Regenerating would throw that work away,
+// so it asks first: the first click arms "Replace edited drafts", the second regenerates.
+const edited = ref(false)
+const replaceArmed = ref(null) // 'brief' | 'write' | null
+let replaceTimer
+function disarmReplace() {
+  replaceArmed.value = null
+  clearTimeout(replaceTimer)
+}
+function guarded(which, run) {
+  if (edited.value && replaceArmed.value !== which) {
+    replaceArmed.value = which
+    clearTimeout(replaceTimer)
+    replaceTimer = setTimeout(disarmReplace, 8000)
+    return
+  }
+  disarmReplace()
+  run()
+}
+onBeforeUnmount(() => clearTimeout(replaceTimer))
 
 async function generate() {
   closeStream()
@@ -158,6 +181,7 @@ function write() {
     done: async (d) => {
       closeStream()
       draft.value = d.content
+      edited.value = false
       draftB.value = d.content_b ?? null
       campaign.value = await api.get(campaign.value.id)
       stage.value = 'ready'
@@ -196,6 +220,8 @@ let saveChain = Promise.resolve()
 
 function edit(l, channel, field, value) {
   cancelConfirm()
+  disarmReplace()
+  edited.value = true
   if (side.value === 'b') draftB.value.content[l][channel][field] = value
   else {
     draft.value[l][channel][field] = value
@@ -253,7 +279,9 @@ const recap = computed(() => {
 // Approving is a deliberate two-step: the first click arms it, the second sends.
 // Back, Esc, any edit, a changed send time, or 8 s of waiting disarms it.
 const confirming = ref(false)
+const timedOut = ref(false)
 let confirmTimer
+let armedAt = 0
 function cancelConfirm() {
   confirming.value = false
   clearTimeout(confirmTimer)
@@ -261,14 +289,23 @@ function cancelConfirm() {
 function onApprove() {
   if (!confirming.value) {
     confirming.value = true
+    timedOut.value = false
+    armedAt = Date.now()
     clearTimeout(confirmTimer)
-    confirmTimer = setTimeout(cancelConfirm, 8000)
+    confirmTimer = setTimeout(() => {
+      cancelConfirm()
+      timedOut.value = true
+    }, 8000)
     return
   }
+  if (Date.now() - armedAt < 400) return // a double-click must not arm and confirm in one gesture
   cancelConfirm()
   approve()
 }
-watch([canApprove, mode, sendAtLocal, draftB], cancelConfirm)
+watch([canApprove, mode, sendAtLocal, draftB], () => {
+  cancelConfirm()
+  timedOut.value = false
+})
 onBeforeUnmount(() => clearTimeout(confirmTimer))
 
 async function approve() {
@@ -295,11 +332,14 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
       <textarea id="brief" v-model="brief" rows="6" maxlength="2000"
         placeholder="Describe the audience, the offer and the tone, in Turkish or English." />
       <div class="row">
-        <button type="button" :class="{ secondary: campaign }" :disabled="!brief.trim() || stage === 'reading' || stage === 'writing'" @click="generate">
-          {{ stage === 'reading' ? 'Reading the brief…' : campaign ? 'Update from brief' : 'Create campaign' }}
+        <button type="button" :class="{ secondary: campaign }" :disabled="!brief.trim() || stage === 'reading' || stage === 'writing'" @click="guarded('brief', generate)">
+          {{ stage === 'reading' ? 'Reading the brief…' : replaceArmed === 'brief' ? 'Replace edited drafts' : campaign ? 'Update from brief' : 'Create campaign' }}
         </button>
         <button v-if="!brief" type="button" class="link" @click="brief = sample">Use the sample brief</button>
       </div>
+      <p v-if="replaceArmed" class="replace-note" role="status">
+        This writes new drafts and your edits are lost. Click again to replace them, or keep editing.
+      </p>
 
       <div v-if="unsupported.length" class="notice error" role="alert">
         <p><strong>Bu kısmı anlayamadım:</strong> {{ unsupported.join('; ') }}</p>
@@ -316,7 +356,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
         <RuleChips :rule="campaign.rule" :busy="ruleBusy" :disabled="stage === 'writing'" @apply="applyRule" />
         <div v-if="regenerate" class="notice">
           <p>The audience now has different languages than the drafts.</p>
-          <button type="button" class="secondary" @click="write">Write drafts again</button>
+          <button type="button" class="secondary" @click="guarded('write', write)">{{ replaceArmed === 'write' ? 'Replace edited drafts' : 'Write drafts again' }}</button>
         </div>
       </template>
     </section>
@@ -381,7 +421,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
       </template>
     </section>
 
-    <footer v-if="campaign" class="approve" @keydown.esc="cancelConfirm">
+    <footer v-if="campaign" class="approve" :class="{ armed: confirming }" @keydown.esc="cancelConfirm">
       <div class="summary">
         <p class="recap" data-test="recap">{{ recap }}</p>
         <p v-if="problem" class="error" role="alert">{{ problem }}</p>
@@ -392,6 +432,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
           <p v-else-if="saving" class="muted">Saving…</p>
           <p v-else-if="stage === 'ready' && !canApprove" class="muted">Fix the highlighted fields to approve.</p>
           <p v-else-if="confirming" class="confirm-note">Check the summary, then confirm. Back or Esc cancels.</p>
+          <p v-else-if="timedOut" class="muted">Confirm timed out. Nothing was sent; click again to send.</p>
           <p v-else class="muted">Nothing is sent until you approve. Consent is checked again at send time.</p>
         </div>
       </div>
@@ -452,6 +493,10 @@ h2 { font-size: 20px; margin: 8px 0 0; }
 .summary { display: grid; gap: 2px; min-width: 0; }
 .recap { font-weight: 600; font-variant-numeric: tabular-nums; }
 .confirm-note { color: var(--ink); }
+/* The one sanctioned exception to the One Ink Rule (DESIGN.md): the armed send turns Verdigris. */
+.approve.armed { background: var(--bubble); border-color: var(--ok); }
+.approve button.confirming { background: var(--ok); border-color: var(--ok); }
+.replace-note { margin: 0; padding: 8px 12px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); font-size: 14px; }
 .muted { color: var(--muted); }
 .when { border: 0; margin: 0 0 0 auto; padding: 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .when .at { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 14px; }

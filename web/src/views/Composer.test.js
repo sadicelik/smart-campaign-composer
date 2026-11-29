@@ -116,6 +116,7 @@ describe('Composer', () => {
     expect(button.attributes('disabled')).toBeUndefined()
     api.approve.mockResolvedValue({ created: 11, status: 'scheduled' })
     await button.trigger('click') // arms
+    vi.advanceTimersByTime(500)
     await button.trigger('click') // confirms
     await flushPromises()
     expect(api.approve.mock.calls[0][2]).toBe(new Date(local + ':00+03:00').toISOString())
@@ -160,6 +161,8 @@ describe('Composer', () => {
     await flushPromises()
     await w.get('#brief').setValue('yeni brief')
     const button = w.findAll('button').find((b) => b.text() === 'Update from brief')
+    await button.trigger('click') // a reopened draft may hold edits: the first click only asks
+    expect(api.putBrief).not.toHaveBeenCalled()
     await button.trigger('click')
     await flushPromises()
     expect(api.putBrief).toHaveBeenCalledWith(7, 'yeni brief', 5)
@@ -221,6 +224,32 @@ describe('Composer accessibility', () => {
   })
 })
 
+describe('Composer regenerate', () => {
+  const updateButton = (w) => w.findAll('button').find((b) => ['Update from brief', 'Replace edited drafts'].includes(b.text()))
+
+  it('regenerates untouched drafts at once', async () => {
+    const w = await ready()
+    api.putBrief.mockResolvedValue(view({ version: 4 }))
+    await updateButton(w).trigger('click')
+    await flushPromises()
+    expect(api.putBrief).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks before replacing edited drafts', async () => {
+    const w = await ready()
+    api.putContent.mockResolvedValue(view({ content, version: 4 }))
+    await w.get('#tr-sms').setValue('Benim metnim')
+    api.putBrief.mockResolvedValue(view({ version: 5 }))
+    await updateButton(w).trigger('click')
+    expect(api.putBrief).not.toHaveBeenCalled()
+    expect(updateButton(w).text()).toBe('Replace edited drafts')
+    expect(w.text()).toContain('your edits are lost')
+    await updateButton(w).trigger('click')
+    await flushPromises()
+    expect(api.putBrief).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('Composer approve', () => {
   const confirmButton = (w) => w.findAll('button').find((b) => b.text().startsWith('Confirm:'))
 
@@ -236,6 +265,7 @@ describe('Composer approve', () => {
     await approveButton(w).trigger('click')
     expect(api.approve).not.toHaveBeenCalled()
     expect(confirmButton(w).text()).toMatch(/^Confirm: send \d+ messages?$/)
+    vi.advanceTimersByTime(500)
     await confirmButton(w).trigger('click')
     await flushPromises()
     expect(api.approve).toHaveBeenCalledTimes(1)
@@ -256,13 +286,30 @@ describe('Composer approve', () => {
     expect(confirmButton(w)).toBeUndefined()
   })
 
-  it('disarms after 8 seconds', async () => {
+  it('disarms after 8 seconds and says so', async () => {
     const w = await ready()
     await approveButton(w).trigger('click')
     vi.advanceTimersByTime(8000)
     await flushPromises()
     expect(confirmButton(w)).toBeUndefined()
     expect(api.approve).not.toHaveBeenCalled()
+    expect(w.get('footer').text()).toContain('Confirm timed out')
+  })
+
+  it('ignores a double-click: arming and confirming need two separate clicks', async () => {
+    const w = await ready()
+    await approveButton(w).trigger('click')
+    await confirmButton(w).trigger('click') // same instant: ignored
+    await flushPromises()
+    expect(api.approve).not.toHaveBeenCalled()
+    expect(confirmButton(w)).toBeTruthy()
+  })
+
+  it('looks armed: the footer and button switch to the go colour', async () => {
+    const w = await ready()
+    await approveButton(w).trigger('click')
+    expect(w.get('footer').classes()).toContain('armed')
+    expect(confirmButton(w).classes()).toContain('confirming')
   })
 })
 
