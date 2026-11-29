@@ -40,7 +40,7 @@ const total = (t) => Object.values(t ?? {}).reduce((a, b) => a + b, 0)
 
 <style scoped>
 .list { max-width: 1080px; margin: 0 auto; padding: 24px; }
-table { width: 100%; border-collapse: collapse; background: #fff; }
+table { width: 100%; border-collapse: collapse; background: var(--panel); }
 th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { color: var(--muted); font-weight: 600; }
 .brief { max-width: 60ch; }

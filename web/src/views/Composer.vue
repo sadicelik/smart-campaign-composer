@@ -1,7 +1,7 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref, toRaw } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, toRaw, watch } from 'vue'
 import { api, stream } from '../api.js'
-import { ELEMENT_NAME, partialPair, render } from '../lib/sms.js'
+import { ELEMENT_NAME, encoding, partialPair, render } from '../lib/sms.js'
 import { formatIstanbul, istanbulToISO } from '../lib/time.js'
 import RuleChips from '../components/RuleChips.vue'
 import ChannelEditor from '../components/ChannelEditor.vue'
@@ -49,6 +49,7 @@ onMounted(async () => {
     draftB.value = campaign.value.content_b ? structuredClone(toRaw(campaign.value.content_b)) : null
     lang.value = campaign.value.languages.includes('tr') ? 'tr' : (campaign.value.languages[0] ?? 'tr')
     stage.value = campaign.value.content ? 'ready' : 'idle'
+    edited.value = !!campaign.value.content
   } catch (e) {
     problem.value = e.message
   }
@@ -61,9 +62,37 @@ const channels = computed(() => campaign.value?.rule.channels ?? [])
 const total = computed(() => (campaign.value ? campaign.value.counts.sms + campaign.value.counts.email : 0))
 const serverErrors = (path) => (campaign.value?.errors ?? []).filter((e) => e.path === path).map((e) => e.msg)
 const langName = { tr: 'Turkish', en: 'English' }
+const FIELD_NAME = { 'sms.body': 'SMS', 'email.subject': 'email subject', 'email.body': 'email body' }
+// Validator paths ("b.content.tr.sms.body", "conditions[0].value") in the marketer's words.
+function fieldName(path) {
+  const copy = /^(?:(a|b)\.)?(?:content\.)?([a-z]{2})\.(sms\.body|email\.subject|email\.body)$/.exec(path)
+  if (copy) return `${langName[copy[2]] ?? copy[2]} ${FIELD_NAME[copy[3]]}${copy[1] === 'b' ? ' (B)' : ''}`
+  if (path === 'b.varies') return 'A/B variant'
+  const cond = /^conditions\[(\d+)\]/.exec(path)
+  if (cond) return `Audience condition ${Number(cond[1]) + 1}`
+  if (path.startsWith('channels')) return 'Channels'
+  return path
+}
+const describeErrors = (details) => details.map((x) => `${fieldName(x.path)}: ${x.msg}`).join('; ')
 const elementOf = (ch, f) => (ch === 'sms' ? 'sms_body' : `email_${f}`)
 // In B only the element under test is editable; the rest mirrors A, so the test changes one thing.
 const locked = (ch, f) => side.value === 'b' && elementOf(ch, f) !== draftB.value?.varies
+// While editing B, the element under test shows A's version above it, so the difference is visible.
+const compareA = (l, ch, f) =>
+  side.value === 'b' && elementOf(ch, f) === draftB.value?.varies ? (draft.value?.[l]?.[ch]?.[f] ?? '') : undefined
+const panelIds = computed(() => languages.value.map((l) => `panel-${l}`).join(' '))
+// Arrow keys, Home and End move between tabs and select them (WAI-ARIA tabs pattern).
+function tabKeys(e) {
+  const tabs = [...e.currentTarget.querySelectorAll('[role=tab]')]
+  const i = tabs.indexOf(e.target.closest('[role=tab]'))
+  if (i < 0) return
+  const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key]
+  if (next === undefined) return
+  e.preventDefault()
+  const t = tabs[(next + tabs.length) % tabs.length]
+  t.focus()
+  t.click()
+}
 const pre = computed(() => (side.value === 'b' ? 'b-' : ''))
 const errPath = (l, ch, f) => (side.value === 'b' ? 'b.content.' : '') + `${l}.${ch}.${f}`
 const bVariesErrors = computed(() => serverErrors('b.varies'))
@@ -80,12 +109,34 @@ const canApprove = computed(
 )
 
 function dropB() {
+  edited.value = true
   draftB.value = null
   side.value = 'a'
   editSeq++
   dirty.value = true
   queueSave()
 }
+
+// Drafts the marketer changed since they were written. Regenerating would throw that work away,
+// so it asks first: the first click arms "Replace edited drafts", the second regenerates.
+const edited = ref(false)
+const replaceArmed = ref(null) // 'brief' | 'write' | null
+let replaceTimer
+function disarmReplace() {
+  replaceArmed.value = null
+  clearTimeout(replaceTimer)
+}
+function guarded(which, run) {
+  if (edited.value && replaceArmed.value !== which) {
+    replaceArmed.value = which
+    clearTimeout(replaceTimer)
+    replaceTimer = setTimeout(disarmReplace, 8000)
+    return
+  }
+  disarmReplace()
+  run()
+}
+onBeforeUnmount(() => clearTimeout(replaceTimer))
 
 async function generate() {
   closeStream()
@@ -130,6 +181,7 @@ function write() {
     done: async (d) => {
       closeStream()
       draft.value = d.content
+      edited.value = false
       draftB.value = d.content_b ?? null
       campaign.value = await api.get(campaign.value.id)
       stage.value = 'ready'
@@ -141,7 +193,7 @@ function write() {
       draftB.value = campaign.value?.content_b ? structuredClone(toRaw(campaign.value.content_b)) : null
       stage.value = campaign.value?.content ? 'ready' : 'idle'
       problem.value = d?.message ?? 'Lost the connection while writing drafts. Try again.'
-      if (d?.details) problem.value += ' ' + d.details.map((x) => `${x.path}: ${x.msg}`).join('; ')
+      if (d?.details) problem.value += ' ' + describeErrors(d.details)
     },
   })
 }
@@ -153,7 +205,7 @@ async function applyRule(rule) {
     campaign.value = await api.putRule(campaign.value.id, rule, campaign.value.version)
     regenerate.value = campaign.value.regenerate_suggested
   } catch (e) {
-    problem.value = e.details ? e.details.map((x) => `${x.path}: ${x.msg}`).join('; ') : e.message
+    problem.value = e.details ? describeErrors(e.details) : e.message
   } finally {
     ruleBusy.value = false
   }
@@ -167,6 +219,9 @@ let pending = 0
 let saveChain = Promise.resolve()
 
 function edit(l, channel, field, value) {
+  cancelConfirm()
+  disarmReplace()
+  edited.value = true
   if (side.value === 'b') draftB.value.content[l][channel][field] = value
   else {
     draft.value[l][channel][field] = value
@@ -200,6 +255,70 @@ async function save() {
   }
 }
 
+const n = (x) => x.toLocaleString('tr-TR')
+const messages = (x) => `${n(x)} message${x === 1 ? '' : 's'}`
+const approveLabel = computed(() => {
+  if (mode.value === 'schedule') return `Schedule ${messages(total.value)}${sendAt.value ? ' for ' + formatIstanbul(sendAt.value) : ''}`
+  return draftB.value ? `Send A/B test: ${messages(total.value)}` : `Approve and send ${messages(total.value)}`
+})
+const confirmLabel = computed(() =>
+  mode.value === 'schedule' ? `Confirm: s${approveLabel.value.slice(1)}` : `Confirm: send ${messages(total.value)}`,
+)
+// One line with everything the approve commits to: channels, variant, languages, time.
+// Billed SMS parts per message, estimated with the longest real name and city filled in.
+// shortcut: assumes every recipient gets the longest copy; per-language recipient counts would make it exact.
+const smsPartsEach = computed(() => {
+  const fill = { first_name: 'a'.repeat(campaign.value?.longest?.first_name ?? 0), city: 'a'.repeat(campaign.value?.longest?.city ?? 0) }
+  const bodies = languages.value.flatMap((l) => [draft.value?.[l]?.sms?.body, draftB.value?.content?.[l]?.sms?.body]).filter(Boolean)
+  return bodies.map((b) => encoding(render(b, fill)).segments)
+})
+const recap = computed(() => {
+  const c = campaign.value.counts
+  const most = Math.max(0, ...smsPartsEach.value)
+  const sms = most > 1
+    ? `${n(c.sms)} SMS (${smsPartsEach.value.every((p) => p === most) ? '~' : 'up to '}${n(c.sms * most)} parts)`
+    : `${n(c.sms)} SMS`
+  const parts = [
+    [channels.value.includes('sms') && sms, channels.value.includes('email') && `${n(c.email)} email`].filter(Boolean).join(' + '),
+  ]
+  if (draftB.value?.varies) parts.push(`A/B on ${ELEMENT_NAME[draftB.value.varies]}`)
+  if (languages.value.length) parts.push(languages.value.map((l) => langName[l] ?? l).join(', '))
+  parts.push(mode.value === 'now' ? 'sent now' : sendAt.value ? `sent ${formatIstanbul(sendAt.value)} (Istanbul)` : 'time not set')
+  return parts.join(' · ')
+})
+
+// Approving is a deliberate two-step: the first click arms it, the second sends.
+// Back, Esc, any edit, a changed send time, or 8 s of waiting disarms it.
+const confirming = ref(false)
+const timedOut = ref(false)
+let confirmTimer
+let armedAt = 0
+function cancelConfirm() {
+  confirming.value = false
+  clearTimeout(confirmTimer)
+}
+function onApprove() {
+  if (!confirming.value) {
+    confirming.value = true
+    timedOut.value = false
+    armedAt = Date.now()
+    clearTimeout(confirmTimer)
+    confirmTimer = setTimeout(() => {
+      cancelConfirm()
+      timedOut.value = true
+    }, 8000)
+    return
+  }
+  if (Date.now() - armedAt < 400) return // a double-click must not arm and confirm in one gesture
+  cancelConfirm()
+  approve()
+}
+watch([canApprove, mode, sendAtLocal, draftB], () => {
+  cancelConfirm()
+  timedOut.value = false
+})
+onBeforeUnmount(() => clearTimeout(confirmTimer))
+
 async function approve() {
   approving.value = true
   problem.value = ''
@@ -224,11 +343,14 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
       <textarea id="brief" v-model="brief" rows="6" maxlength="2000"
         placeholder="Describe the audience, the offer and the tone, in Turkish or English." />
       <div class="row">
-        <button type="button" :disabled="!brief.trim() || stage === 'reading' || stage === 'writing'" @click="generate">
-          {{ stage === 'reading' ? 'Reading the brief…' : campaign ? 'Update from brief' : 'Create campaign' }}
+        <button type="button" :class="{ secondary: campaign }" :disabled="!brief.trim() || stage === 'reading' || stage === 'writing'" @click="guarded('brief', generate)">
+          {{ stage === 'reading' ? 'Reading the brief…' : replaceArmed === 'brief' ? 'Replace edited drafts' : campaign ? 'Update from brief' : 'Create campaign' }}
         </button>
         <button v-if="!brief" type="button" class="link" @click="brief = sample">Use the sample brief</button>
       </div>
+      <p v-if="replaceArmed" class="replace-note" role="status">
+        This writes new drafts and your edits are lost. Click again to replace them, or keep editing.
+      </p>
 
       <div v-if="unsupported.length" class="notice error" role="alert">
         <p><strong>Bu kısmı anlayamadım:</strong> {{ unsupported.join('; ') }}</p>
@@ -245,7 +367,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
         <RuleChips :rule="campaign.rule" :busy="ruleBusy" :disabled="stage === 'writing'" @apply="applyRule" />
         <div v-if="regenerate" class="notice">
           <p>The audience now has different languages than the drafts.</p>
-          <button type="button" class="secondary" @click="write">Write drafts again</button>
+          <button type="button" class="secondary" @click="guarded('write', write)">{{ replaceArmed === 'write' ? 'Replace edited drafts' : 'Write drafts again' }}</button>
         </div>
       </template>
     </section>
@@ -258,46 +380,53 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
         <button type="button" class="secondary" @click="write">Write drafts</button>
       </div>
       <template v-else>
-        <div v-if="draftB" class="tabs ab" role="tablist" aria-label="A/B variant">
-          <button role="tab" type="button" :aria-selected="side === 'a'" :class="{ active: side === 'a' }" @click="side = 'a'">A · control</button>
-          <button role="tab" type="button" :aria-selected="side === 'b'" :class="{ active: side === 'b' }" @click="side = 'b'">
-            B · tests {{ ELEMENT_NAME[draftB.varies] ?? '…' }}</button>
+        <div v-if="draftB" class="tabrow">
+          <div class="tabs ab" role="tablist" aria-label="A/B variant" @keydown="tabKeys">
+            <button id="tab-a" role="tab" type="button" :aria-selected="side === 'a'" :aria-controls="panelIds" :tabindex="side === 'a' ? 0 : -1"
+              :class="{ active: side === 'a' }" @click="side = 'a'">A · control</button>
+            <button id="tab-b" role="tab" type="button" :aria-selected="side === 'b'" :aria-controls="panelIds" :tabindex="side === 'b' ? 0 : -1"
+              :class="{ active: side === 'b' }" @click="side = 'b'">
+              B · tests {{ ELEMENT_NAME[draftB.varies] ?? '…' }}</button>
+          </div>
           <button v-if="stage === 'ready'" type="button" class="link" @click="dropB">Send A only</button>
         </div>
         <p v-if="draftB && stage === 'ready'" class="muted ab-note">
           Half the audience gets A, half gets B. Only the {{ ELEMENT_NAME[draftB.varies] }} differs; the dashboard compares click-through rates.
         </p>
         <p v-if="side === 'b' && bVariesErrors.length" class="error" role="alert">{{ bVariesErrors.join(' ') }}</p>
-        <div class="tabs" role="tablist" aria-label="Language">
-          <button v-for="l in languages" :key="l" role="tab" type="button" :aria-selected="lang === l"
-            :class="{ active: lang === l }" @click="lang = l">{{ langName[l] }}</button>
+        <div class="tabs" role="tablist" aria-label="Language" @keydown="tabKeys">
+          <button v-for="l in languages" :id="`tab-lang-${l}`" :key="l" role="tab" type="button" :aria-selected="lang === l"
+            :aria-controls="`panel-${l}`" :tabindex="lang === l ? 0 : -1" :class="{ active: lang === l }" @click="lang = l">{{ langName[l] }}</button>
           <span v-if="stage === 'writing'" class="writing" aria-live="polite">
             Claude is writing{{ attempt > 1 ? ` (fixing round ${attempt - 1})` : '' }}…
           </span>
         </div>
         <template v-for="l in languages" :key="l">
-          <div v-show="lang === l" class="drafts" role="tabpanel">
+          <div v-show="lang === l" :id="`panel-${l}`" class="drafts" role="tabpanel" :aria-labelledby="`tab-lang-${l}`">
             <ChannelEditor v-if="channels.includes('sms')" :id="`${pre}${l}-sms`" label="SMS" kind="sms"
               :model-value="field(l, 'sms', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
-              :locked="locked('sms', 'body')" :server-errors="serverErrors(errPath(l, 'sms', 'body'))"
+              :locked="locked('sms', 'body')" :compare="compareA(l, 'sms', 'body')" :server-errors="serverErrors(errPath(l, 'sms', 'body'))"
               @update:model-value="edit(l, 'sms', 'body', $event)" @validity="local[`${pre}${l}-sms`] = $event" />
+            <figure v-if="channels.includes('sms') && stage === 'ready'" class="proof" data-test="rendered-sms">
+              <figcaption>{{ preview.first_name }} from {{ preview.city }} receives</figcaption>
+              <p class="bubble">{{ render(field(l, 'sms', 'body'), preview) }}</p>
+            </figure>
             <template v-if="channels.includes('email')">
               <ChannelEditor :id="`${pre}${l}-subject`" label="Email subject" kind="subject"
                 :model-value="field(l, 'email', 'subject')" :longest="campaign.longest" :streaming="stage !== 'ready'"
-                :locked="locked('email', 'subject')" :server-errors="serverErrors(errPath(l, 'email', 'subject'))"
+                :locked="locked('email', 'subject')" :compare="compareA(l, 'email', 'subject')" :server-errors="serverErrors(errPath(l, 'email', 'subject'))"
                 @update:model-value="edit(l, 'email', 'subject', $event)" @validity="local[`${pre}${l}-subject`] = $event" />
               <ChannelEditor :id="`${pre}${l}-body`" label="Email body" kind="body"
                 :model-value="field(l, 'email', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
-                :locked="locked('email', 'body')" :server-errors="serverErrors(errPath(l, 'email', 'body'))"
+                :locked="locked('email', 'body')" :compare="compareA(l, 'email', 'body')" :server-errors="serverErrors(errPath(l, 'email', 'body'))"
                 @update:model-value="edit(l, 'email', 'body', $event)" @validity="local[`${pre}${l}-body`] = $event" />
             </template>
             <details v-if="stage === 'ready'" class="preview">
-              <summary>Preview as {{ preview.first_name }} from {{ preview.city }}</summary>
+              <summary>Change the sample person{{ channels.includes('email') ? ' and preview the email' : '' }}</summary>
               <div class="row">
                 <label>First name <input v-model="preview.first_name" /></label>
                 <label>City <input v-model="preview.city" /></label>
               </div>
-              <p v-if="channels.includes('sms')" class="bubble">{{ render(field(l, 'sms', 'body'), preview) }}</p>
               <p v-if="channels.includes('email')"><strong>{{ render(field(l, 'email', 'subject'), preview) }}</strong></p>
               <p v-if="channels.includes('email')" class="mail">{{ render(field(l, 'email', 'body'), preview) }}</p>
             </details>
@@ -306,13 +435,21 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
       </template>
     </section>
 
-    <footer v-if="campaign" class="approve">
-      <p v-if="problem" class="error" role="alert">{{ problem }}</p>
-      <p v-else-if="mode === 'schedule' && !sendAtLocal" class="muted">Pick a send time.</p>
-      <p v-else-if="mode === 'schedule' && !scheduleOK" class="error">Pick a time between 1 minute and 30 days from now.</p>
-      <p v-else-if="stage === 'ready' && !canApprove && !saving" class="muted">Fix the highlighted fields to approve.</p>
-      <p v-else-if="saving" class="muted">Saving…</p>
-      <p v-else class="muted">Nothing is sent until you approve.</p>
+    <footer v-if="campaign" class="approve" :class="{ armed: confirming }" @keydown.esc="cancelConfirm">
+      <div class="summary">
+        <p class="recap" data-test="recap">{{ recap }}</p>
+        <p v-if="problem" class="error" role="alert">{{ problem }}</p>
+        <div v-else class="status" aria-live="polite">
+          <p v-if="stage === 'reading' || stage === 'writing'" class="muted">Drafts are still being written.</p>
+          <p v-else-if="mode === 'schedule' && !sendAtLocal" class="muted">Pick a send time.</p>
+          <p v-else-if="mode === 'schedule' && !scheduleOK" class="error">Pick a time between 1 minute and 30 days from now.</p>
+          <p v-else-if="saving" class="muted">Saving…</p>
+          <p v-else-if="stage === 'ready' && !canApprove" class="muted">Fix the highlighted fields to approve.</p>
+          <p v-else-if="confirming" class="confirm-note">Check the summary, then confirm. Back or Esc cancels.</p>
+          <p v-else-if="timedOut" class="muted">Confirm timed out. Nothing was sent; click again to send.</p>
+          <p v-else class="muted">Nothing is sent until you approve. Consent is checked again at send time.</p>
+        </div>
+      </div>
       <fieldset class="when">
         <legend class="sr-only">When to send</legend>
         <input id="when-now" v-model="mode" type="radio" name="when" value="now" />
@@ -324,12 +461,9 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
         </label>
       </fieldset>
       <button v-if="dirty && !saving" type="button" class="secondary" @click="queueSave">Save edits</button>
-      <button type="button" :disabled="!canApprove || approving" @click="approve">
-        <template v-if="mode === 'schedule'">
-          Schedule {{ total.toLocaleString('tr-TR') }} message{{ total === 1 ? '' : 's' }}<template v-if="sendAt"> for {{ formatIstanbul(sendAt) }}</template>
-        </template>
-        <template v-else-if="draftB">Send A/B test to {{ total.toLocaleString('tr-TR') }} message{{ total === 1 ? '' : 's' }}</template>
-        <template v-else>Approve and send {{ total.toLocaleString('tr-TR') }} message{{ total === 1 ? '' : 's' }}</template>
+      <button v-if="confirming" type="button" class="secondary" @click="cancelConfirm">Back</button>
+      <button type="button" :class="{ confirming }" :disabled="!canApprove || approving" @click="onApprove">
+        {{ confirming ? confirmLabel : approveLabel }}
       </button>
     </footer>
   </div>
@@ -346,11 +480,14 @@ h2 { font-size: 20px; margin: 8px 0 0; }
 #brief { width: 100%; font: inherit; padding: 12px; border: 1px solid var(--line); border-radius: 6px; line-height: 1.5; resize: vertical; }
 .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .count { margin: 0; }
-.count strong { font-size: 28px; font-weight: 600; margin-right: 4px; }
+.count strong { font-size: 28px; font-weight: 600; margin-right: 4px; font-variant-numeric: tabular-nums; }
 .count span { color: var(--muted); margin-left: 6px; }
 .notice { padding: 12px 14px; border-radius: 6px; background: var(--warn-bg); display: grid; gap: 8px; }
 .notice p { margin: 0; }
 .notice.error { background: var(--error-bg); color: var(--error); }
+.tabrow { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+.tabrow .tabs { border-bottom: 0; }
+.tabrow .link { margin-left: auto; font-size: 14px; }
 .tabs { display: flex; gap: 4px; align-items: center; border-bottom: 1px solid var(--line); }
 .tabs button { border: 0; background: none; padding: 8px 12px; font: inherit; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
 .tabs button.active { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
@@ -360,13 +497,22 @@ h2 { font-size: 20px; margin: 8px 0 0; }
 .preview summary { cursor: pointer; color: var(--muted); }
 .preview label { display: grid; font-size: 13px; color: var(--muted); }
 .preview input { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; }
+.proof { margin: 0; display: grid; gap: 4px; }
+.proof figcaption { color: var(--muted); font-size: 13px; }
 .bubble { background: var(--bubble); padding: 10px 14px; border-radius: 16px 16px 16px 4px; max-width: 46ch; }
 .mail { white-space: pre-wrap; max-width: 66ch; }
 .approve {
   grid-area: approve; position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center;
-  gap: 16px; padding: 14px 18px; background: #fff; border: 1px solid var(--line); border-radius: 8px;
+  gap: 16px; padding: 14px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
 }
 .approve p { margin: 0; }
+.summary { display: grid; gap: 2px; min-width: 0; }
+.recap { font-weight: 600; font-variant-numeric: tabular-nums; }
+.confirm-note { color: var(--ink); }
+/* The one sanctioned exception to the One Ink Rule (DESIGN.md): the armed send turns Verdigris. */
+.approve.armed { background: var(--bubble); border-color: var(--ok); }
+.approve button.confirming { background: var(--ok); border-color: var(--ok); }
+.replace-note { margin: 0; padding: 8px 12px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); font-size: 14px; }
 .muted { color: var(--muted); }
 .when { border: 0; margin: 0 0 0 auto; padding: 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .when .at { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 14px; }
@@ -374,5 +520,8 @@ h2 { font-size: 20px; margin: 8px 0 0; }
 .error { color: var(--error); }
 @media (max-width: 860px) {
   .workspace { grid-template-columns: 1fr; grid-template-areas: 'left' 'right' 'approve'; padding: 16px; }
+  .approve { flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; }
+  .summary { flex-basis: 100%; }
+  .when { margin-left: 0; }
 }
 </style>

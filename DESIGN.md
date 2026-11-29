@@ -170,7 +170,7 @@ A restrained cool palette: one dark ink for authority, one teal signal, and pair
 
 ### Named Rules
 
-**The One Ink Rule.** Deep Indigo is the only color for text and primary actions. No second brand color carries a button or a heading.
+**The One Ink Rule.** Deep Indigo is the only color for text and primary actions. No second brand color carries a button or a heading. The one exception is the armed send: once the approve is clicked and waits for its confirm, the button fills with Verdigris and the approve bar takes the SMS Bubble wash, so the moment of commitment looks different from everything else.
 
 **The Wash-Not-Block Rule.** Status colors appear as text on their pale wash, or as a thin bar segment. Never fill a large area with solid amber or red.
 
@@ -224,6 +224,7 @@ Corners are gently rounded and grow with the size of the element: 4px for small 
 - **Secondary:** Deep Indigo text on white with the same indigo border.
 - **Link:** underlined indigo text with no padding or background. It is used for inline actions such as "Use the sample brief".
 - **Disabled:** 45% opacity with a not-allowed cursor.
+- **Armed send:** approving takes two clicks. After the first, the button reads "Confirm: send N messages" and fills with Verdigris, and the approve bar turns SMS Bubble with a Verdigris border. A second click within 400 ms of the first is ignored. After 8 s the confirm disarms and the status line says so.
 - **Focus:** a 3px Verdigris outline with a 2px offset, applied to every focusable element.
 
 ### Tabs
@@ -235,13 +236,14 @@ Corners are gently rounded and grow with the size of the element: 4px for small 
 
 - **Text area:** a white fill, 1px Hairline border, 6px corners and 10px × 12px padding. Long fields such as the brief and email body resize vertically.
 - **SMS text area:** filled with SMS Bubble and shaped like a bubble.
-- **Limit ruler:** a 4px track under each editor that fills with Verdigris. It turns Alert Red past the limit, next to a tabular "n / max" counter. It animates in 0.15s and stays still under `prefers-reduced-motion`.
+- **Proof bubble:** once drafts are ready, each SMS editor is followed by the rendered message as a sample recipient receives it ("Ayşe from İstanbul receives"), in a read-only SMS bubble with a muted 13px caption.
+- **Limit ruler:** a 4px track under each editor that fills with Verdigris. It turns Alert Red past the limit, next to a tabular "n/max · k SMS parts" counter. For SMS with Turkish letters (UCS-2), thin Panel White ticks mark where the next billed part starts (70 and 134 characters), and the fill turns Caution Amber once the SMS needs more than one part. It animates in 0.15s and stays still under `prefers-reduced-motion`.
 - **Invalid:** the border turns Alert Red, and the errors list in red 13px text below the field.
 - **Locked (B tab):** the text area dims to 60% opacity with a not-allowed cursor and a muted "· same as A" note.
 
 ### Rule Chips
 
-- **Style:** a white chip with a 1px Hairline border, 4px corners and a 3px Deep Indigo left edge. Each chip holds a condition with inline selects and inputs, plus a muted × that turns red on hover.
+- **Style:** a white chip with a 1px Hairline border on all sides and 4px corners. There is no one-sided accent bar. Each chip holds a condition with inline selects and inputs, plus a muted × that turns red on hover.
 - **Use:** the editable audience rule in the composer.
 
 ### Cards / Panels
@@ -271,7 +273,7 @@ Corners are gently rounded and grow with the size of the element: 4px for small 
 
 ### Do:
 
-- **Do** use the CSS variables in `web/src/style.css` (`--ink`, `--ok`, `--line`, `--muted` and the others). Never hard-code their hex values.
+- **Do** use the CSS variables in `web/src/style.css` (`--ink`, `--ok`, `--line`, `--muted`, `--panel` for Panel White, and the others). Never hard-code their hex values.
 - **Do** raise a surface with white and a 1px Hairline border, with 8px corners for panels and 6px for controls.
 - **Do** show status as text on its wash: amber on `--warn-bg`, red on `--error-bg`.
 - **Do** use tabular figures for every live or compared number.

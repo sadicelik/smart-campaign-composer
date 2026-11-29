@@ -36,7 +36,7 @@ const route = computed(() => {
 </template>
 
 <style>
-.top { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 24px; border-bottom: 1px solid var(--line); background: #fff; }
+.top { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
 .top h1 { font-size: 18px; margin: 0; letter-spacing: -0.01em; }
 .top a { color: var(--ink); text-decoration: none; }
 .top nav { display: flex; gap: 20px; }

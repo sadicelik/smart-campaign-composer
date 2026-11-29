@@ -13,10 +13,28 @@ describe('ChannelEditor', () => {
     expect(w.emitted('validity').at(-1)).toEqual([false])
   })
 
-  it('shows encoding and segments for SMS', () => {
+  it('shows SMS parts in plain words, with the encoding as a tooltip', () => {
     const w = mount(ChannelEditor, { props: { ...base, modelValue: 'Merhaba Şule' } })
-    expect(w.get('[data-test=counter]').text()).toContain('UCS-2')
-    expect(w.get('[data-test=counter]').text()).toContain('1 segment')
+    expect(w.get('[data-test=counter]').text()).toContain('1 SMS part')
+    expect(w.get('[data-test=counter]').text()).not.toContain('UCS-2')
+    expect(w.get('[data-test=counter]').attributes('title')).toBe('UCS-2 encoding')
+    expect(w.find('[data-test=parts-hint]').exists()).toBe(false)
+  })
+
+  it('marks billed-part boundaries on the ruler and turns it amber past one part', () => {
+    const one = mount(ChannelEditor, { props: { ...base, modelValue: 'Şule' } })
+    expect(one.findAll('[data-test=ruler-tick]')).toHaveLength(2) // UCS-2: at 70 and 134
+    expect(one.get('[data-test=ruler-fill]').classes()).not.toContain('multi')
+    const two = mount(ChannelEditor, { props: { ...base, modelValue: 'Ş'.repeat(80) } })
+    expect(two.get('[data-test=ruler-fill]').classes()).toContain('multi')
+    const gsm = mount(ChannelEditor, { props: { ...base, modelValue: 'Hello' } })
+    expect(gsm.findAll('[data-test=ruler-tick]')).toHaveLength(0) // one GSM-7 part fits the whole limit
+  })
+
+  it('explains why Turkish letters make a multi-part SMS', () => {
+    const w = mount(ChannelEditor, { props: { ...base, modelValue: 'Ş'.repeat(80) } })
+    expect(w.get('[data-test=counter]').text()).toContain('2 SMS parts')
+    expect(w.get('[data-test=parts-hint]').text()).toContain('67 characters per part')
   })
 
   it('explains a malformed placeholder', () => {

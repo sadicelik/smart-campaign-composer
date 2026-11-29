@@ -115,7 +115,9 @@ describe('Composer', () => {
     expect(button.text()).toMatch(/^Schedule 11 messages for \d+ \w+ \d\d:\d\d$/)
     expect(button.attributes('disabled')).toBeUndefined()
     api.approve.mockResolvedValue({ created: 11, status: 'scheduled' })
-    await button.trigger('click')
+    await button.trigger('click') // arms
+    vi.advanceTimersByTime(500)
+    await button.trigger('click') // confirms
     await flushPromises()
     expect(api.approve.mock.calls[0][2]).toBe(new Date(local + ':00+03:00').toISOString())
   })
@@ -159,6 +161,8 @@ describe('Composer', () => {
     await flushPromises()
     await w.get('#brief').setValue('yeni brief')
     const button = w.findAll('button').find((b) => b.text() === 'Update from brief')
+    await button.trigger('click') // a reopened draft may hold edits: the first click only asks
+    expect(api.putBrief).not.toHaveBeenCalled()
     await button.trigger('click')
     await flushPromises()
     expect(api.putBrief).toHaveBeenCalledWith(7, 'yeni brief', 5)
@@ -174,6 +178,151 @@ describe('Composer', () => {
     await flushPromises()
     expect(api.create).toHaveBeenCalledTimes(1)
     expect(api.putBrief).toHaveBeenCalledWith(7, 'değişen brief', 3)
+  })
+})
+
+describe('Composer layout', () => {
+  it('offers Update audience only after the chips change', async () => {
+    const w = await ready()
+    const update = () => w.findAll('button').find((b) => b.text() === 'Update audience')
+    expect(update()).toBeUndefined()
+    await w.findAll('input[type=checkbox]')[1].trigger('change')
+    expect(update()).toBeTruthy()
+  })
+
+  it('demotes Update from brief once a campaign exists', async () => {
+    const w = await ready()
+    expect(w.findAll('button').find((b) => b.text() === 'Update from brief').classes()).toContain('secondary')
+  })
+})
+
+describe('Composer errors', () => {
+  it('names fields in the marketer\'s words when generation fails', async () => {
+    const w = await ready()
+    handlers.generate.error({ message: 'The model\'s answer did not pass validation.', details: [{ path: 'b.content.tr.sms.body', msg: 'too long' }] })
+    await flushPromises()
+    expect(w.get('[role=alert]').text()).toContain('Turkish SMS (B): too long')
+    expect(w.get('[role=alert]').text()).not.toContain('b.content')
+  })
+})
+
+describe('Composer accessibility', () => {
+  it('wires tabs to their panels and moves between them with arrow keys', async () => {
+    const w = await ready({ languages: ['en', 'tr'], content: { ...content, en: content.tr } })
+    const tabs = w.findAll('[role=tablist][aria-label=Language] [role=tab]')
+    expect(tabs[1].attributes('aria-controls')).toBe('panel-tr')
+    expect(w.get('#panel-tr').attributes('aria-labelledby')).toBe('tab-lang-tr')
+    expect(tabs[1].attributes('tabindex')).toBe('0') // Turkish is selected first
+    expect(tabs[0].attributes('tabindex')).toBe('-1')
+    await tabs[1].trigger('keydown', { key: 'ArrowLeft' })
+    expect(tabs[0].attributes('aria-selected')).toBe('true')
+  })
+
+  it('names the condition each remove button removes', async () => {
+    const w = await ready({ rule: { conditions: [{ field: 'city', op: 'eq', value: 'İstanbul' }], channels: ['sms', 'email'], unsupported: [] } })
+    expect(w.get('button.remove').attributes('aria-label')).toBe('Remove condition: city is İstanbul')
+  })
+})
+
+describe('Composer regenerate', () => {
+  const updateButton = (w) => w.findAll('button').find((b) => ['Update from brief', 'Replace edited drafts'].includes(b.text()))
+
+  it('regenerates untouched drafts at once', async () => {
+    const w = await ready()
+    api.putBrief.mockResolvedValue(view({ version: 4 }))
+    await updateButton(w).trigger('click')
+    await flushPromises()
+    expect(api.putBrief).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks before replacing edited drafts', async () => {
+    const w = await ready()
+    api.putContent.mockResolvedValue(view({ content, version: 4 }))
+    await w.get('#tr-sms').setValue('Benim metnim')
+    api.putBrief.mockResolvedValue(view({ version: 5 }))
+    await updateButton(w).trigger('click')
+    expect(api.putBrief).not.toHaveBeenCalled()
+    expect(updateButton(w).text()).toBe('Replace edited drafts')
+    expect(w.text()).toContain('your edits are lost')
+    await updateButton(w).trigger('click')
+    await flushPromises()
+    expect(api.putBrief).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Composer approve', () => {
+  const confirmButton = (w) => w.findAll('button').find((b) => b.text().startsWith('Confirm:'))
+
+  it('recaps channels, languages and time next to the approve', async () => {
+    const w = await ready()
+    expect(w.get('[data-test=recap]').text()).toContain('sent now')
+    expect(w.get('[data-test=recap]').text()).toContain('Turkish')
+  })
+
+  it('estimates billed SMS parts in the recap when Turkish copy splits', async () => {
+    const long = { tr: { ...content.tr, sms: { body: 'Ş'.repeat(90) } } }
+    const w = await ready({ content: long })
+    handlers.generate.done({ content: structuredClone(long), content_b: null, version: 3, errors: [] })
+    await flushPromises()
+    expect(w.get('[data-test=recap]').text()).toContain('5 SMS (~10 parts)')
+  })
+
+  it('shows the rendered SMS as the sample person receives it', async () => {
+    const w = await ready()
+    expect(w.get('[data-test=rendered-sms]').text()).toContain('Merhaba Ayşe')
+  })
+
+  it('needs a second click to send', async () => {
+    const w = await ready()
+    api.approve.mockResolvedValue({ created: 11, status: 'approved' })
+    await approveButton(w).trigger('click')
+    expect(api.approve).not.toHaveBeenCalled()
+    expect(confirmButton(w).text()).toMatch(/^Confirm: send \d+ messages?$/)
+    vi.advanceTimersByTime(500)
+    await confirmButton(w).trigger('click')
+    await flushPromises()
+    expect(api.approve).toHaveBeenCalledTimes(1)
+  })
+
+  it('Back, Esc, an edit or waiting disarms the confirm', async () => {
+    const w = await ready()
+    await approveButton(w).trigger('click')
+    await w.findAll('button').find((b) => b.text() === 'Back').trigger('click')
+    expect(confirmButton(w)).toBeUndefined()
+
+    await approveButton(w).trigger('click')
+    await w.get('footer').trigger('keydown', { key: 'Escape' })
+    expect(confirmButton(w)).toBeUndefined()
+
+    await approveButton(w).trigger('click')
+    await w.get('#tr-sms').setValue('Yeni metin')
+    expect(confirmButton(w)).toBeUndefined()
+  })
+
+  it('disarms after 8 seconds and says so', async () => {
+    const w = await ready()
+    await approveButton(w).trigger('click')
+    vi.advanceTimersByTime(8000)
+    await flushPromises()
+    expect(confirmButton(w)).toBeUndefined()
+    expect(api.approve).not.toHaveBeenCalled()
+    expect(w.get('footer').text()).toContain('Confirm timed out')
+  })
+
+  it('ignores a double-click: arming and confirming need two separate clicks', async () => {
+    const w = await ready()
+    await approveButton(w).trigger('click')
+    await confirmButton(w).trigger('click') // same instant: ignored
+    await flushPromises()
+    expect(api.approve).not.toHaveBeenCalled()
+    expect(confirmButton(w)).toBeTruthy()
+  })
+
+  it('looks armed: the footer and button switch to the go colour', async () => {
+    const w = await ready()
+    await approveButton(w).trigger('click')
+    expect(w.get('footer').classes()).toContain('armed')
+    expect(confirmButton(w).classes()).toContain('confirming')
   })
 })
 
@@ -193,7 +342,7 @@ describe('Composer A/B', () => {
     expect(w.get('#b-tr-sms').attributes('readonly')).toBeUndefined()
     expect(w.get('#b-tr-subject').attributes('readonly')).toBeDefined()
     expect(approveButton(w)).toBeUndefined()
-    expect(w.findAll('button').some((b) => b.text().startsWith('Send A/B test to'))).toBe(true)
+    expect(w.findAll('button').some((b) => b.text().startsWith('Send A/B test:'))).toBe(true)
   })
 
   it('editing a shared field in A mirrors it into B', async () => {
@@ -206,6 +355,14 @@ describe('Composer A/B', () => {
     expect(a.tr.email.subject).toBe('Yeni konu')
     expect(b.content.tr.email.subject).toBe('Yeni konu')
     expect(b.content.tr.sms.body).toBe('Son şans {{first_name}}!')
+  })
+
+  it("B shows A's version of the element under test, and Send A only sits outside the tablist", async () => {
+    const w = await abReady()
+    await tab(w, 'B · tests SMS text').trigger('click')
+    expect(w.get('[data-test=compare]').text()).toBe('A: ' + content.tr.sms.body)
+    expect(w.findAll('[data-test=compare]')).toHaveLength(1) // only the varied element
+    expect(w.get('[role=tablist]').text()).not.toContain('Send A only')
   })
 
   it('Send A only drops B', async () => {

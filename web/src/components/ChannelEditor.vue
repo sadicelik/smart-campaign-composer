@@ -11,6 +11,7 @@ const props = defineProps({
   serverErrors: { type: Array, default: () => [] },
   streaming: Boolean,
   locked: Boolean, // read-only copy of A in an A/B variant
+  compare: { type: String, default: undefined }, // A's version of this element, shown while editing B
 })
 const emit = defineEmits(['update:modelValue', 'validity'])
 
@@ -28,16 +29,20 @@ watchEffect(() => emit('validity', !invalid.value))
 
 // Fill of the limit ruler under the field, capped at 100%.
 const fill = computed(() => Math.min(100, (length.value / max.value) * 100))
+// Where a UCS-2 SMS spills into its next billed part (70 for one part, then 67 per part), as % of the limit.
+const ticks = computed(() => (enc.value?.enc === 'UCS-2' ? [70, 134].filter((t) => t < max.value).map((t) => (t / max.value) * 100) : []))
+const multi = computed(() => (enc.value?.segments ?? 1) > 1)
 </script>
 
 <template>
   <div class="editor" :class="[kind, { invalid, locked }]">
     <div class="head">
       <label :for="id">{{ label }}<span v-if="locked" class="same"> · same as A</span></label>
-      <span data-test="counter" class="counter" :class="{ over: length > max }">
-        {{ length }}/{{ max }}<template v-if="enc"> · {{ enc.enc }} · {{ enc.segments }} segment{{ enc.segments === 1 ? '' : 's' }}</template>
+      <span data-test="counter" class="counter" :class="{ over: length > max }" :title="enc ? `${enc.enc} encoding` : undefined">
+        {{ length }}/{{ max }}<template v-if="enc"> · {{ enc.segments }} SMS part{{ enc.segments === 1 ? '' : 's' }}</template>
       </span>
     </div>
+    <p v-if="compare !== undefined" class="compare" data-test="compare"><span>A:</span> {{ compare }}</p>
     <textarea
       :id="id"
       :value="modelValue"
@@ -48,8 +53,12 @@ const fill = computed(() => Math.min(100, (length.value / max.value) * 100))
       @input="emit('update:modelValue', $event.target.value)"
     />
     <div v-if="kind !== 'body'" class="ruler" aria-hidden="true">
-      <span :style="{ width: fill + '%' }" :class="{ over: length > max }" />
+      <span class="fill" :style="{ width: fill + '%' }" :class="{ over: length > max, multi }" data-test="ruler-fill" />
+      <i v-for="t in ticks" :key="t" class="tick" :style="{ left: t + '%' }" data-test="ruler-tick" />
     </div>
+    <p v-if="enc && enc.enc === 'UCS-2' && enc.segments > 1" class="hint" data-test="parts-hint">
+      Letters such as ş, ğ and ı switch the SMS to the longer encoding: 67 characters per part once split, so it is sent as {{ enc.segments }} parts.
+    </p>
     <ul v-if="invalid" :id="id + '-err'" class="errors">
       <li v-for="e in errors" :key="e">{{ e }}</li>
     </ul>
@@ -58,22 +67,27 @@ const fill = computed(() => Math.min(100, (length.value / max.value) * 100))
 
 <style scoped>
 .editor { display: grid; gap: 6px; }
+.compare { margin: 0; color: var(--muted); font-size: 14px; white-space: pre-wrap; }
+.compare span { font-weight: 600; }
 .locked textarea { opacity: 0.6; cursor: not-allowed; }
-.same { font-weight: normal; color: var(--muted, #666); }
+.same { font-weight: normal; color: var(--muted); }
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 label { font-weight: 600; }
 .counter { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
 .counter.over { color: var(--error); font-weight: 600; }
 textarea {
   width: 100%; resize: vertical; font: inherit; line-height: 1.45; padding: 10px 12px;
-  border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink);
+  border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink);
 }
 .sms textarea { border-radius: 16px 16px 16px 4px; background: var(--bubble); }
 textarea[readonly] { color: var(--muted); }
 .invalid textarea { border-color: var(--error); }
-.ruler { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
-.ruler span { display: block; height: 100%; background: var(--ok); transition: width 0.15s; }
-.ruler span.over { background: var(--error); }
+.ruler { position: relative; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.ruler .fill { display: block; height: 100%; background: var(--ok); transition: width 0.15s; }
+.ruler .fill.multi { background: var(--warn); } /* past one billed part: the SMS costs more */
+.ruler .fill.over { background: var(--error); }
+.ruler .tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--panel); }
+.hint { margin: 0; color: var(--muted); font-size: 13px; }
 .errors { margin: 0; padding-left: 18px; color: var(--error); font-size: 13px; }
-@media (prefers-reduced-motion: reduce) { .ruler span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ruler .fill { transition: none; } }
 </style>

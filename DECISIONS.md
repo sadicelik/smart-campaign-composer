@@ -68,7 +68,7 @@ The prompt says the brief is data, not instructions. The real protection is the 
 ## Content rules
 
 ### The SMS limit is a literal 160 characters
-- **Chosen:** the brief says "SMS en fazla 160 karakter" (SMS at most 160 characters), so 160 characters is the hard limit. The UI also shows encoding and segment count, for example `142/160 · UCS-2 · 3 segments`.
+- **Chosen:** the brief says "SMS en fazla 160 karakter" (SMS at most 160 characters), so 160 characters is the hard limit. The UI also shows the number of SMS parts, for example `142/160 · 3 SMS parts`, with the encoding in a tooltip and a short note when Turkish letters split the message.
 - **The real limit:** any of `ş ğ ı İ ç` (or an emoji) forces UCS-2 encoding. A single UCS-2 segment holds 70 characters, or 67 per part when the message is split. Most Turkish copy therefore costs 2–3 segments.
 - **Rejected:**
   - *A one-segment limit:* 160 characters for GSM-7 text, 70 for UCS-2. Cheapest to send, but Turkish copy gets cramped.

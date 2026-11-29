@@ -23,6 +23,14 @@ const cityList = (c) => (Array.isArray(c.value) ? c.value.join(', ') : c.value)
 const setCity = (c, text) => {
   c.value = c.op === 'in' ? text.split(',').map((s) => s.trim()).filter(Boolean) : text
 }
+// Names a condition for its remove button, so a screen reader hears which one goes.
+function describe(c) {
+  if (c.event) return `${c.op === 'did_not' ? 'did not' : 'did'} ${eventNames[c.event] ?? c.event} in the last ${c.within_days} days`
+  if (c.field === 'city') return `city ${c.op === 'in' ? 'is one of' : 'is'} ${cityList(c)}`
+  if (c.field === 'age') return c.op === 'between' ? `age ${c.value[0]} to ${c.value[1]}` : `age ${c.op === 'gte' ? 'at least' : 'at most'} ${c.value}`
+  if (c.field === 'language') return `language is ${c.value === 'tr' ? 'Turkish' : 'English'}`
+  return `${c.field} ${c.op}`
+}
 const dirty = () => JSON.stringify(draft.value) !== JSON.stringify(props.rule)
 </script>
 
@@ -65,7 +73,7 @@ const dirty = () => JSON.stringify(draft.value) !== JSON.stringify(props.rule)
             <option value="en">English</option>
           </select>
         </template>
-        <button v-if="!disabled" type="button" class="remove" :aria-label="'Remove condition ' + (i + 1)"
+        <button v-if="!disabled" type="button" class="remove" :aria-label="'Remove condition: ' + describe(c)"
           @click="draft.conditions.splice(i, 1)">×</button>
       </li>
       <li v-if="!draft.conditions.length" class="everyone">Everyone in the database</li>
@@ -75,7 +83,7 @@ const dirty = () => JSON.stringify(draft.value) !== JSON.stringify(props.rule)
       <label><input type="checkbox" :checked="draft.channels.includes('sms')" @change="toggleChannel('sms')" /> SMS</label>
       <label><input type="checkbox" :checked="draft.channels.includes('email')" @change="toggleChannel('email')" /> Email</label>
     </fieldset>
-    <button v-if="!disabled" type="button" class="secondary" :disabled="busy || !dirty()" @click="emit('apply', draft)">
+    <button v-if="!disabled && dirty()" type="button" class="secondary apply" :disabled="busy" @click="emit('apply', draft)">
       Update audience
     </button>
   </section>
@@ -85,13 +93,14 @@ const dirty = () => JSON.stringify(draft.value) !== JSON.stringify(props.rule)
 .rule { display: grid; gap: 12px; }
 .chips { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .chip {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px 6px 12px;
-  border: 1px solid var(--line); border-left: 3px solid var(--ink); border-radius: 4px; background: #fff;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px 6px 10px;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--panel);
 }
 .chip input, .chip select { font: inherit; padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); }
 .chip input.num { width: 64px; }
-.remove { margin-left: auto; border: 0; background: none; font-size: 18px; line-height: 1; color: var(--muted); cursor: pointer; padding: 2px 6px; }
+.remove { margin-left: auto; border: 0; background: none; font-size: 18px; line-height: 1; color: var(--muted); cursor: pointer; padding: 2px 6px; min-width: 28px; min-height: 28px; }
 .remove:hover { color: var(--error); }
+.apply { justify-self: start; }
 .everyone { color: var(--muted); }
 .channels { border: 0; padding: 0; margin: 0; display: flex; gap: 16px; align-items: center; }
 .channels legend { float: left; margin-right: 8px; color: var(--muted); }

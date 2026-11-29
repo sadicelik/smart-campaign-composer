@@ -32,6 +32,6 @@ const lift = computed(() => `${props.ab.lift >= 0 ? '+' : ''}${Math.round(props.
 
 <style scoped>
 table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line, #ddd); }
+th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
 .verdict { margin: 8px 0 0; }
 </style>
