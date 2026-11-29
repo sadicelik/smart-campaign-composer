@@ -28,6 +28,7 @@ button {
   background: var(--ink); color: var(--panel); cursor: pointer;
 }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
+a.button { display: inline-block; font-weight: 600; padding: 9px 16px; border-radius: 6px; border: 1px solid var(--ink); background: var(--ink); color: var(--panel); text-decoration: none; }
 button.secondary { background: var(--panel); color: var(--ink); }
 button.link { background: none; border: 0; color: var(--ink); text-decoration: underline; padding: 0; font-weight: 400; }
 :focus-visible { outline: 3px solid var(--ok); outline-offset: 2px; }
