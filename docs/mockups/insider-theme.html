@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Send desk · Insider-aligned theme reference</title>
+<!-- Reference mockup, static. Palette and fonts read from insiderone.com's CSS (2026-11-30); no logo or name used. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream: #efebe4;      /* their ground */
+  --cream-2: #e6e0d6;    /* sunken: stage, tracks */
+  --paper: #fafafa;      /* writing surfaces */
+  --white: #ffffff;
+  --ink: #261a28;        /* their ink */
+  --muted: #6b5f6c;      /* 4.9:1 on cream */
+  --line: #d9d1c5;
+  --coral: #f4482b;      /* their accent: decoration only (fails as text on cream) */
+  --action: #d4381d;     /* coral darkened so white text passes 4.5:1 */
+  --action-hover: #b92f17;
+  --error: #b42a14;
+  --aqua: #4edcce;       /* their mint: fills only, ink text on top */
+  --aqua-wash: #d7f5f1;
+  --r-sm: 6px; --r: 14px; --pill: 999px;
+  --head: 'Red Hat Display', system-ui, sans-serif;
+  --body: 'Figtree', system-ui, sans-serif;
+  --mono: 'Red Hat Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-bottom: 120px; }
+body { margin: 0; background: var(--cream); color: var(--ink); font: 16px/1.5 var(--body); }
+a { color: var(--ink); text-underline-offset: 3px; }
+a:hover { color: var(--action); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+h1, h2, h3 { font-family: var(--head); margin: 0; letter-spacing: -0.02em; }
+.num { font-family: var(--head); font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: -0.04em; line-height: .9; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+.muted { color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* buttons: one filled action per screen, the rest are quiet */
+.btn { font: 700 16px/1 var(--body); border-radius: var(--pill); padding: 14px 24px; border: 0; cursor: pointer; }
+.btn-go { background: var(--action); color: var(--white); }
+.btn-go:hover { background: var(--action-hover); }
+.btn-quiet { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); padding: 10px 18px; font-size: 15px; }
+.btn-quiet:hover { background: var(--ink); color: var(--cream); }
+.link { background: none; border: 0; padding: 0; font: 600 15px var(--body); color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.field { width: 100%; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 12px 14px; font: inherit; color: var(--ink); }
+.field:focus { border-color: var(--ink); }
+textarea.field { resize: vertical; }
+
+/* top bar */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 32px; height: 64px; flex-wrap: wrap; }
+.mark { font: 800 20px var(--head); letter-spacing: -0.03em; display: flex; align-items: center; gap: 10px; }
+.mark i { width: 22px; height: 22px; border-radius: 50%; background: conic-gradient(var(--coral) 0 50%, var(--ink) 0); display: inline-block; }
+.top nav { display: flex; gap: 6px; }
+.top nav a { text-decoration: none; padding: 8px 16px; border-radius: var(--pill); font-weight: 600; font-size: 15px; }
+.top nav a[aria-current] { background: var(--ink); color: var(--cream); }
+
+.shell { max-width: 1440px; margin: 0 auto; padding: 0 32px 40px; }
+.screen-label { font: 500 13px var(--mono); color: var(--muted); padding: 40px 0 12px; border-bottom: 1px solid var(--line); margin-bottom: 28px; }
+
+/* head of composer: one lead (the campaign name), steps beside it */
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: 28px; }
+.head h1 { font-size: 44px; font-weight: 800; line-height: 1.05; }
+.head .meta { margin-top: 6px; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.steps li { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: var(--pill); font-weight: 600; font-size: 14px; }
+.steps b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: 12px; }
+.steps .done b { background: var(--aqua); }
+.steps .now { background: var(--white); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.steps .now b { background: var(--ink); color: var(--cream); }
+.steps .later { color: var(--muted); }
+.steps .later b { box-shadow: inset 0 0 0 1.5px var(--line); }
+
+/* three columns: set up / write / see */
+.grid { display: grid; grid-template-columns: minmax(300px, .9fr) minmax(380px, 1.25fr) minmax(320px, 1fr); gap: 40px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 36px; min-width: 0; }
+.group { display: flex; flex-direction: column; gap: 12px; }
+.group > h2 { font-size: 18px; font-weight: 700; display: flex; justify-content: space-between; align-items: baseline; }
+.group > h2 span { font: 500 13px var(--mono); color: var(--muted); letter-spacing: 0; }
+
+/* audience: the big number leads the column */
+.reach { display: flex; align-items: baseline; gap: 12px; }
+.reach .num { font-size: 104px; }
+.consent { display: grid; gap: 10px; margin-top: 4px; }
+.consent div { display: grid; grid-template-columns: 54px 1fr 72px; gap: 12px; align-items: center; font-size: 14px; font-weight: 600; }
+.track { height: 8px; background: var(--cream-2); border-radius: var(--pill); overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--ink); border-radius: var(--pill); }
+.track i.aqua { background: var(--aqua); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 2px; background: var(--white); border-radius: var(--pill); padding: 4px 4px 4px 14px; font-size: 14px; font-weight: 600; }
+.chip button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; font: inherit; cursor: pointer; color: var(--muted); }
+.chip button:hover { background: var(--cream); color: var(--ink); }
+.add { border: 1.5px dashed var(--muted); background: transparent; border-radius: var(--pill); padding: 8px 14px; font: 600 14px var(--body); color: var(--ink); cursor: pointer; }
+
+/* write: a white sheet, the one raised surface */
+.sheet { background: var(--white); border-radius: var(--r); padding: 28px; display: flex; flex-direction: column; gap: 24px; }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.seg { display: inline-flex; background: var(--cream); border-radius: var(--pill); padding: 3px; }
+.seg button { border: 0; background: transparent; border-radius: var(--pill); padding: 7px 16px; font: 700 14px var(--body); color: var(--muted); cursor: pointer; }
+.seg button[aria-selected="true"] { background: var(--ink); color: var(--cream); }
+.editor { display: flex; flex-direction: column; gap: 6px; }
+.editor .row { display: flex; justify-content: space-between; align-items: baseline; }
+.editor label { font-weight: 700; }
+.ruler { position: relative; height: 6px; background: var(--cream-2); border-radius: var(--pill); }
+.ruler i { position: absolute; inset: 0 auto 0 0; background: var(--ink); border-radius: var(--pill); }
+.ruler s { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--muted); }
+.hint { font-size: 14px; color: var(--muted); margin: 0; }
+.err { font-size: 14px; color: var(--error); font-weight: 600; margin: 0; }
+.writing { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+.writing i { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); }
+
+/* see: the proof stand, recipient picker built into the phone */
+.stage { position: sticky; top: 16px; background: var(--cream-2); border-radius: var(--r); padding: 24px; display: flex; flex-direction: column; gap: 20px; align-items: center; }
+.phone { width: 272px; background: var(--ink); border-radius: 40px; padding: 10px; }
+.screen { background: var(--paper); border-radius: 31px; padding: 14px 14px 22px; min-height: 330px; display: flex; flex-direction: column; gap: 12px; }
+.who { align-self: center; display: flex; align-items: center; gap: 6px; background: var(--white); border-radius: var(--pill); padding: 4px 6px 4px 4px; font-size: 13px; font-weight: 600; }
+.who .av { width: 26px; height: 26px; border-radius: 50%; background: var(--aqua); display: inline-grid; place-items: center; font-weight: 800; font-size: 12px; }
+.who select { border: 0; background: transparent; font: inherit; color: var(--ink); }
+.bubble { background: var(--white); border-radius: 18px 18px 18px 4px; padding: 11px 13px; font-size: 14px; line-height: 1.45; }
+.cap { font: 500 11px var(--mono); color: var(--muted); }
+.mail { width: 100%; background: var(--white); border-radius: var(--r); overflow: hidden; }
+.mail .from { padding: 10px 16px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--cream); }
+.mail .body { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow: auto; }
+.mail strong { font: 700 17px/1.3 var(--head); }
+.mail p { margin: 0; font-size: 14px; white-space: pre-wrap; }
+
+/* approve bar */
+.approve { position: sticky; bottom: 16px; margin-top: 40px; background: var(--white); border-radius: var(--pill); padding: 10px 10px 10px 28px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; box-shadow: 0 10px 30px rgba(38, 26, 40, .14); }
+.recap { display: flex; gap: 22px; flex-wrap: wrap; font-size: 15px; }
+.recap b { font-family: var(--head); }
+.approve .right { display: flex; gap: 14px; align-items: center; }
+
+/* dashboard */
+.dash-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 32px; }
+.dash-head h1 { font-size: 44px; font-weight: 800; line-height: 1.05; margin-top: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; border-radius: var(--pill); padding: 8px 16px; font-weight: 700; font-size: 14px; }
+.pill-sending { background: var(--aqua); }
+.pill-sending i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; padding-bottom: 36px; border-bottom: 1px solid var(--line); }
+.kpi { display: flex; flex-direction: column; gap: 10px; }
+.kpi h2 { font-size: 16px; font-weight: 700; }
+.kpi .num { font-size: 80px; }
+.kpi .of { font: 600 18px var(--body); color: var(--muted); letter-spacing: 0; }
+.kpi dl { margin: 0; display: grid; grid-template-columns: 1fr auto; row-gap: 2px; font-size: 14px; }
+.kpi dd { margin: 0; font-family: var(--mono); }
+.lower { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; padding-top: 36px; }
+.verdict { font: 800 34px/1.1 var(--head); letter-spacing: -0.03em; }
+.verdict em { font-style: normal; background: linear-gradient(transparent 62%, var(--aqua) 62%); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th { text-align: left; font-weight: 600; color: var(--muted); padding: 8px 0; border-bottom: 1px solid var(--line); }
+td { padding: 10px 0; border-bottom: 1px solid var(--line); font-family: var(--mono); }
+.fails { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.fails li { background: var(--white); border-radius: var(--r-sm); padding: 10px 14px; display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+
+@media (max-width: 1199px) {
+  .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+  .see { grid-column: 1 / -1; }
+  .stage { position: static; }
+}
+@media (max-width: 859px) {
+  .shell, .top { padding-left: 16px; padding-right: 16px; }
+  .grid, .kpis, .lower { grid-template-columns: 1fr; }
+  .head h1, .dash-head h1 { font-size: 34px; }
+  .approve { border-radius: var(--r); padding: 16px; }
+  .approve .right, .approve .btn-go { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <span class="mark"><i aria-hidden="true"></i>Send desk</span>
+  <nav aria-label="Main"><a href="#composer" aria-current="page">Composer</a><a href="#dashboard">Campaigns</a></nav>
+</header>
+
+<div class="shell">
+
+  <!-- ============ COMPOSER ============ -->
+  <p class="screen-label" id="composer">Composer · drafts ready, variant A, Turkish</p>
+
+  <div class="head">
+    <div>
+      <h1>Cart win-back, İstanbul</h1>
+      <p class="meta mono muted">Draft 12 · saved 10:42</p>
+    </div>
+    <ol class="steps" aria-label="Step 3 of 4: Drafts">
+      <li class="done"><b aria-hidden="true">✓</b>Brief</li>
+      <li class="done"><b aria-hidden="true">✓</b>Audience</li>
+      <li class="now" aria-current="step"><b>3</b>Drafts</li>
+      <li class="later"><b>4</b>Approve</li>
+    </ol>
+  </div>
+
+  <main class="grid">
+
+    <div class="col">
+      <section class="group">
+        <h2>Brief <span>1</span></h2>
+        <label for="brief" class="sr-only">Brief</label>
+        <textarea id="brief" class="field" rows="4">Win back people in İstanbul who added to cart in the last 30 days but did not buy. 10% off with GERI10, SMS and email, Turkish.</textarea>
+        <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-quiet">Update from brief</button>
+          <button class="link">Use the sample brief</button>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2>Audience <span>2</span></h2>
+        <div class="reach"><span class="num">482</span><span class="muted">people match<br>of 5,000 customers</span></div>
+        <div class="consent" aria-live="polite">
+          <div><span>SMS</span><span class="track"><i style="width:72%"></i></span><span class="mono">348 of 482</span></div>
+          <div><span>Email</span><span class="track"><i class="aqua" style="width:83%"></i></span><span class="mono">399 of 482</span></div>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2>Who is in it</h2>
+        <ul class="chips" style="list-style:none;margin:0;padding:0">
+          <li class="chip">city is İstanbul <button aria-label="Remove: city is İstanbul">×</button></li>
+          <li class="chip">added to cart, last 30 days <button aria-label="Remove: added to cart">×</button></li>
+          <li class="chip">no purchase, last 30 days <button aria-label="Remove: no purchase">×</button></li>
+        </ul>
+        <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+          <button class="add">+ Add a condition</button>
+          <span style="display:flex;gap:14px;font-size:14px;font-weight:600">
+            <label><input type="checkbox" checked> SMS</label>
+            <label><input type="checkbox" checked> Email</label>
+          </span>
+        </div>
+      </section>
+    </div>
+
+    <section class="sheet" aria-label="Drafts">
+      <div class="sheet-head">
+        <h2 style="font-size:18px">Drafts</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div class="seg" role="tablist" aria-label="Variant"><button role="tab" aria-selected="true">A</button><button role="tab" aria-selected="false">B · subject</button></div>
+          <div class="seg" role="tablist" aria-label="Language"><button role="tab" aria-selected="true">TR</button><button role="tab" aria-selected="false">EN</button></div>
+        </div>
+      </div>
+
+      <div class="editor">
+        <div class="row"><label for="sms">SMS</label><span class="mono muted">132/160 · 2 parts</span></div>
+        <textarea id="sms" class="field" rows="3">Merhaba {{first_name}}, sepetin seni bekliyor. GERI10 koduyla %10 indirim, 3 gün geçerli: shop.example/sepet</textarea>
+        <div class="ruler" aria-hidden="true"><i style="width:82.5%"></i><s style="left:41.9%"></s></div>
+        <p class="hint">Turkish letters switch the SMS to 67 characters per part once split.</p>
+      </div>
+
+      <div class="editor">
+        <div class="row"><label for="subj">Email subject</label><span class="mono muted">38/80</span></div>
+        <input id="subj" class="field" value="{{first_name}}, sepetindekiler hâlâ burada">
+      </div>
+
+      <div class="editor">
+        <div class="row"><label for="body">Email body</label><span class="mono muted">412/5000</span></div>
+        <textarea id="body" class="field" rows="8">Merhaba {{first_name}},
+
+{{city}} için ayırdığımız ürünler sepetinde duruyor. GERI10 koduyla bu hafta %10 indirim seni bekliyor.
+
+Sepetine dön: shop.example/sepet</textarea>
+      </div>
+
+      <p class="writing"><i aria-hidden="true"></i>Claude wrote these from the brief. Your edits are kept.</p>
+    </section>
+
+    <aside class="see" aria-label="Preview">
+      <div class="stage">
+        <div class="phone">
+          <div class="screen">
+            <label class="who"><span class="av" aria-hidden="true">A</span><span class="sr-only">Preview as</span>
+              <select aria-label="Preview as"><option>Ayşe · İstanbul</option><option>Mehmet · İzmir</option><option>Longest name and city</option></select>
+            </label>
+            <span class="cap" style="text-align:center">Shop · now</span>
+            <div class="bubble" data-test="rendered-sms">Merhaba Ayşe, sepetin seni bekliyor. GERI10 koduyla %10 indirim, 3 gün geçerli: shop.example/sepet</div>
+            <span class="cap">SMS · up to 2 parts</span>
+          </div>
+        </div>
+        <div class="mail" data-test="rendered-email">
+          <div class="from">Your store → Ayşe</div>
+          <div class="body">
+            <strong>Ayşe, sepetindekiler hâlâ burada</strong>
+            <p>Merhaba Ayşe,
+
+İstanbul için ayırdığımız ürünler sepetinde duruyor. GERI10 koduyla bu hafta %10 indirim seni bekliyor.
+
+Sepetine dön: shop.example/sepet</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="approve">
+    <div class="recap"><span><b>482</b> people</span><span><b>348</b> SMS × 2 parts</span><span><b>399</b> email</span><span>A/B on subject</span></div>
+    <div class="right">
+      <div class="seg" role="radiogroup" aria-label="When"><button role="radio" aria-checked="true" aria-selected="true">Now</button><button role="radio" aria-checked="false" aria-selected="false">Schedule</button></div>
+      <button class="btn btn-go">Send to 482 people</button>
+    </div>
+  </footer>
+
+  <!-- ============ DASHBOARD ============ -->
+  <p class="screen-label" id="dashboard">Dashboard · sending</p>
+
+  <div class="dash-head">
+    <div>
+      <a href="#composer" style="font-weight:600;font-size:15px">← All campaigns</a>
+      <h1>Cart win-back, İstanbul</h1>
+    </div>
+    <span class="pill pill-sending"><i aria-hidden="true"></i>Sending · started 10:44</span>
+  </div>
+
+  <section class="kpis">
+    <div class="kpi">
+      <h2>SMS</h2>
+      <div><span class="num">312</span> <span class="of">of 348</span></div>
+      <span class="track" style="height:12px"><i style="width:90%"></i></span>
+      <dl><dt>Queued</dt><dd>32</dd><dt>Failed</dt><dd style="color:var(--error)">4</dd></dl>
+    </div>
+    <div class="kpi">
+      <h2>Email</h2>
+      <div><span class="num">399</span> <span class="of">of 399</span></div>
+      <span class="track" style="height:12px"><i class="aqua" style="width:100%"></i></span>
+      <dl><dt>Queued</dt><dd>0</dd><dt>Finished</dt><dd>10:49</dd></dl>
+    </div>
+    <div class="kpi">
+      <h2>Pace</h2>
+      <svg role="img" aria-label="Messages per second: near the 100 per second limit, then lower once email finished" viewBox="0 0 320 130" style="width:100%;height:150px">
+        <line x1="0" y1="20" x2="320" y2="20" stroke="#6b5f6c" stroke-dasharray="4 4"></line>
+        <path d="M0,130 L0,110 C20,50 30,26 60,25 S130,24 180,26 C200,55 210,66 230,67 S290,66 320,68 L320,130 Z" fill="#d7f5f1"></path>
+        <path d="M0,110 C20,50 30,26 60,25 S130,24 180,26 C200,55 210,66 230,67 S290,66 320,68" fill="none" stroke="#261a28" stroke-width="2.5"></path>
+      </svg>
+      <span class="mono muted">dashed line: 100/s limit · 0 throttled</span>
+    </div>
+  </section>
+
+  <div class="lower">
+    <section class="group">
+      <h2>A/B · email subject <span>clicks are simulated</span></h2>
+      <p class="verdict">Variant B is <em>ahead</em>: 6.1% to 4.3%.</p>
+      <p class="mono muted" style="margin:0">lift +42% · p = 0.03</p>
+      <table>
+        <thead><tr><th>Variant</th><th>Sent</th><th>Clicks</th><th>Rate</th></tr></thead>
+        <tbody><tr><td>A</td><td>200</td><td>9</td><td>4.3%</td></tr><tr><td>B</td><td>199</td><td>12</td><td>6.1%</td></tr></tbody>
+      </table>
+    </section>
+    <section class="group">
+      <h2>Recent failures</h2>
+      <ul class="fails">
+        <li><span>SMS · user 1184</span><span class="mono muted">429 · retry 2/5</span></li>
+        <li><span>SMS · user 0937</span><span class="mono muted">503 · retry 1/5</span></li>
+        <li><span>SMS · user 1702</span><span class="mono" style="color:var(--error)">bad number · gave up</span></li>
+      </ul>
+    </section>
+  </div>
+
+</div>
+</body>
+</html>

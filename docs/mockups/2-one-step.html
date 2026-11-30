@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 · One step at a time · Composer</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 48px; align-items: start; }
+h1 { font-size: 40px; font-weight: 800; margin-bottom: 24px; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.step { border-radius: var(--r); }
+.folded { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 16px 20px; background: var(--paper); }
+.folded b { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--aqua); font-size: 14px; }
+.folded h2 { font-size: 16px; }
+.folded p { font-size: 15px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.open { background: var(--white); padding: 24px 28px 28px; display: flex; flex-direction: column; gap: 22px; box-shadow: 0 10px 30px rgba(38, 26, 40, .10); }
+.open .h { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.open .h > div { display: flex; gap: 16px; align-items: center; }
+.open .h b { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: var(--cream); font-size: 14px; }
+.open h2 { font-size: 22px; font-weight: 800; }
+.locked { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 16px; align-items: center; padding: 16px 20px; color: var(--muted); border: 1.5px dashed var(--line); }
+.locked b { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--line); font-size: 14px; }
+.editor { display: flex; flex-direction: column; gap: 6px; }
+.editor .row { display: flex; justify-content: space-between; align-items: baseline; }
+.editor label { font-weight: 700; }
+.next { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; border-top: 1px solid var(--cream); padding-top: 20px; }
+.stand { position: sticky; top: 16px; background: var(--cream-2); border-radius: var(--r); padding: 24px; display: flex; flex-direction: column; gap: 18px; align-items: center; }
+.stand .label { align-self: stretch; display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; }
+@media (max-width: 1099px) { .layout { grid-template-columns: 1fr; } .stand { position: static; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="mark"><i aria-hidden="true"></i>Send desk</span>
+  <nav aria-label="Main"><a href="#" aria-current="page">Composer</a><a href="#">Campaigns</a></nav>
+</header>
+<div class="shell">
+  <p class="idea"><span>Idea 2 · One step at a time (Stripe onboarding): done steps fold to one line, only the current step is open</span><a href="index.html">All mockups</a></p>
+
+  <div class="layout">
+    <main>
+      <h1>Cart win-back, İstanbul</h1>
+      <ol class="steps" aria-label="Step 3 of 4: Drafts">
+        <li class="step folded">
+          <b aria-hidden="true">✓</b>
+          <div><h2>Brief</h2><p>Win back people in İstanbul who added to cart in the last 30 days but did not buy. 10% off with GERI10…</p></div>
+          <button class="link">Edit</button>
+        </li>
+        <li class="step folded">
+          <b aria-hidden="true">✓</b>
+          <div><h2>Audience · 482 people</h2><p>city is İstanbul · added to cart in 30 days · no purchase in 30 days · 348 SMS, 399 email</p></div>
+          <button class="link">Edit</button>
+        </li>
+        <li class="step open" aria-current="step">
+          <div class="h">
+            <div><b>3</b><h2>Check the drafts</h2></div>
+            <div style="gap:8px">
+              <div class="seg" role="tablist" aria-label="Variant"><button role="tab" aria-selected="true">A</button><button role="tab" aria-selected="false">B · subject</button></div>
+              <div class="seg" role="tablist" aria-label="Language"><button role="tab" aria-selected="true">TR</button><button role="tab" aria-selected="false">EN</button></div>
+            </div>
+          </div>
+          <div class="editor">
+            <div class="row"><label for="sms">SMS</label><span class="mono muted">132/160 · 2 parts</span></div>
+            <textarea id="sms" class="field" rows="3">Merhaba {{first_name}}, sepetin seni bekliyor. GERI10 koduyla %10 indirim, 3 gün geçerli: shop.example/sepet</textarea>
+          </div>
+          <div class="editor">
+            <div class="row"><label for="subj">Email subject</label><span class="mono muted">38/80</span></div>
+            <input id="subj" class="field" value="{{first_name}}, sepetindekiler hâlâ burada">
+          </div>
+          <div class="editor">
+            <div class="row"><label for="body">Email body</label><span class="mono muted">412/5000</span></div>
+            <textarea id="body" class="field" rows="6">Merhaba {{first_name}},
+
+{{city}} için ayırdığımız ürünler sepetinde duruyor. GERI10 koduyla bu hafta %10 indirim seni bekliyor.</textarea>
+          </div>
+          <div class="next">
+            <span class="muted" style="font-size:14px">All 4 drafts pass the limits for the longest name in the audience.</span>
+            <button class="btn btn-quiet">Drafts look right, continue</button>
+          </div>
+        </li>
+        <li class="step locked">
+          <b>4</b>
+          <div><h2 style="font-size:16px">Approve and send</h2><p style="font-size:14px">Opens once the drafts are checked.</p></div>
+        </li>
+      </ol>
+    </main>
+
+    <aside class="stand" aria-label="Preview">
+      <div class="label"><span>What Ayşe gets</span><button class="link" style="font-size:14px">Change person</button></div>
+      <div class="phone"><div class="screen" style="min-height:260px">
+        <span class="cap" style="text-align:center">Shop · now</span>
+        <div class="bubble">Merhaba Ayşe, sepetin seni bekliyor. GERI10 koduyla %10 indirim, 3 gün geçerli: shop.example/sepet</div>
+        <span class="cap">SMS · up to 2 parts</span>
+      </div></div>
+      <div class="mail"><div class="from">Your store → Ayşe</div><div class="body"><strong>Ayşe, sepetindekiler hâlâ burada</strong><p>İstanbul için ayırdığımız ürünler sepetinde duruyor. GERI10 koduyla bu hafta %10 indirim seni bekliyor.</p></div></div>
+    </aside>
+  </div>
+</div>
+</body>
+</html>

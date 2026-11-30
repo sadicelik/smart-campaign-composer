@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Send desk mockups</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+h1 { font-size: 44px; font-weight: 800; margin-bottom: 8px; }
+.list { list-style: none; margin: 32px 0 0; padding: 0; border-top: 1px solid var(--ink); }
+.list li a { display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.4fr); gap: 24px; padding: 18px 8px; border-bottom: 1px solid var(--line); text-decoration: none; align-items: baseline; }
+.list li a:hover { background: var(--paper); color: var(--ink); }
+.list .n { font: 800 28px var(--head); }
+.list strong { font: 700 19px var(--head); }
+.list span { color: var(--muted); font-size: 15px; }
+@media (max-width: 759px) { .list li a { grid-template-columns: 40px 1fr; } .list li a span:last-child { grid-column: 2; } }
+</style>
+</head>
+<body>
+<header class="top"><span class="mark"><i aria-hidden="true"></i>Send desk</span></header>
+<div class="shell">
+  <h1>Mockups, Insider-aligned theme</h1>
+  <p class="muted">Static references. Same campaign data throughout. Palette and fonts from insiderone.com's CSS, no logo or name.</p>
+  <ol class="list">
+    <li><a href="insider-theme.html"><span class="n">0</span><strong>Theme reference</strong><span>Composer in three columns and the dashboard, in the new palette</span></a></li>
+    <li><a href="1-calm-desk.html"><span class="n">1</span><strong>Calm desk</strong><span>Campaigns as dense rows and hairlines, one filled button (Linear, Vercel)</span></a></li>
+    <li><a href="2-one-step.html"><span class="n">2</span><strong>One step at a time</strong><span>Done steps fold to one line, only the current step is open (Stripe)</span></a></li>
+    <li><a href="3-recipient-first.html"><span class="n">3</span><strong>Recipient-first preview</strong><span>The proof leads; flip between real people at the edges (Klaviyo)</span></a></li>
+    <li><a href="4-command-bar.html"><span class="n">4</span><strong>Command bar</strong><span>⌘K for every Composer action, never for sending (Linear, Slack)</span></a></li>
+    <li><a href="5-mission-control.html"><span class="n">5</span><strong>Mission control</strong><span>One huge live number and the send as a timeline (PostHog)</span></a></li>
+    <li><a href="6-empty-error.html"><span class="n">6</span><strong>Empty and error states</strong><span>Every dead end says what happened and the next move (Notion)</span></a></li>
+    <li><a href="7-proof-sheet.html"><span class="n">7</span><strong>Proof sheet</strong><span>Approve reads like one signed page of exactly what goes out</span></a></li>
+  </ol>
+</div>
+</body>
+</html>

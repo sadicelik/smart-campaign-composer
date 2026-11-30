@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5 · Mission control · Dashboard</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+.hero { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 48px; align-items: end; padding-bottom: 32px; border-bottom: 1px solid var(--ink); }
+.hero h1 { font-size: 22px; font-weight: 700; margin-top: 8px; }
+.big { font-size: clamp(96px, 14vw, 200px); }
+.big-line { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+.big-line .of { font: 700 28px var(--head); color: var(--muted); }
+.hero .side { display: flex; flex-direction: column; gap: 14px; }
+.split { display: grid; grid-template-columns: 70px 1fr 110px; gap: 12px; align-items: center; font-size: 15px; font-weight: 600; }
+.timeline { padding: 32px 0; border-bottom: 1px solid var(--line); }
+.timeline h2 { font-size: 16px; margin-bottom: 18px; }
+.lane { position: relative; height: 56px; }
+.lane .bar { position: absolute; top: 24px; left: 0; right: 0; height: 2px; background: var(--line); }
+.lane .done { position: absolute; top: 23px; left: 0; width: 78%; height: 4px; background: var(--ink); border-radius: 2px; }
+.ev { position: absolute; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; white-space: nowrap; }
+.ev i { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); margin-top: 18px; order: -1; }
+.ev.retry i { background: var(--coral); width: 10px; height: 10px; margin-top: 20px; }
+.ev.now i { background: var(--aqua); box-shadow: 0 0 0 5px var(--aqua-wash); }
+.ev.next i { background: var(--cream); border: 2px solid var(--muted); }
+.lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 48px; padding-top: 32px; }
+.lower h2 { font-size: 16px; margin-bottom: 12px; }
+.verdict { font: 800 30px/1.1 var(--head); letter-spacing: -0.03em; }
+.verdict em { font-style: normal; background: linear-gradient(transparent 62%, var(--aqua) 62%); }
+.fails { list-style: none; margin: 0; padding: 0; }
+.fails li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.health { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+.health li { display: flex; justify-content: space-between; }
+@media (max-width: 959px) { .hero, .lower { grid-template-columns: 1fr; } .ev span { display: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="mark"><i aria-hidden="true"></i>Send desk</span>
+  <nav aria-label="Main"><a href="#">Composer</a><a href="#" aria-current="page">Campaigns</a></nav>
+</header>
+<div class="shell">
+  <p class="idea"><span>Idea 5 · Mission control (PostHog spacing): one huge live number, the send as a timeline, the rest tight below</span><a href="index.html">All mockups</a></p>
+
+  <section class="hero">
+    <div>
+      <a href="#" style="font-weight:600;font-size:15px">← All campaigns</a>
+      <h1>Cart win-back, İstanbul <span class="pill pill-sending" style="margin-left:8px">Sending</span></h1>
+      <div class="big-line" aria-live="polite"><span class="num big">711</span><span class="of">of 747 messages out</span></div>
+    </div>
+    <div class="side">
+      <div class="split"><span>SMS</span><span class="track" style="height:10px"><i style="width:90%"></i></span><span class="mono">312 / 348</span></div>
+      <div class="split"><span>Email</span><span class="track" style="height:10px"><i class="aqua" style="width:100%"></i></span><span class="mono">399 / 399</span></div>
+      <p class="muted" style="font-size:15px">Under <b style="color:var(--ink)">a minute</b> left at about 80 msg/s. 4 SMS waiting on retries.</p>
+    </div>
+  </section>
+
+  <section class="timeline" aria-label="Send timeline">
+    <h2>The send so far</h2>
+    <div class="lane">
+      <span class="bar"></span><span class="done"></span>
+      <span class="ev" style="left:0;transform:none;align-items:flex-start"><i></i><span class="mono">10:44 approved</span></span>
+      <span class="ev" style="left:8%"><i></i><span class="mono">10:44 first sent</span></span>
+      <span class="ev retry" style="left:34%"><i></i><span class="mono">10:46 429 × 3</span></span>
+      <span class="ev" style="left:56%"><i></i><span class="mono">10:49 email done</span></span>
+      <span class="ev retry" style="left:66%"><i></i><span class="mono">10:50 503</span></span>
+      <span class="ev now" style="left:78%"><i></i><span class="mono">now</span></span>
+      <span class="ev next" style="left:96%;transform:translateX(-100%);align-items:flex-end"><i></i><span class="mono">~10:52 done</span></span>
+    </div>
+  </section>
+
+  <div class="lower">
+    <section>
+      <h2>A/B · email subject</h2>
+      <p class="verdict">B is <em>ahead</em>, 6.1% to 4.3%.</p>
+      <p class="mono muted" style="margin-top:8px">lift +42% · p = 0.03 · clicks simulated</p>
+    </section>
+    <section>
+      <h2>Recent failures</h2>
+      <ul class="fails">
+        <li><span>SMS · user 1184</span><span class="mono muted">429 · retry 2/5</span></li>
+        <li><span>SMS · user 0937</span><span class="mono muted">503 · retry 1/5</span></li>
+        <li><span>SMS · user 1702</span><span class="mono" style="color:var(--error)">bad number · gave up</span></li>
+      </ul>
+    </section>
+    <section>
+      <h2>Pipeline</h2>
+      <ul class="health">
+        <li><span>Workers alive</span><span class="mono">32 / 32</span></li>
+        <li><span>Rate limit</span><span class="mono">100 / s per channel</span></li>
+        <li><span>Duplicates blocked</span><span class="mono">0</span></li>
+        <li><span>Withdrew consent mid-send</span><span class="mono">2 skipped</span></li>
+      </ul>
+    </section>
+  </div>
+</div>
+</body>
+</html>

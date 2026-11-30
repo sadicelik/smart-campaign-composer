@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1 · Calm desk · Campaigns</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+.listhead { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+.listhead h1 { font-size: 44px; font-weight: 800; }
+.filters { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; font-size: 14px; }
+.filters a { text-decoration: none; font-weight: 600; color: var(--muted); padding-bottom: 6px; }
+.filters a[aria-current] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+.rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.rows li { display: grid; grid-template-columns: minmax(0, 2.4fr) 120px 110px minmax(160px, 1fr) 90px; gap: 24px; align-items: center; padding: 14px 8px; border-bottom: 1px solid var(--line); }
+.rows li:hover { background: var(--paper); }
+.rows .name a { font-weight: 700; text-decoration: none; }
+.rows .name a:hover { text-decoration: underline; }
+.rows .name p { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prog { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+.colhead { display: grid; grid-template-columns: minmax(0, 2.4fr) 120px 110px minmax(160px, 1fr) 90px; gap: 24px; padding: 10px 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.foot { display: flex; justify-content: space-between; padding-top: 16px; font-size: 14px; }
+@media (max-width: 859px) {
+  .colhead { display: none; }
+  .rows li { grid-template-columns: 1fr auto; row-gap: 8px; }
+  .rows .prog { grid-column: 1 / -1; }
+  .rows .when, .rows .ch { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="mark"><i aria-hidden="true"></i>Send desk</span>
+  <nav aria-label="Main"><a href="#">Composer</a><a href="#" aria-current="page">Campaigns</a></nav>
+</header>
+<div class="shell">
+  <p class="idea"><span>Idea 1 · Calm desk (Linear, Vercel): no cards, rows and hairlines, one filled button</span><a href="index.html">All mockups</a></p>
+
+  <div class="listhead">
+    <div><h1>Campaigns</h1><p class="muted">7 campaigns · 1 sending now · 1 scheduled</p></div>
+    <a href="#" class="btn btn-go">New campaign</a>
+  </div>
+
+  <nav class="filters" aria-label="Filter"><a href="#" aria-current="page">All 7</a><a href="#">Live 2</a><a href="#">Drafts 2</a><a href="#">Done 3</a></nav>
+
+  <div class="colhead" aria-hidden="true"><span>Campaign</span><span>Status</span><span>Channels</span><span>Delivered</span><span>When</span></div>
+  <ul class="rows">
+    <li>
+      <div class="name"><a href="#">Cart win-back, İstanbul</a><p>Win back people in İstanbul who added to cart in the last 30 days but did not buy…</p></div>
+      <span><span class="pill pill-sending">Sending</span></span>
+      <span class="ch mono">SMS · Email</span>
+      <div class="prog"><span class="track"><i style="width:94%"></i></span><span class="mono">711/747</span></div>
+      <span class="when mono muted">10:44</span>
+    </li>
+    <li>
+      <div class="name"><a href="#">Weekend sale, Ankara</a><p>Hafta sonu Ankara'daki müşterilere %15 indirim, sadece SMS…</p></div>
+      <span><span class="pill pill-scheduled">Scheduled</span></span>
+      <span class="ch mono">SMS</span>
+      <div class="prog"><span class="track"><i style="width:0"></i></span><span class="mono">0/212</span></div>
+      <span class="when mono muted">Sat 09:00</span>
+    </li>
+    <li>
+      <div class="name"><a href="#">New arrivals, 18–25</a><p>Tell young customers about the new collection by email, English…</p></div>
+      <span><span class="pill pill-draft">Draft</span></span>
+      <span class="ch mono">Email</span>
+      <div class="prog"><span class="muted" style="font-size:14px">Not sent</span></div>
+      <span class="when mono muted">—</span>
+    </li>
+    <li>
+      <div class="name"><a href="#">Loyalty thank-you, İzmir</a><p>Thank customers in İzmir who bought three times this quarter…</p></div>
+      <span><span class="pill pill-done">Done</span></span>
+      <span class="ch mono">SMS · Email</span>
+      <div class="prog"><span class="track"><i class="aqua" style="width:100%"></i></span><span class="mono">530/536</span></div>
+      <span class="when mono muted">Mon 14:02</span>
+    </li>
+    <li>
+      <div class="name"><a href="#">Viewed but not bought</a><p>People who looked at a product in the last 7 days and did not purchase…</p></div>
+      <span><span class="pill pill-done">Done</span></span>
+      <span class="ch mono">SMS</span>
+      <div class="prog"><span class="track"><i class="aqua" style="width:100%"></i></span><span class="mono">1,204/1,210</span></div>
+      <span class="when mono muted">28 Nov</span>
+    </li>
+  </ul>
+  <div class="foot"><span class="muted">Showing 5 of 7</span><button class="link">Show older</button></div>
+</div>
+</body>
+</html>

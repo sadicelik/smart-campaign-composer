@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7 · Proof sheet · Approve</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+.proof { max-width: 1040px; margin: 0 auto; background: var(--white); border-radius: var(--r); padding: 48px 56px; position: relative; }
+.proof::before, .proof::after { content: ""; position: absolute; width: 22px; height: 22px; border-color: var(--ink); border-style: solid; }
+.proof::before { top: 16px; left: 16px; border-width: 1.5px 0 0 1.5px; }
+.proof::after { bottom: 16px; right: 16px; border-width: 0 1.5px 1.5px 0; }
+.ph { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap; padding-bottom: 24px; border-bottom: 2px solid var(--ink); }
+.ph h1 { font-size: 40px; font-weight: 800; line-height: 1.05; }
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--line); }
+.facts dt { font-size: 13px; font-weight: 600; color: var(--muted); }
+.facts dd { margin: 4px 0 0; font: 800 28px var(--head); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.facts dd small { display: block; font: 500 13px var(--body); color: var(--muted); letter-spacing: 0; }
+.who { padding: 24px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 160px 1fr; gap: 24px; }
+.who h2, .what h2 { font-size: 15px; }
+.who p { font-size: 17px; }
+.what { padding: 24px 0; display: grid; grid-template-columns: 160px 1fr; gap: 24px; border-bottom: 1px solid var(--line); }
+.copies { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.copy { background: var(--paper); border-radius: var(--r-sm); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.copy .k { font: 500 12px var(--mono); color: var(--muted); display: flex; justify-content: space-between; }
+.copy p { font-size: 14px; }
+.copy.b { box-shadow: inset 3px 0 0 var(--aqua); }
+.sign { display: grid; grid-template-columns: 160px 1fr; gap: 24px; padding-top: 28px; align-items: start; }
+.checks { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 8px; font-size: 15px; }
+.checks li { display: flex; gap: 10px; }
+.checks b { color: var(--ink); background: var(--aqua); border-radius: 50%; width: 22px; height: 22px; display: inline-grid; place-items: center; font-size: 12px; flex: none; }
+.go { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+@media (max-width: 859px) {
+  .proof { padding: 32px 20px; }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .who, .what, .sign { grid-template-columns: 1fr; gap: 10px; }
+  .copies { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="mark"><i aria-hidden="true"></i>Send desk</span>
+  <nav aria-label="Main"><a href="#" aria-current="page">Composer</a><a href="#">Campaigns</a></nav>
+</header>
+<div class="shell">
+  <p class="idea"><span>Idea 7 · Proof sheet (press proof): approving means reading one page of exactly what goes out, then signing once</span><a href="index.html">All mockups</a></p>
+
+  <article class="proof" aria-label="Send proof">
+    <div class="ph">
+      <div>
+        <p class="mono muted">Proof · campaign 12 · Mon 30 Nov, 10:43</p>
+        <h1>Cart win-back, İstanbul</h1>
+      </div>
+      <a href="#">← Back to editing</a>
+    </div>
+
+    <dl class="facts">
+      <div><dt>People</dt><dd>482<small>match the rule now</small></dd></div>
+      <div><dt>SMS</dt><dd>348<small>× up to 2 parts = 696 billed</small></dd></div>
+      <div><dt>Email</dt><dd>399<small>200 A · 199 B</small></dd></div>
+      <div><dt>When</dt><dd>Now<small>a few seconds, capped at 100/s</small></dd></div>
+    </dl>
+
+    <section class="who">
+      <h2>Who</h2>
+      <p>People in <b>İstanbul</b> who <b>added to cart</b> in the last 30 days and <b>did not purchase</b> in the last 30 days. Consent is checked again at send time; 17 people with neither consent are left out.</p>
+    </section>
+
+    <section class="what">
+      <h2>What they read</h2>
+      <div class="copies">
+        <div class="copy"><span class="k"><span>SMS · TR</span><span>132/160</span></span><p>Merhaba {{first_name}}, sepetin seni bekliyor. GERI10 koduyla %10 indirim, 3 gün geçerli: shop.example/sepet</p></div>
+        <div class="copy"><span class="k"><span>SMS · EN</span><span>118/160</span></span><p>Hi {{first_name}}, your cart is waiting. 10% off with GERI10, valid for 3 days: shop.example/cart</p></div>
+        <div class="copy"><span class="k"><span>Email subject A · TR</span><span>38/80</span></span><p>{{first_name}}, sepetindekiler hâlâ burada</p></div>
+        <div class="copy b"><span class="k"><span>Email subject B · TR</span><span>41/80</span></span><p>{{first_name}}, %10 indirimin 3 gün sonra bitiyor</p></div>
+      </div>
+      <span></span>
+      <p class="muted" style="font-size:14px">Email bodies: 2 languages, 412 and 398 characters. <a href="#">Read them</a></p>
+    </section>
+
+    <section class="sign">
+      <h2 style="font-size:15px">Sign off</h2>
+      <div>
+        <ul class="checks">
+          <li><b aria-hidden="true">✓</b>Every draft fits its limit with the longest name and city filled in.</li>
+          <li><b aria-hidden="true">✓</b>Each person gets each channel once, even if you press twice.</li>
+          <li><b aria-hidden="true">✓</b>Messages go to the simulated provider; no real phone or inbox.</li>
+        </ul>
+        <div class="go">
+          <button class="btn btn-go">Approve and send to 482 people</button>
+          <button class="link">Schedule instead</button>
+        </div>
+      </div>
+    </section>
+  </article>
+</div>
+</body>
+</html>

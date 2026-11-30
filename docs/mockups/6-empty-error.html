@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6 · Empty and error states</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+.states { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; align-items: start; }
+.state > .lbl { font: 500 13px var(--mono); color: var(--muted); margin-bottom: 10px; }
+.box { background: var(--white); border-radius: var(--r); padding: 28px; display: flex; flex-direction: column; gap: 16px; }
+.box h2 { font-size: 24px; font-weight: 800; line-height: 1.15; }
+.sample { background: var(--cream); border-radius: var(--r-sm); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.sample p { font-size: 15px; }
+.sample .meta { display: flex; gap: 8px; flex-wrap: wrap; }
+.sample .meta span { font: 500 12px var(--mono); background: var(--white); border-radius: var(--pill); padding: 2px 10px; }
+.or { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.alert { border-left: 0; background: var(--error-wash); border-radius: var(--r-sm); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.alert strong { color: var(--error); }
+.alert code { font: 500 13px var(--mono); }
+.kept { font-size: 14px; color: var(--muted); }
+.funnel { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.funnel li { display: grid; grid-template-columns: minmax(0, 1fr) 70px; gap: 12px; align-items: center; padding: 10px 12px; border-radius: var(--r-sm); font-size: 15px; }
+.funnel li .bar { display: block; height: 6px; border-radius: var(--pill); background: var(--ink); margin-top: 6px; }
+.funnel li.cut { background: var(--error-wash); }
+.funnel li.cut .bar { background: var(--error); }
+.funnel .n { font: 700 18px var(--head); text-align: right; font-variant-numeric: tabular-nums; }
+.fix { display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 1099px) { .states { grid-template-columns: 1fr; max-width: 640px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="mark"><i aria-hidden="true"></i>Send desk</span>
+  <nav aria-label="Main"><a href="#">Composer</a><a href="#" aria-current="page">Campaigns</a></nav>
+</header>
+<div class="shell">
+  <p class="idea"><span>Idea 6 · Specific empty and error states (Notion): every dead end names what happened and offers the next move</span><a href="index.html">All mockups</a></p>
+
+  <div class="states">
+    <section class="state">
+      <p class="lbl">Campaigns · nothing yet</p>
+      <div class="box">
+        <h2>No campaigns yet. Start from a brief like this one.</h2>
+        <div class="sample">
+          <p>“Win back people in İstanbul who added to cart in the last 30 days but did not buy. 10% off with GERI10, SMS and email, Turkish.”</p>
+          <div class="meta"><span>~480 people</span><span>SMS + email</span><span>TR</span></div>
+        </div>
+        <div class="or"><a href="#" class="btn btn-go">Use this brief</a><a href="#">Write my own</a></div>
+        <p class="kept">5,000 seeded customers and a simulated provider are ready. Nothing reaches a real phone.</p>
+      </div>
+    </section>
+
+    <section class="state">
+      <p class="lbl">Composer · Claude could not finish the drafts</p>
+      <div class="box">
+        <h2>The email body came back too long, twice.</h2>
+        <div class="alert" role="alert">
+          <strong>Claude’s draft was 5,620 characters; the limit is 5,000.</strong>
+          <span style="font-size:14px">We asked it to shorten once. The second try was still 5,180. Nothing was saved over your work.</span>
+        </div>
+        <p class="kept">Kept: the audience (482 people), the SMS and the email subject.</p>
+        <div class="or"><button class="btn btn-quiet">Try the email again</button><button class="link">Write the body myself</button></div>
+      </div>
+    </section>
+
+    <section class="state">
+      <p class="lbl">Audience · nobody matches</p>
+      <div class="box">
+        <h2>0 people match. The last condition cut everyone.</h2>
+        <ol class="funnel" aria-label="People left after each condition">
+          <li><span>All customers<span class="bar" style="width:100%"></span></span><span class="n">5,000</span></li>
+          <li><span>city is İstanbul<span class="bar" style="width:31%"></span></span><span class="n">1,560</span></li>
+          <li><span>added to cart, last 30 days<span class="bar" style="width:24%"></span></span><span class="n">1,210</span></li>
+          <li class="cut"><span>age at least 75<span class="bar" style="width:0"></span></span><span class="n">0</span></li>
+        </ol>
+        <div class="fix">
+          <button class="btn btn-quiet" style="align-self:flex-start">Remove “age at least 75”</button>
+          <span class="kept">Seeded ages run 18–70, so this condition can never match.</span>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>

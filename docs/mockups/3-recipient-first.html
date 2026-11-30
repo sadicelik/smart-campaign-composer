@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 · Recipient-first preview · Composer</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+.layout { display: grid; grid-template-columns: 260px minmax(0, 1.2fr) minmax(340px, 1fr); gap: 32px; align-items: start; }
+h1 { font-size: 34px; font-weight: 800; }
+.people h2, .write h2 { font-size: 16px; margin-bottom: 4px; }
+.people ul { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.people button { width: 100%; text-align: left; display: grid; grid-template-columns: 36px 1fr; gap: 10px; align-items: center; padding: 10px; border: 0; border-radius: var(--r-sm); background: transparent; font: inherit; color: var(--ink); cursor: pointer; }
+.people button:hover { background: var(--paper); }
+.people button[aria-pressed="true"] { background: var(--white); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.av { width: 36px; height: 36px; border-radius: 50%; display: inline-grid; place-items: center; font: 800 14px var(--head); background: var(--cream-2); }
+.people button[aria-pressed="true"] .av { background: var(--aqua); }
+.people strong { display: block; font-size: 15px; }
+.people small { font-size: 13px; color: var(--muted); }
+.tag { display: inline-block; font: 500 11px var(--mono); background: var(--cream-2); border-radius: var(--pill); padding: 1px 8px; margin-top: 2px; }
+.tag.warn { background: var(--error-wash); color: var(--error); }
+.stage { background: var(--cream-2); border-radius: 20px; padding: 32px; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+.stage .who { font: 800 24px var(--head); letter-spacing: -0.02em; text-align: center; }
+.pair { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
+.pair .phone { width: 250px; }
+.pair .mail { width: 300px; }
+.check { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.check span { font-size: 13px; font-weight: 600; background: var(--white); border-radius: var(--pill); padding: 6px 12px; }
+.check span.bad { background: var(--error-wash); color: var(--error); }
+.write { display: flex; flex-direction: column; gap: 18px; }
+.editor { display: flex; flex-direction: column; gap: 6px; }
+.editor .row { display: flex; justify-content: space-between; }
+.editor label { font-weight: 700; font-size: 15px; }
+@media (max-width: 1199px) { .layout { grid-template-columns: 220px minmax(0, 1fr); } .write { grid-column: 1 / -1; } }
+@media (max-width: 859px) { .layout { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="mark"><i aria-hidden="true"></i>Send desk</span>
+  <nav aria-label="Main"><a href="#" aria-current="page">Composer</a><a href="#">Campaigns</a></nav>
+</header>
+<div class="shell">
+  <p class="idea"><span>Idea 3 · Recipient-first preview (Klaviyo): the proof leads, you flip between real people from the audience</span><a href="index.html">All mockups</a></p>
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:24px">
+    <h1>Cart win-back, İstanbul</h1>
+    <span class="mono muted">482 people · step 3 of 4: Drafts</span>
+  </div>
+
+  <div class="layout">
+    <section class="people" aria-label="Preview as">
+      <h2>Preview as</h2>
+      <p class="muted" style="font-size:14px">Real people from this audience, picked to test the edges.</p>
+      <ul>
+        <li><button aria-pressed="true"><span class="av">A</span><span><strong>Ayşe · İstanbul</strong><small>SMS + email</small></span></button></li>
+        <li><button aria-pressed="false"><span class="av">Ş</span><span><strong>Şükrü Can Özdemiroğlu</strong><small>longest name</small><br><span class="tag warn">SMS 3 parts</span></span></button></li>
+        <li><button aria-pressed="false"><span class="av">M</span><span><strong>Mehmet · Kadıköy</strong><small>SMS only</small><br><span class="tag">no email consent</span></span></button></li>
+        <li><button aria-pressed="false"><span class="av">E</span><span><strong>Emma · İstanbul</strong><small>speaks English</small><br><span class="tag">gets EN copy</span></span></button></li>
+        <li><button aria-pressed="false"><span class="av">D</span><span><strong>Deniz · Beşiktaş</strong><small>email only</small></span></button></li>
+      </ul>
+    </section>
+
+    <section class="stage" aria-label="Proof for Ayşe">
+      <p class="who">What Ayşe gets</p>
+      <div class="pair">
+        <div class="phone"><div class="screen" style="min-height:300px">
+          <span class="cap" style="text-align:center">Shop · now</span>
+          <div class="bubble" data-test="rendered-sms">Merhaba Ayşe, sepetin seni bekliyor. GERI10 koduyla %10 indirim, 3 gün geçerli: shop.example/sepet</div>
+          <span class="cap">SMS · 2 parts for Ayşe</span>
+        </div></div>
+        <div class="mail" data-test="rendered-email"><div class="from">Your store → Ayşe</div><div class="body"><strong>Ayşe, sepetindekiler hâlâ burada</strong><p>Merhaba Ayşe,
+
+İstanbul için ayırdığımız ürünler sepetinde duruyor. GERI10 koduyla bu hafta %10 indirim seni bekliyor.
+
+Sepetine dön: shop.example/sepet</p></div></div>
+      </div>
+      <div class="check" aria-label="Checks for this person"><span>✓ Name filled</span><span>✓ City filled</span><span>✓ Link at the end</span><span class="bad">Longest name: 3 SMS parts</span></div>
+    </section>
+
+    <section class="write" aria-label="Drafts">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h2>Drafts</h2>
+        <div style="display:flex;gap:6px"><div class="seg" role="tablist" aria-label="Variant"><button role="tab" aria-selected="true">A</button><button role="tab" aria-selected="false">B</button></div><div class="seg" role="tablist" aria-label="Language"><button role="tab" aria-selected="true">TR</button><button role="tab" aria-selected="false">EN</button></div></div>
+      </div>
+      <div class="editor"><div class="row"><label for="sms">SMS</label><span class="mono muted">132/160</span></div><textarea id="sms" class="field" rows="4">Merhaba {{first_name}}, sepetin seni bekliyor. GERI10 koduyla %10 indirim, 3 gün geçerli: shop.example/sepet</textarea></div>
+      <div class="editor"><div class="row"><label for="subj">Email subject</label><span class="mono muted">38/80</span></div><input id="subj" class="field" value="{{first_name}}, sepetindekiler hâlâ burada"></div>
+      <div class="editor"><div class="row"><label for="body">Email body</label><span class="mono muted">412/5000</span></div><textarea id="body" class="field" rows="7">Merhaba {{first_name}},
+
+{{city}} için ayırdığımız ürünler sepetinde duruyor. GERI10 koduyla bu hafta %10 indirim seni bekliyor.</textarea></div>
+      <button class="btn btn-go" style="align-self:flex-start">Review and send to 482</button>
+    </section>
+  </div>
+</div>
+</body>
+</html>
