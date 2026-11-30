@@ -20,7 +20,8 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.banner { margin: 0; padding: 8px 24px; background: var(--warn-bg); color: var(--warn); font-size: 14px; }
-code { font-size: 13px; }
+.banner { margin: 0 32px; padding: 8px 16px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); font-size: 14px; }
+@media (max-width: 640px) { .banner { margin: 0 16px; border-radius: 10px; font-size: 13px; padding: 6px 12px; } .dev { display: none; } }
+code { font: 500 13px var(--mono); }
 .dev { opacity: 0.85; }
 </style>

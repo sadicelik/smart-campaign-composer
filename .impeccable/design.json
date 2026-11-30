@@ -1,390 +1,501 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-29T18:26:29+00:00",
+  "generatedAt": "2026-11-30T11:29:52+00:00",
   "title": "Design System: Smart Campaign Composer",
   "extensions": {
     "colorMeta": {
-      "deep-indigo": {
-        "role": "primary",
-        "displayName": "Deep Indigo",
-        "canonical": "#1e2340",
-        "tonalRamp": [
-          "#080a16",
-          "#212538",
-          "#3e435c",
-          "#5d6484",
-          "#8087a7",
-          "#a6adc8",
-          "#cdd3ea",
-          "#e9eeff"
-        ]
-      },
-      "verdigris": {
-        "role": "secondary",
-        "displayName": "Verdigris",
-        "canonical": "#0b7f73",
-        "tonalRamp": [
-          "#00110d",
-          "#002f29",
-          "#005249",
-          "#0a766b",
-          "#459a8e",
-          "#7abdb2",
-          "#ace1d8",
-          "#cef9f1"
-        ]
-      },
-      "cool-paper": {
+      "paper": {
         "role": "neutral",
-        "displayName": "Cool Paper",
-        "canonical": "#fafbfd",
+        "displayName": "Cream Paper",
+        "canonical": "#efebe4",
         "tonalRamp": [
-          "#0b0b0c",
-          "#262627",
-          "#444546",
-          "#656668",
-          "#88898b",
-          "#adaeaf",
-          "#d3d4d5",
-          "#eeeeef"
+          "#2c2821",
+          "#4b4335",
+          "#6e6149",
+          "#947f5c",
+          "#ae9b79",
+          "#c3b7a2",
+          "#dbd6cc",
+          "#f4f3f0"
         ]
       },
-      "panel-white": {
+      "cream-2": {
         "role": "neutral",
-        "displayName": "Panel White",
+        "displayName": "Cream Recess",
+        "canonical": "#e6e0d6",
+        "tonalRamp": [
+          "#2b2821",
+          "#4a4235",
+          "#6d604a",
+          "#927e5d",
+          "#ad9a7b",
+          "#c2b6a3",
+          "#dbd5cc",
+          "#f4f3f1"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Sheet White",
         "canonical": "#ffffff",
         "tonalRamp": [
-          "#0b0b0b",
           "#262626",
-          "#454545",
-          "#666666",
-          "#898989",
-          "#aeaeae",
+          "#404040",
+          "#5c5c5c",
+          "#787878",
+          "#949494",
+          "#b2b2b2",
           "#d4d4d4",
-          "#eeeeee"
+          "#f2f2f2"
         ]
       },
-      "slate-muted": {
+      "field": {
         "role": "neutral",
-        "displayName": "Slate Muted",
-        "canonical": "#5d6380",
+        "displayName": "Field White",
+        "canonical": "#fafafa",
         "tonalRamp": [
-          "#080a15",
-          "#222535",
-          "#3f4459",
-          "#5f6480",
-          "#8288a3",
-          "#a7adc5",
-          "#cfd3e7",
-          "#eaeefe"
+          "#262626",
+          "#404040",
+          "#5c5c5c",
+          "#787878",
+          "#949494",
+          "#b2b2b2",
+          "#d4d4d4",
+          "#f2f2f2"
         ]
       },
-      "hairline": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Aubergine Ink",
+        "canonical": "#261a28",
+        "tonalRamp": [
+          "#29222b",
+          "#463749",
+          "#674c6b",
+          "#88618f",
+          "#a47eaa",
+          "#bca5c0",
+          "#d8cdda",
+          "#f3f1f4"
+        ]
+      },
+      "ink-hover": {
+        "role": "neutral",
+        "displayName": "Ink Lift",
+        "canonical": "#3d2c40",
+        "tonalRamp": [
+          "#29222a",
+          "#453848",
+          "#654e69",
+          "#86648c",
+          "#a181a7",
+          "#bba7be",
+          "#d8ced9",
+          "#f3f1f4"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Faded Ink",
+        "canonical": "#6b5f6c",
+        "tonalRamp": [
+          "#272528",
+          "#423d42",
+          "#605760",
+          "#7e717f",
+          "#9a8d9b",
+          "#b6aeb7",
+          "#d5d2d6",
+          "#f3f2f3"
+        ]
+      },
+      "line": {
         "role": "neutral",
         "displayName": "Hairline",
-        "canonical": "#dfe2ec",
+        "canonical": "#d9d1c5",
         "tonalRamp": [
-          "#0a0b0e",
-          "#25262b",
-          "#43454b",
-          "#63666e",
-          "#868991",
-          "#abaeb5",
-          "#d2d4da",
-          "#edeef3"
+          "#2b2722",
+          "#494237",
+          "#6b5f4d",
+          "#8f7c61",
+          "#a9987e",
+          "#c0b5a5",
+          "#dad5cd",
+          "#f4f3f1"
         ]
       },
-      "caution-amber": {
+      "action": {
+        "role": "primary",
+        "displayName": "Live Coral",
+        "canonical": "#d4381d",
+        "tonalRamp": [
+          "#371b16",
+          "#60291f",
+          "#933525",
+          "#cb3d25",
+          "#e35c45",
+          "#e39082",
+          "#eac4bd",
+          "#f8eeed"
+        ]
+      },
+      "action-hover": {
+        "role": "primary",
+        "displayName": "Pressed Coral",
+        "canonical": "#b92f17",
+        "tonalRamp": [
+          "#371b16",
+          "#61281e",
+          "#943423",
+          "#cd3c23",
+          "#e55b43",
+          "#e48f81",
+          "#ebc3bc",
+          "#f8eeed"
+        ]
+      },
+      "aqua": {
+        "role": "secondary",
+        "displayName": "Signal Aqua",
+        "canonical": "#4edcce",
+        "tonalRamp": [
+          "#183532",
+          "#235c57",
+          "#2b8c83",
+          "#2fc1b3",
+          "#4fd9cc",
+          "#88ddd5",
+          "#c0e8e4",
+          "#edf7f6"
+        ]
+      },
+      "aqua-wash": {
+        "role": "secondary",
+        "displayName": "Aqua Wash",
+        "canonical": "#d7f5f1",
+        "tonalRamp": [
+          "#193330",
+          "#265953",
+          "#30877c",
+          "#36b9a8",
+          "#56d2c1",
+          "#8cd9cf",
+          "#c2e6e1",
+          "#eef7f5"
+        ]
+      },
+      "ok": {
         "role": "status",
-        "displayName": "Caution Amber",
-        "canonical": "#8a5607",
+        "displayName": "Ledger Green",
+        "canonical": "#0b6b63",
         "tonalRamp": [
-          "#190600",
-          "#3b1e00",
-          "#623b00",
-          "#8b5a17",
-          "#af7e45",
-          "#cfa577",
-          "#f0cda8",
-          "#ffe9ca"
+          "#153835",
+          "#1d625d",
+          "#21978d",
+          "#1fd1c2",
+          "#40e8da",
+          "#7fe6de",
+          "#bbece8",
+          "#ecf8f7"
         ]
       },
-      "caution-wash": {
+      "warn": {
         "role": "status",
-        "displayName": "Caution Wash",
-        "canonical": "#fdf3e1",
+        "displayName": "Amber",
+        "canonical": "#7a4b05",
         "tonalRamp": [
-          "#0e0b06",
-          "#2b261d",
-          "#4b4439",
-          "#6d6556",
-          "#90887a",
-          "#b4ada0",
-          "#d9d3c9",
-          "#f3eee5"
+          "#3a2a13",
+          "#674718",
+          "#9f6919",
+          "#dd8c13",
+          "#f3a734",
+          "#edbe78",
+          "#efd9b8",
+          "#f9f4ec"
         ]
       },
-      "alert-red": {
+      "warn-bg": {
         "role": "status",
-        "displayName": "Alert Red",
-        "canonical": "#b93a32",
+        "displayName": "Amber Wash",
+        "canonical": "#f7e7b4",
         "tonalRamp": [
-          "#240000",
-          "#4e0304",
-          "#7c1d18",
-          "#ae372f",
-          "#d46055",
-          "#f28e82",
-          "#ffbcb1",
-          "#ffdbd1"
+          "#382f15",
+          "#62521d",
+          "#967a21",
+          "#d0a620",
+          "#e8c040",
+          "#e6cd7f",
+          "#ece0bb",
+          "#f8f5ec"
         ]
       },
-      "alert-wash": {
+      "error": {
         "role": "status",
-        "displayName": "Alert Wash",
-        "canonical": "#fbeceb",
+        "displayName": "Brick",
+        "canonical": "#b42a14",
         "tonalRamp": [
-          "#0e0a0a",
-          "#2b2424",
-          "#4c4242",
-          "#6f6362",
-          "#928685",
-          "#b6abaa",
-          "#dbd2d1",
-          "#f4ecec"
+          "#371a15",
+          "#62271e",
+          "#963222",
+          "#cf3820",
+          "#e75841",
+          "#e68d7f",
+          "#ecc2bc",
+          "#f8eeed"
         ]
       },
-      "sms-bubble": {
-        "role": "neutral",
-        "displayName": "SMS Bubble",
-        "canonical": "#e9f4f2",
+      "error-bg": {
+        "role": "status",
+        "displayName": "Brick Wash",
+        "canonical": "#fbe3dc",
         "tonalRamp": [
-          "#090c0b",
-          "#222827",
-          "#404745",
-          "#5f6867",
-          "#828b8a",
-          "#a8b0ae",
-          "#cfd6d5",
-          "#eaf0ef"
-        ]
-      },
-      "ink-wash": {
-        "role": "neutral",
-        "displayName": "Ink Wash",
-        "canonical": "#e8eaf4",
-        "tonalRamp": [
-          "#0d1124",
-          "#232a4a",
-          "#3b4370",
-          "#555e92",
-          "#7a82b0",
-          "#a3a9cc",
-          "#ccd0e6",
-          "#e8eaf4"
+          "#371d15",
+          "#622d1e",
+          "#963c22",
+          "#cf4821",
+          "#e66742",
+          "#e59780",
+          "#ebc7bc",
+          "#f8efed"
         ]
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Headline numbers and the dashboard campaign title."
+        "purpose": "The audience count at poster scale."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Slip cost columns and register sent counts."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Composer section headings."
+        "purpose": "One h1 per screen."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Field labels, channel headings, active tab, button text."
+        "purpose": "Section heads and the A/B verdict."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Briefs, copy editors, running text."
+        "purpose": "Reading text."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Pill button labels."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Metadata, tables, captions, banner."
+        "purpose": "Slip column labels, table heads, consent tracks."
       },
-      "caption": {
-        "displayName": "Caption",
-        "purpose": "Character counters, field errors, preview inputs."
+      "code": {
+        "displayName": "Code",
+        "purpose": "Consignment numbers, ids, dates, counters, percentages."
       }
     },
     "shadows": [
       {
-        "name": "card",
-        "value": "0 1px 2px rgba(30,35,64,.06), 0 4px 16px rgba(30,35,64,.06)",
-        "purpose": "The one raised level: cards, the approve card, the inbox card."
+        "name": "slip-rule",
+        "value": "inset 0 0 0 1.5px var(--ink)",
+        "purpose": "The send slip, an open rule chip, the secondary button."
+      },
+      {
+        "name": "armed-rule",
+        "value": "inset 0 0 0 3px var(--ink)",
+        "purpose": "The slip while Approve awaits its confirm."
+      },
+      {
+        "name": "hairline-outline",
+        "value": "inset 0 0 0 1.5px var(--line)",
+        "purpose": "The disabled live action and the draft pill."
+      },
+      {
+        "name": "postmark-rings",
+        "value": "inset 0 0 0 5px var(--paper), inset 0 0 0 6.5px var(--ink)",
+        "purpose": "The postmark inner ring, inside a 2px ink border."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 2px solid var(--ink); outline-offset: 3px",
+        "purpose": "Every :focus-visible element; fields swap it for an ink border."
       }
     ],
     "motion": [
       {
+        "name": "frank",
+        "value": "220ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The postmark landing on the armed slip: rotate -4deg to -12deg, scale 1.35 to 1, fade in. None under prefers-reduced-motion."
+      },
+      {
         "name": "ruler-fill",
         "value": "width 0.15s",
-        "purpose": "Limit ruler under each editor; disabled under prefers-reduced-motion."
+        "purpose": "The SMS length ruler. None under prefers-reduced-motion."
+      },
+      {
+        "name": "press",
+        "value": "translateY(1px)",
+        "purpose": "Buttons on :active."
       }
     ],
     "breakpoints": [
       {
-        "name": "composer-two-col",
-        "value": "1199px"
+        "name": "phone",
+        "value": "640px"
       },
       {
-        "name": "composer-stack",
+        "name": "register-fold",
+        "value": "720px"
+      },
+      {
+        "name": "stack",
         "value": "860px"
+      },
+      {
+        "name": "two-column",
+        "value": "1199px"
       }
-    ],
-    "focus": {
-      "value": "outline: 3px solid var(--ok); outline-offset: 2px",
-      "purpose": "Every focusable element."
-    }
+    ]
   },
   "components": [
     {
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Main action of a step: Create campaign, Send A/B test.",
-      "html": "<button class=\"ds-btn-primary\">Create campaign</button>",
-      "css": ".ds-btn-primary { font: 600 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; padding: 9px 16px; border-radius: 6px; border: 1px solid var(--ink, #1e2340); background: var(--ink, #1e2340); color: #fff; cursor: pointer; } .ds-btn-primary:focus-visible { outline: 3px solid var(--ok, #0b7f73); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }"
+      "description": "Ink pill for ordinary actions.",
+      "html": "<button class=\"ds-btn\">Write drafts</button>",
+      "css": ".ds-btn { font: 700 15px/1 'Figtree', system-ui, sans-serif; padding: 11px 18px; border-radius: 999px; border: 0; cursor: pointer; background: #261a28; color: #fff; } .ds-btn:hover { background: #3d2c40; } .ds-btn:active { transform: translateY(1px); } .ds-btn:focus-visible { outline: 2px solid var(--ink, #261a28); outline-offset: 3px; }"
+    },
+    {
+      "name": "Live Action Button",
+      "kind": "button",
+      "refersTo": "button-live",
+      "description": "Coral pill for the one action that can run now; hairline outline when disabled.",
+      "html": "<button class=\"ds-btn-go\">Approve and send</button> <button class=\"ds-btn-go\" disabled>Approve and send</button>",
+      "css": ".ds-btn-go { font: 700 15px/1 'Figtree', system-ui, sans-serif; padding: 11px 18px; border-radius: 999px; border: 0; cursor: pointer; padding: 14px 24px; font-size: 16px; background: #d4381d; color: #fff; } .ds-btn-go:hover:not(:disabled) { background: #b92f17; } .ds-btn-go:active:not(:disabled) { transform: translateY(1px); } .ds-btn-go:disabled { background: transparent; color: #6b5f6c; box-shadow: inset 0 0 0 1.5px #d9d1c5; cursor: not-allowed; } .ds-btn-go:focus-visible { outline: 2px solid var(--ink, #261a28); outline-offset: 3px; }"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Supporting action: Write drafts again, Save edits, Cancel schedule.",
-      "html": "<button class=\"ds-btn-secondary\">Write drafts again</button>",
-      "css": ".ds-btn-secondary { font: 600 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; padding: 9px 16px; border-radius: 6px; border: 1px solid var(--ink, #1e2340); background: #fff; color: var(--ink, #1e2340); cursor: pointer; } .ds-btn-secondary:focus-visible { outline: 3px solid var(--ok, #0b7f73); outline-offset: 2px; }"
+      "description": "Ink-outlined pill; inverts on hover.",
+      "html": "<button class=\"ds-btn-2\">Update audience</button>",
+      "css": ".ds-btn-2 { font: 700 15px/1 'Figtree', system-ui, sans-serif; padding: 11px 18px; border-radius: 999px; border: 0; cursor: pointer; background: transparent; color: #261a28; box-shadow: inset 0 0 0 1.5px #261a28; } .ds-btn-2:hover { background: #261a28; color: #efebe4; } .ds-btn-2:focus-visible { outline: 2px solid var(--ink, #261a28); outline-offset: 3px; }"
     },
     {
-      "name": "Link Button",
-      "kind": "button",
-      "refersTo": "button-link",
-      "description": "Inline action in running text: Use the sample brief, Send A only.",
-      "html": "<button class=\"ds-btn-link\">Use the sample brief</button>",
-      "css": ".ds-btn-link { font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; background: none; border: 0; padding: 0; color: var(--ink, #1e2340); text-decoration: underline; cursor: pointer; } .ds-btn-link:focus-visible { outline: 3px solid var(--ok, #0b7f73); outline-offset: 2px; }"
-    },
-    {
-      "name": "Tabs",
+      "name": "Pill Navigation",
       "kind": "nav",
-      "refersTo": "tab",
-      "description": "Language and A/B tabs on a hairline baseline.",
-      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab ds-tab-active\" role=\"tab\" aria-selected=\"true\">A · control</button><button class=\"ds-tab\" role=\"tab\">B · tests SMS text</button></div>",
-      "css": ".ds-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line, #dfe2ec); } .ds-tab { font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; border: 0; background: none; padding: 8px 12px; color: var(--muted, #5d6380); border-bottom: 2px solid transparent; cursor: pointer; } .ds-tab:hover { color: var(--ink, #1e2340); } .ds-tab-active { color: var(--ink, #1e2340); border-bottom-color: var(--ink, #1e2340); font-weight: 600; } .ds-tab:focus-visible { outline: 3px solid var(--ok, #0b7f73); outline-offset: 2px; }"
+      "refersTo": "nav-link-current",
+      "description": "Top-bar pill links; the current page is ink.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">New campaign</a><a href=\"#\">Campaigns</a></nav>",
+      "css": ".ds-nav { display: flex; gap: 4px; background: #efebe4; padding: 8px; } .ds-nav a { font: 600 15px 'Figtree', system-ui, sans-serif; color: #261a28; text-decoration: none; padding: 9px 16px; border-radius: 999px; } .ds-nav a:hover { background: #e6e0d6; } .ds-nav a[aria-current=page] { background: #261a28; color: #efebe4; } .ds-nav a:focus-visible { outline: 2px solid var(--ink, #261a28); outline-offset: 3px; }"
     },
     {
-      "name": "SMS Editor",
-      "kind": "input",
-      "refersTo": "textarea-sms",
-      "description": "Plain SMS field with a live limit ruler and counter; the bubble lives on the preview phone.",
-      "html": "<div class=\"ds-sms\"><div class=\"ds-sms-head\"><label>SMS</label><span class=\"ds-counter\">74 / 160</span></div><textarea class=\"ds-sms-input\" rows=\"3\">Merhaba {{first_name}}, sepetindeki ürünler %30 indirimle seni bekliyor!</textarea><div class=\"ds-ruler\"><span style=\"width:46%\"></span></div></div>",
-      "css": ".ds-sms { display: grid; gap: 6px; font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: var(--ink, #1e2340); } .ds-sms-head { display: flex; justify-content: space-between; } .ds-sms-head label { font-weight: 600; } .ds-counter { color: var(--muted, #5d6380); font-size: 13px; font-variant-numeric: tabular-nums; } .ds-sms-input { font: inherit; line-height: 1.45; padding: 10px 12px; border: 1px solid var(--line, #dfe2ec); border-radius: 6px; background: var(--panel, #fff); color: inherit; resize: vertical; } .ds-sms-input:focus-visible { outline: 3px solid var(--ok, #0b7f73); outline-offset: 2px; } .ds-ruler { height: 4px; background: var(--line, #dfe2ec); border-radius: 2px; overflow: hidden; } .ds-ruler span { display: block; height: 100%; background: var(--ok, #0b7f73); transition: width 0.15s; }"
+      "name": "Step Bar",
+      "kind": "custom",
+      "refersTo": "step-current",
+      "description": "Progress pills: done in aqua wash, current in ink, upcoming faded.",
+      "html": "<ol class=\"ds-steps\"><li class=\"done\">1 Brief</li><li class=\"done\">2 Audience</li><li class=\"cur\">3 Drafts</li><li>4 Approve</li></ol>",
+      "css": ".ds-steps { list-style: none; margin: 0; padding: 8px; display: flex; gap: 4px; background: #efebe4; } .ds-steps li { font: 600 14px/1 'Figtree', system-ui, sans-serif; padding: 8px 14px; border-radius: 999px; color: #6b5f6c; } .ds-steps li.done { background: #d7f5f1; color: #261a28; } .ds-steps li.cur { background: #261a28; color: #efebe4; }"
+    },
+    {
+      "name": "Status Pills",
+      "kind": "chip",
+      "refersTo": "status-pill-sending",
+      "description": "Campaign state; Sending is the one live state, aqua with ink.",
+      "html": "<span class=\"ds-pill draft\">Draft</span> <span class=\"ds-pill approved\">Approved</span> <span class=\"ds-pill scheduled\">Scheduled</span> <span class=\"ds-pill sending\">Sending</span> <span class=\"ds-pill done\">Done</span>",
+      "css": ".ds-pill { display: inline-block; font: 700 13px/1.5 'Figtree', system-ui, sans-serif; padding: 3px 12px; border-radius: 999px; } .ds-pill.draft { color: #6b5f6c; box-shadow: inset 0 0 0 1.5px #d9d1c5; } .ds-pill.approved { color: #261a28; background: #e6e0d6; } .ds-pill.scheduled { color: #261a28; background: #f7e7b4; } .ds-pill.sending { color: #261a28; background: #4edcce; } .ds-pill.done { color: #efebe4; background: #261a28; }"
     },
     {
       "name": "Rule Chip",
       "kind": "chip",
       "refersTo": "rule-chip",
-      "description": "One editable audience condition with a remove control.",
-      "html": "<div class=\"ds-chip\"><span>city is</span><select><option>İstanbul</option></select><button class=\"ds-chip-x\" aria-label=\"Remove\">×</button></div>",
-      "css": ".ds-chip { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; border: 1px solid var(--line, #dfe2ec); border-left: 3px solid var(--ink, #1e2340); border-radius: 4px; background: #fff; font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: var(--ink, #1e2340); } .ds-chip select { font: inherit; padding: 2px 6px; border: 1px solid var(--line, #dfe2ec); border-radius: 4px; background: var(--paper, #fafbfd); } .ds-chip-x { margin-left: auto; border: 0; background: none; font-size: 18px; line-height: 1; color: var(--muted, #5d6380); cursor: pointer; } .ds-chip-x:hover { color: var(--error, #b93a32); }"
+      "description": "An audience condition read as a sentence on a white pill, with a round remove button.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-chip\"><button class=\"say\">city is İstanbul</button><button class=\"rm\" aria-label=\"Remove\">&#x2715;</button></span><span class=\"ds-chip\"><button class=\"say\">added to cart in the last 30 days</button><button class=\"rm\" aria-label=\"Remove\">&#x2715;</button></span></div>",
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 8px; background: #efebe4; padding: 12px; } .ds-chip { display: flex; align-items: center; gap: 2px; padding: 0 4px 0 14px; border-radius: 999px; background: #fff; font: 600 15px 'Figtree', system-ui, sans-serif; } .ds-chip .say { border: 0; background: none; padding: 8px 0; font: inherit; color: #261a28; cursor: pointer; } .ds-chip .say:hover { text-decoration: underline; text-underline-offset: 3px; } .ds-chip .rm { width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: #6b5f6c; cursor: pointer; } .ds-chip .rm:hover { color: #b42a14; background: #fbe3dc; } .ds-chip button:focus-visible { outline: 2px solid var(--ink, #261a28); outline-offset: 3px; }"
     },
     {
-      "name": "Notice",
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Field White with a hairline border; ink border on focus.",
+      "html": "<textarea class=\"ds-field\" rows=\"3\" placeholder=\"Describe the audience, the offer and the tone.\"></textarea>",
+      "css": ".ds-field { width: 100%; font: 400 16px/1.5 'Figtree', system-ui, sans-serif; color: #261a28; background: #fafafa; padding: 12px 14px; border: 1px solid #d9d1c5; border-radius: 6px; } .ds-field:focus { border-color: #261a28; outline: none; }"
+    },
+    {
+      "name": "Send Slip",
       "kind": "custom",
-      "refersTo": "notice-caution",
-      "description": "Status text on a pale wash; the error variant is red on red wash.",
-      "html": "<div class=\"ds-notice\">Languages changed: write drafts again.</div><div class=\"ds-notice ds-notice-error\">Lost the connection while writing drafts. Try again.</div>",
-      "css": ".ds-notice { padding: 12px 14px; border-radius: 6px; background: var(--warn-bg, #fdf3e1); color: var(--ink, #1e2340); font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; margin-bottom: 8px; } .ds-notice-error { background: var(--error-bg, #fbeceb); color: var(--error, #b93a32); }"
+      "refersTo": "send-slip",
+      "description": "The ink-ruled slip with a perforated stub, punched notches and the coral Approve.",
+      "html": "<div class=\"ds-wrap\"><div class=\"ds-slip\"><dl class=\"cols\"><div><dt>Consignment</dt><dd class=\"code\">No. 0042</dd></div><div><dt>To</dt><dd><span class=\"fig\">1,284</span> people</dd></div><div><dt>SMS</dt><dd><span class=\"fig\">1,102</span> 1 part</dd></div></dl><div class=\"stub\"><button class=\"go\">Approve and send</button></div></div></div>",
+      "css": ".ds-wrap { background: #efebe4; padding: 24px; } .ds-slip { display: grid; grid-template-columns: minmax(0,1fr) auto; background: #fff; border-radius: 14px; box-shadow: inset 0 0 0 1.5px #261a28; color: #261a28; font-family: 'Figtree', system-ui, sans-serif; } .ds-slip .cols { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 0; padding: 14px 24px; } .ds-slip dt { font: 500 12px/1.3 'Red Hat Mono', ui-monospace, monospace; letter-spacing: 0.04em; text-transform: uppercase; color: #6b5f6c; } .ds-slip dd { margin: 0; font-weight: 600; white-space: nowrap; } .ds-slip .fig { font: 800 40px/0.9 'Red Hat Display', system-ui, sans-serif; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; } .ds-slip .code { font: 500 15px/40px 'Red Hat Mono', ui-monospace, monospace; } .ds-slip .stub { position: relative; display: flex; align-items: center; padding: 14px 24px; border-left: 2px dotted #261a28; } .ds-slip .stub::before, .ds-slip .stub::after { content: ''; position: absolute; left: -11px; width: 20px; height: 20px; border-radius: 50%; background: #efebe4; box-shadow: inset 0 0 0 1.5px #261a28; } .ds-slip .stub::before { top: -10px; clip-path: inset(50% 0 0 0); } .ds-slip .stub::after { bottom: -10px; clip-path: inset(0 0 50% 0); } .ds-slip .go { font: 700 16px/1 'Figtree', system-ui, sans-serif; padding: 14px 24px; border: 0; border-radius: 999px; background: #d4381d; color: #fff; cursor: pointer; } .ds-slip .go:hover { background: #b92f17; } .ds-slip .go:focus-visible { outline: 2px solid #261a28; outline-offset: 3px; }"
     },
     {
-      "name": "Top Navigation",
-      "kind": "nav",
-      "description": "White top bar: wordmark left, text links right, underline for the current page.",
-      "html": "<header class=\"ds-top\"><strong>Smart Campaign Composer</strong><nav><a href=\"#\" aria-current=\"page\">New campaign</a><a href=\"#\">Campaigns</a></nav></header>",
-      "css": ".ds-top { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 24px; border-bottom: 1px solid var(--line, #dfe2ec); background: #fff; font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: var(--ink, #1e2340); } .ds-top strong { font-size: 18px; letter-spacing: -0.01em; } .ds-top nav { display: flex; gap: 20px; } .ds-top a { color: var(--ink, #1e2340); text-decoration: none; } .ds-top a:hover, .ds-top a[aria-current='page'] { text-decoration: underline; text-underline-offset: 4px; } .ds-top a:focus-visible { outline: 3px solid var(--ok, #0b7f73); outline-offset: 2px; }"
+      "name": "Postmark",
+      "kind": "custom",
+      "refersTo": "postmark",
+      "description": "The round dated ink stamp; franks in 220ms, no motion under reduced motion.",
+      "html": "<div class=\"ds-pm-wrap\"><div class=\"ds-postmark\"><span>İstanbul</span><b>30 NOV 2026</b><span>No. 0042</span></div></div>",
+      "css": ".ds-pm-wrap { background: #fff; padding: 24px; } .ds-postmark { width: 112px; height: 112px; border-radius: 50%; border: 2px solid #261a28; box-shadow: inset 0 0 0 5px #efebe4, inset 0 0 0 6.5px #261a28; display: grid; place-content: center; text-align: center; color: #261a28; transform: rotate(-12deg); animation: ds-frank 220ms cubic-bezier(0.16, 1, 0.3, 1) both; } .ds-postmark b { font: 800 13px/1.1 'Red Hat Display', system-ui, sans-serif; white-space: nowrap; } .ds-postmark span { font: 500 9.5px/1.25 'Red Hat Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; } @keyframes ds-frank { from { transform: rotate(-4deg) scale(1.35); opacity: 0; } to { transform: rotate(-12deg) scale(1); opacity: 1; } } @media (prefers-reduced-motion: reduce) { .ds-postmark { animation: none; } }"
     },
     {
-      "name": "Card",
+      "name": "Register Table",
       "kind": "card",
-      "refersTo": "card",
-      "description": "The one raised surface, with a title header.",
-      "html": "<section class=\"ds-card\"><div class=\"ds-card-head\"><h3>Audience</h3><span>edit</span></div><p>482 people match.</p></section>",
-      "css": ".ds-card { background: var(--panel, #fff); border: 1px solid var(--line, #dfe2ec); border-radius: 10px; box-shadow: 0 1px 2px rgba(30,35,64,.06), 0 4px 16px rgba(30,35,64,.06); padding: 16px 18px; font: 400 16px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: var(--ink, #1e2340); } .ds-card-head { display: flex; justify-content: space-between; align-items: baseline; } .ds-card-head h3 { margin: 0; font-size: 16px; font-weight: 600; } .ds-card-head span { color: var(--muted, #5d6380); font-size: 14px; } .ds-card p { margin: 10px 0 0; }"
-    },
-    {
-      "name": "Step Bar",
-      "kind": "nav",
-      "refersTo": "step-current",
-      "description": "Where the marketer is: done, current, to come.",
-      "html": "<ol class=\"ds-steps\" aria-label=\"Step 3 of 4: Drafts\"><li class=\"done\">1 Brief ✓</li><li class=\"done\">2 Audience ✓</li><li class=\"current\">3 Drafts</li><li>4 Approve</li></ol>",
-      "css": ".ds-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; font: 400 14px/1.5 'IBM Plex Sans', system-ui, sans-serif; } .ds-steps li { padding: 4px 12px; border-radius: 999px; color: var(--muted, #5d6380); box-shadow: inset 0 0 0 1px var(--line, #dfe2ec); background: #fff; } .ds-steps li.done { background: var(--ink, #1e2340); color: #fff; box-shadow: none; } .ds-steps li.current { background: var(--ok, #0b7f73); color: #fff; box-shadow: none; font-weight: 600; }"
-    },
-    {
-      "name": "Status Pill",
-      "kind": "chip",
-      "refersTo": "status-pill-sending",
-      "description": "Campaign status on its own wash.",
-      "html": "<span class=\"ds-pill ds-sending\">Sending</span> <span class=\"ds-pill ds-done\">Finished</span> <span class=\"ds-pill ds-scheduled\">Scheduled</span>",
-      "css": ".ds-pill { display: inline-block; font: 600 13px/1.5 'IBM Plex Sans', system-ui, sans-serif; padding: 2px 10px; border-radius: 999px; } .ds-sending { color: var(--ok, #0b7f73); background: var(--bubble, #e9f4f2); } .ds-done { color: #fff; background: var(--ok, #0b7f73); } .ds-scheduled { color: var(--warn, #8a5607); background: var(--warn-bg, #fdf3e1); }"
-    },
-    {
-      "name": "Preview Stage",
-      "kind": "custom",
-      "refersTo": "preview-phone",
-      "description": "Proof stand: the SMS on a phone, the email in an inbox, for a sample person.",
-      "html": "<section class=\"ds-stage\"><p class=\"ds-cap\">Ayşe from İstanbul receives</p><div class=\"ds-phone\"><div class=\"ds-screen\"><p class=\"ds-bubble\">Merhaba Ayşe, sepetindeki ürünler seni bekliyor!</p></div></div><div class=\"ds-inbox\"><p class=\"ds-cap\">From: Your store · To: Ayşe</p><p class=\"ds-subj\">Ayşe, sepetine özel %30 indirim</p><p>Merhaba Ayşe, sepetine eklediğin ürünleri unutmadık.</p></div></section>",
-      "css": ".ds-stage { background: linear-gradient(160deg, #e9f4f2, #e4e8f5); border-radius: 10px; padding: 16px; display: grid; gap: 12px; justify-items: center; font: 400 14px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: var(--ink, #1e2340); } .ds-stage p { margin: 0; } .ds-cap { color: var(--muted, #5d6380); font-size: 13px; justify-self: start; } .ds-phone { width: 160px; background: var(--ink, #1e2340); border-radius: 24px; padding: 8px; } .ds-screen { background: #fff; border-radius: 17px; min-height: 160px; padding: 12px 8px; } .ds-bubble { background: var(--bubble, #e9f4f2); padding: 8px 10px; border-radius: 14px 14px 14px 4px; } .ds-inbox { justify-self: stretch; background: #fff; border: 1px solid var(--line, #dfe2ec); border-radius: 10px; box-shadow: 0 1px 2px rgba(30,35,64,.06), 0 4px 16px rgba(30,35,64,.06); padding: 12px 14px; display: grid; gap: 6px; } .ds-subj { font-weight: 600; font-size: 16px; }"
+      "refersTo": "sheet",
+      "description": "The ruled tracking register: mono heads, hairline rows, tabular figures, aqua progress.",
+      "html": "<table class=\"ds-reg\"><thead><tr><th>No.</th><th>Brief</th><th>Status</th><th>Done</th></tr></thead><tbody><tr><td class=\"m\">0042</td><td class=\"b\">Weekend cart reminder, İstanbul</td><td><span class=\"p\">Sending</span></td><td class=\"m\">62%<span class=\"bar\"><i style=\"width:62%\"></i></span></td></tr><tr><td class=\"m\">0041</td><td class=\"b\">New-season launch</td><td><span class=\"p d\">Done</span></td><td class=\"m\">100%<span class=\"bar\"><i style=\"width:100%\"></i></span></td></tr></tbody></table>",
+      "css": ".ds-reg { width: 100%; border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden; font: 400 15px/1.5 'Figtree', system-ui, sans-serif; color: #261a28; } .ds-reg th, .ds-reg td { text-align: left; padding: 10px; border-bottom: 1px solid #d9d1c5; vertical-align: top; } .ds-reg th { font: 500 12px 'Red Hat Mono', ui-monospace, monospace; letter-spacing: 0.04em; text-transform: uppercase; color: #6b5f6c; } .ds-reg .m { font: 500 13px 'Red Hat Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; } .ds-reg .b { font-weight: 600; } .ds-reg tbody tr:hover { background: #fafafa; } .ds-reg .bar { display: block; width: 96px; height: 6px; margin-top: 4px; border-radius: 999px; background: #e6e0d6; overflow: hidden; } .ds-reg .bar i { display: block; height: 100%; background: #4edcce; } .ds-reg .p { font: 700 13px/1.5 'Figtree', system-ui, sans-serif; padding: 3px 12px; border-radius: 999px; background: #4edcce; } .ds-reg .p.d { background: #261a28; color: #efebe4; }"
     }
   ],
   "narrative": {
-    "northStar": "The Send Desk",
-    "overview": "The interface is an editor's desk: the place where a campaign gets checked before it goes out. The marketer reads each line the model wrote, sees how many people it will reach and why, fixes what is wrong, and makes one deliberate approve. Everything on the desk serves that last decision, so surfaces stay quiet and the copy, the counts and the guardrails are what the eye lands on. The desk is a guided workspace. A step bar says where the marketer is (Brief, Audience, Drafts, Approve). The composer is laid out as set up · write · see, and the third column is a **proof stand**: a phone and an inbox showing what the customer receives, filled in for a sample person, updating as the copy is written. The mood is **calm, exact and accountable**: - **Calm:** cool paper, one dark ink, soft card depth, no motion beyond a limit ruler filling up. - **Exact:** numbers are tabular and limits are counted live. Errors name the field and the reason. - **Accountable:** consent counts, simulated data and mock mode are stated where the marketer acts, never tucked away. Density is moderate. It is a working tool with room to read the copy, not a dashboard packed edge to edge.",
+    "northStar": "Registered Post",
+    "overview": "A campaign is a registered consignment. The composer is a counter where the marketer fills in a send slip: who it goes to, what it says, what it costs. Approving franks the slip with a round ink postmark. The campaign list and the dashboard read as the post office's tracking register: ruled rows, tabular figures, mono codes.\n\nThe ground is warm cream paper, the writing is a deep aubergine ink, and the voice is Insider-aligned (palette and faces pinned from `docs/mockups/theme.css`; never the Insider logo or name). Each screen leads with one white sheet; everything else sits directly on the cream. Depth comes from ink rules and tone, never from floating shadows. Coral appears only where the marketer can act right now, so the eye always finds the next commitment.\n\nDensity is that of a working desk: poster-scale figures where a number decides (the audience count, the sent count), and compact mono labels and codes everywhere else.",
     "keyCharacteristics": [
-      "White cards with a hairline border and a soft, low shadow on cool paper. Only cards are raised, never controls.",
-      "What the customer receives is always in view: the SMS on a phone, the email in an inbox.",
-      "One voice of ink (Deep Indigo), with Verdigris as the \"go\" and progress signal.",
-      "A single typeface (IBM Plex Sans) in two weights. Hierarchy comes from size and weight, not from color.",
-      "SMS copy is shaped like a message bubble. Email copy reads as a plain mail body.",
-      "Status colors (amber, red) appear only as text on a pale wash, never as solid blocks."
+      "Cream ground, ink text, one white sheet per screen.",
+      "Coral is reserved for the one live action; aqua is a fill with ink on top.",
+      "Red Hat Display for headings and deciding figures, Figtree for reading, Red Hat Mono for slip labels, codes and table heads.",
+      "Everything interactive is a pill; sheets have 14px corners; fields have 6px.",
+      "Flat: depth is drawn with inset ink rules, a dotted perforation and punched notches.",
+      "One round, rotated ink postmark marks a franked or delivered consignment."
     ],
     "rules": [
       {
-        "name": "The One Ink Rule",
-        "body": "Deep Indigo is the only color for text and primary actions. No second brand color carries a button or a heading. The one exception is the armed send: once the approve is clicked and waits for its confirm, the button fills with Verdigris and the approve bar takes the SMS Bubble wash, so the moment of commitment looks different from everything else.",
+        "name": "The One Live Action Rule",
+        "body": "Coral marks only an action that can run now, and a screen has at most one. When that action cannot run, it drops to a transparent pill with a 1.5px hairline outline and faded-ink text; it never stays coral while disabled. The brand mark's half-coral disc is the only other coral in the build.",
         "section": "colors"
       },
       {
-        "name": "The Wash-Not-Block Rule",
-        "body": "Status colors appear as text on their pale wash, or as a thin bar segment. Never fill a large area with solid amber or red.",
+        "name": "The Ink-On-Aqua Rule",
+        "body": "Aqua is a fill, never text or a hairline. Whatever sits on it is ink (9.9:1). Where \"good\" must be read as text, use Ledger Green.",
         "section": "colors"
       },
       {
-        "name": "The Tabular Numbers Rule",
-        "body": "Every number that changes or is compared (counts, counters, progress, rates) uses `font-variant-numeric: tabular-nums`, so it doesn't jitter as it updates.",
+        "name": "The Tabular Figures Rule",
+        "body": "Every number a marketer compares (counts, ids, dates, percentages, counters) is set with tabular numerals, in Red Hat Display when it decides and Red Hat Mono when it records.",
         "section": "typography"
       },
       {
-        "name": "The One-Level Rule",
-        "body": "Only cards are raised, and they all share `--shadow-card`. Controls, chips, pills and text areas stay flat. If something needs more emphasis, give it more space or weight, not a deeper shadow.",
+        "name": "The Ruled-Not-Raised Rule",
+        "body": "A surface that needs emphasis gets a thicker ink rule, never a drop shadow.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** use the CSS variables in `web/src/style.css` (`--ink`, `--ok`, `--line`, `--muted`, `--panel` for Panel White, and the others). Never hard-code their hex values.",
-      "**Do** group content in cards (`.card`, `.card-head` in `style.css`), with 10px corners for cards and 6px for controls.",
-      "**Do** keep what the customer receives in view while the copy is written.",
-      "**Do** show status as text on its wash: amber on `--warn-bg`, red on `--error-bg`.",
-      "**Do** use tabular figures for every live or compared number.",
-      "**Do** keep the 3px Verdigris focus outline on every focusable control.",
-      "**Do** label simulated or mock data where it is shown. For example, the A/B panel says its clicks are simulated."
+      "**Do** give each screen exactly one white sheet and leave everything else on Cream Paper.",
+      "**Do** keep coral for the one action that can run now, and drop it to a hairline outline when that action is disabled.",
+      "**Do** put ink on top of aqua, and use Ledger Green when \"good\" must be read as text.",
+      "**Do** set every compared number in tabular figures: Red Hat Display 800 when it decides, Red Hat Mono when it records.",
+      "**Do** use mono uppercase 12px labels only as form and column labels (slip columns, table heads, consent tracks).",
+      "**Do** draw emphasis with inset ink rules (1.5px, 3px when armed), never with lift.",
+      "**Do** keep the postmark to franked or delivered consignments, and keep its frank to 220ms with none under reduced motion."
     ],
     "donts": [
-      "**Don't** put shadows on anything but cards, and don't add a second, deeper shadow level.",
-      "**Don't** introduce a second accent color for buttons or headings. Deep Indigo carries all actions.",
-      "**Don't** fill large areas with solid status colors.",
-      "**Don't** add motion beyond small state feedback, and always honor `prefers-reduced-motion`.",
-      "**Don't** use Insider One's logo, colors or marks. The product identity stays neutral."
+      "**Don't** use coral for decoration, headings, links, charts or a second button on the same screen.",
+      "**Don't** use aqua as text, as a hairline or as a thin chart stroke on white (1.7:1).",
+      "**Don't** add drop shadows or floating cards; the system is flat.",
+      "**Don't** use the Insider logo or name; the palette and faces are the only borrowed identity.",
+      "**Don't** put a mono label above a heading as a kicker; labels name fields and columns only.",
+      "**Don't** add a second postmark-like stamp or seal to any other surface."
     ]
   }
 }

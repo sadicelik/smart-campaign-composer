@@ -26,6 +26,8 @@ const choices = computed(() => (list.value ?? []).filter(deletable).map((c) => c
 const allPicked = computed(() => choices.value.length > 0 && choices.value.every((id) => picked.value.has(id)))
 const somePicked = computed(() => picked.value.size > 0 && !allPicked.value)
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+const no = (id) => String(id).padStart(4, '0')
+const when = (t) => (t ? new Date(t).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }) : '')
 
 function toggle(id, on) {
   const next = new Set(picked.value)
@@ -63,10 +65,10 @@ async function remove() {
     <section v-else-if="list && !list.length" class="card empty">
       <h1>No campaigns yet.</h1>
       <p class="muted">Write a brief and Claude drafts the audience and the copy.</p>
-      <a href="#/" class="button">Create the first campaign</a>
+      <a href="#/" class="button go">Create the first campaign</a>
     </section>
     <section v-else-if="list" class="card">
-      <div class="card-head"><h1>Campaigns</h1><a href="#/" class="button">New campaign</a></div>
+      <div class="card-head"><h1>Campaigns</h1><a href="#/" class="button go">New campaign</a></div>
       <div v-if="picked.size" class="bulk">
         <template v-if="!confirming">
           <span>{{ plural(picked.size, 'campaign') }} selected</span>
@@ -84,7 +86,7 @@ async function remove() {
       <thead><tr>
         <th class="pick"><input type="checkbox" data-test="select-all" aria-label="Select all drafts and finished campaigns"
           :checked="allPicked" :indeterminate="somePicked" :disabled="!choices.length" @change="toggleAll($event.target.checked)" /></th>
-        <th class="id">#</th><th>Brief</th><th class="st">Status</th><th class="done">Progress</th>
+        <th class="id">No.</th><th class="date">Created</th><th>Brief</th><th class="st">Status</th><th class="done">Progress</th>
       </tr></thead>
       <tbody>
         <tr v-for="c in list" :key="c.id" :class="{ picked: picked.has(c.id) }">
@@ -94,7 +96,8 @@ async function remove() {
               :title="deletable(c) ? null : 'Live campaigns can\'t be deleted'"
               @change="toggle(c.id, $event.target.checked)" />
           </td>
-          <td class="id">{{ c.id }}</td>
+          <td class="id">{{ no(c.id) }}</td>
+          <td class="date">{{ when(c.created_at) }}</td>
           <td class="brief">
             <a :href="c.status === 'draft' ? `#/compose/${c.id}` : `#/campaigns/${c.id}`" :title="c.brief">{{ c.brief }}</a>
           </td>
@@ -114,18 +117,19 @@ async function remove() {
 </template>
 
 <style scoped>
-.list { max-width: 1080px; margin: 0 auto; padding: 24px; }
+.list { max-width: 1120px; margin: 0 auto; padding: 24px 32px; }
 table { width: 100%; border-collapse: collapse; margin-top: 12px; table-layout: fixed; }
-th.id { width: 3.5em; } th.st { width: 8em; } th.done { width: 9em; }
-.id { color: var(--muted); font-variant-numeric: tabular-nums; }
-tbody tr:hover { background: var(--paper); }
-.done { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.progress { display: block; width: 96px; height: 4px; margin-top: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.progress .fill { display: block; height: 100%; background: var(--ok); }
+th.id { width: 4.5em; } th.date { width: 9.5em; }
+.date { white-space: nowrap; } th.st { width: 8em; } th.done { width: 9em; }
+.id, .date { color: var(--muted); font: 500 13px/1.9 var(--mono); font-variant-numeric: tabular-nums; }
+tbody tr:hover { background: var(--field); }
+.done { font: 500 13px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.progress { display: block; width: 96px; height: 6px; margin-top: 4px; border-radius: 999px; background: var(--cream-2); overflow: hidden; }
+.progress .fill { display: block; height: 100%; background: var(--aqua); }
 .empty { display: grid; gap: 10px; justify-items: start; padding: 32px; }
 .empty h1, .empty p { margin: 0; }
-th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { color: var(--muted); font-weight: 600; }
+th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: 0.04em; }
 /* The brief is the campaign's name here: one bold line, full text on hover. */
 .brief a { display: block; color: var(--ink); font-weight: 600; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brief a:hover, .brief a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
@@ -134,9 +138,11 @@ th { color: var(--muted); font-weight: 600; }
 .pick input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--ink); }
 .pick input:disabled { opacity: 0.35; }
 tbody tr.picked { background: var(--ink-wash); }
-.bulk { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; padding: 10px 12px; border-radius: 6px; background: var(--error-bg); }
-button.danger { background: var(--panel); color: var(--error); border-color: var(--error); }
+.bulk { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; padding: 8px 8px 8px 18px; border-radius: 999px; background: var(--error-bg); }
+button.danger { background: var(--panel); color: var(--error); box-shadow: inset 0 0 0 1.5px var(--error); }
+button.danger:hover:not(:disabled) { background: var(--error-bg); }
 button.danger.armed { background: var(--error); color: var(--panel); }
+button.danger.armed:hover:not(:disabled) { background: #93220f; }
 .note { margin: 8px 0 0; min-height: 0; color: var(--muted); }
 .note:empty { margin: 0; }
 /* Phones: each campaign becomes a stacked row; the brief gets two lines. */
@@ -147,10 +153,10 @@ button.danger.armed { background: var(--error); color: var(--panel); }
   thead th:not(.pick) { display: none; }
   thead th.pick::after { content: 'Select all'; margin-left: 8px; font-weight: 400; }
   thead th.pick { width: auto; display: flex; align-items: center; border: 0; }
-  tbody tr { display: grid; grid-template-columns: 36px auto 1fr; grid-template-areas: 'pick st done' 'pick brief brief'; gap: 4px 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  tbody tr { display: grid; grid-template-columns: 36px auto auto 1fr; grid-template-areas: 'pick id st done' 'pick brief brief brief'; gap: 4px 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
   tbody td { border: 0; padding: 0; }
   td.pick { grid-area: pick; } td.st { grid-area: st; } td.done { grid-area: done; justify-self: end; } td.brief { grid-area: brief; }
-  td.id { display: none; }
+  td.id { grid-area: id; } td.date { display: none; } /* the number stays: it is what tells repeat briefs apart */
   .brief a { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 }
 </style>

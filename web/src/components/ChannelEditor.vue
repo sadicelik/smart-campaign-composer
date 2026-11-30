@@ -93,18 +93,19 @@ onBeforeUnmount(() => observer?.disconnect())
 .locked textarea { opacity: 0.6; cursor: not-allowed; }
 .same { font-weight: normal; color: var(--muted); }
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-label { font-weight: 600; }
-.counter { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
+label { font: 700 15px var(--head); }
+.counter { color: var(--muted); font: 500 13px var(--mono); font-variant-numeric: tabular-nums; }
 .counter.over { color: var(--error); font-weight: 600; }
 textarea {
-  width: 100%; resize: vertical; font: inherit; line-height: 1.45; padding: 10px 12px;
-  border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink);
+  width: 100%; resize: vertical; font: inherit; line-height: 1.5; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--ink);
 }
 textarea[readonly] { color: var(--muted); }
 textarea.fit { resize: none; overflow: hidden; }
 .invalid textarea { border-color: var(--error); }
-.ruler { position: relative; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
-.ruler .fill { display: block; height: 100%; background: var(--ink); transition: width 0.15s; } /* neutral: teal is kept for finished states */
+textarea:focus { border-color: var(--ink); outline: none; }
+.ruler { position: relative; height: 6px; background: var(--cream-2); border-radius: 999px; overflow: hidden; }
+.ruler .fill { display: block; height: 100%; background: var(--ink); transition: width 0.15s; } /* neutral ink: aqua is kept for finished fills */
 .ruler .fill.multi { background: var(--warn); } /* past one billed part: the SMS costs more */
 .ruler .fill.over { background: var(--error); }
 .ruler .tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--panel); }

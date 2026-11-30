@@ -90,7 +90,7 @@ Recipients are 5,000 seeded fake users. Sends go to a mock provider that injects
 
 **Name:** Smart Campaign Composer.
 
-**Identity:** neutral, with no brand (confirmed by the user). Do not use Insider One's logo, colors or trademarks. The product must never look like an official Insider One product.
+**Identity:** Insider-aligned (decided by the user on 2026-11-30, replacing the earlier neutral identity). The palette and fonts come from `docs/mockups/theme.css`: cream ground, ink, a coral action colour, aqua fills, Red Hat Display and Figtree. Insider One's logo, name and trademarks are still never used, and the product must not claim to be an official Insider One product.
 
 ## Evidence on Hand
 

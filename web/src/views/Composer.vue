@@ -303,12 +303,17 @@ function partsOf(body) {
 const smsPartsEach = computed(() =>
   languages.value.flatMap((l) => [draft.value?.[l]?.sms?.body, draftB.value?.content?.[l]?.sms?.body]).filter(Boolean).map(partsOf),
 )
+// Billed parts for the slip and the recap: "~110 parts" when every draft splits the same, "up to" otherwise.
+const smsParts = computed(() => {
+  const most = Math.max(0, ...smsPartsEach.value)
+  if (most <= 1) return ''
+  return `${smsPartsEach.value.every((p) => p === most) ? '~' : 'up to '}${n(campaign.value.counts.sms * most)} parts`
+})
+const consignment = computed(() => String(campaign.value?.id ?? 0).padStart(4, '0'))
+const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Europe/Istanbul' }).toUpperCase()
 const recap = computed(() => {
   const c = campaign.value.counts
-  const most = Math.max(0, ...smsPartsEach.value)
-  const sms = most > 1
-    ? `${n(c.sms)} SMS (${smsPartsEach.value.every((p) => p === most) ? '~' : 'up to '}${n(c.sms * most)} parts)`
-    : `${n(c.sms)} SMS`
+  const sms = smsParts.value ? `${n(c.sms)} SMS (${smsParts.value})` : `${n(c.sms)} SMS`
   const parts = [
     [channels.value.includes('sms') && sms, channels.value.includes('email') && `${n(c.email)} email`].filter(Boolean).join(' + '),
   ]
@@ -385,7 +390,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
       <textarea id="brief" v-model="brief" rows="6" maxlength="2000"
         placeholder="Describe the audience, the offer and the tone, in Turkish or English." />
       <div class="row">
-        <button type="button" :class="{ secondary: campaign }" :disabled="!brief.trim() || stage === 'reading' || stage === 'writing'" @click="guarded('brief', generate)">
+        <button type="button" :class="campaign ? 'secondary' : 'go'" :disabled="!brief.trim() || stage === 'reading' || stage === 'writing'" @click="guarded('brief', generate)">
           {{ stage === 'reading' ? 'Reading the brief…' : replaceArmed === 'brief' ? 'Replace edited drafts' : campaign ? 'Update from brief' : 'Create campaign' }}
         </button>
       </div>
@@ -435,7 +440,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
     <section ref="writeEl" class="card write" aria-labelledby="drafts-h" tabindex="-1">
       <div class="card-head">
         <h2 id="drafts-h">Drafts</h2>
-        <button v-if="campaign" type="button" class="link phone-only" data-test="jump-preview" @click="jump(seeEl)">Preview ↓</button>
+        <button v-if="campaign" type="button" class="link phone-only" data-test="jump-preview" @click="jump(seeEl)">See the preview</button>
       </div>
       <div v-if="!campaign" class="guide" data-test="guide">
         <p>Claude reads the brief and proposes two things. You check both, edit what you like, and approve.</p>
@@ -495,15 +500,25 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
     </section>
 
     <div v-if="campaign" ref="seeEl" class="see" tabindex="-1" aria-label="Preview">
-      <button v-if="campaign" type="button" class="link phone-only back" data-test="jump-drafts" @click="jump(writeEl)">↑ Back to drafts</button>
+      <button v-if="campaign" type="button" class="link phone-only back" data-test="jump-drafts" @click="jump(writeEl)">Back to drafts</button>
       <PreviewStage :sms="shown('sms', 'body')" :subject="shown('email', 'subject')" :body="shown('email', 'body')"
         :channels="channels" :parts="stageParts" :person="preview" :placeholder="!campaign || stage === 'reading' || (stage === 'idle' && !campaign.content)"
         @update:person="Object.assign(preview, $event)" />
     </div>
 
-    <footer v-if="campaign" class="card approve" :class="{ armed: confirming }" @keydown.esc="cancelConfirm">
-      <div class="summary">
-        <p class="recap" data-test="recap"><strong class="total">{{ messages(total) }}</strong> {{ recap }}</p>
+    <!-- The send slip: what this consignment commits to. Approving franks it with the postmark. -->
+    <footer v-if="campaign" class="slip" :class="{ armed: confirming }" data-test="slip" @keydown.esc="cancelConfirm">
+      <div class="body">
+        <p class="sr-only" data-test="recap">{{ messages(total) }}: {{ recap }}</p>
+        <dl class="cols" aria-hidden="true">
+          <div class="aux"><dt class="label">Consignment</dt><dd class="code">No. {{ consignment }}</dd></div>
+          <div><dt class="label">To</dt><dd><span class="figure">{{ n(campaign.counts.total) }}</span> {{ campaign.counts.total === 1 ? 'person' : 'people' }}</dd></div>
+          <div v-if="channels.includes('sms')"><dt class="label">SMS</dt><dd><span class="figure">{{ n(campaign.counts.sms) }}</span> {{ smsParts }}</dd></div>
+          <div v-if="channels.includes('email')"><dt class="label">Email</dt><dd><span class="figure">{{ n(campaign.counts.email) }}</span></dd></div>
+          <div v-if="draftB?.varies"><dt class="label">A/B test</dt><dd>{{ ELEMENT_NAME[draftB.varies] }}</dd></div>
+          <div class="aux" v-if="languages.length"><dt class="label">Languages</dt><dd class="code">{{ languages.map((l) => l.toUpperCase()).join(' · ') }}</dd></div>
+          <div class="aux"><dt class="label">Send</dt><dd>{{ mode === 'now' ? 'now' : sendAt ? formatIstanbul(sendAt) : 'time not set' }}</dd></div>
+        </dl>
         <p v-if="confirming" class="who" data-test="confirm-who">
           To {{ n(campaign.counts.total) }} {{ campaign.counts.total === 1 ? 'person' : 'people' }}: {{ campaign.description?.length ? campaign.description.join(' · ') : 'everyone' }}<template v-if="smsFirst">. SMS: “{{ smsFirst }}”</template>
         </p>
@@ -513,27 +528,35 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
           <p v-else-if="mode === 'schedule' && !sendAtLocal" class="muted">Pick a send time.</p>
           <p v-else-if="mode === 'schedule' && !scheduleOK" class="error">Pick a time between 1 minute and 30 days from now.</p>
           <p v-else-if="saving" class="muted">Saving…</p>
+          <p v-else-if="stage === 'ready' && total === 0" class="muted">Nobody to send to. Widen the audience to approve.</p>
           <p v-else-if="stage === 'ready' && !canApprove" class="muted">Fix the highlighted fields to approve.</p>
-          <p v-else-if="confirming" class="confirm-note">Check the summary, then confirm. Back or Esc cancels.</p>
+          <p v-else-if="confirming" class="confirm-note">Check the slip, then confirm. Back or Esc cancels.</p>
           <p v-else-if="timedOut" class="muted">Confirm timed out. Nothing was sent; click again to send.</p>
-          <p v-else class="muted">Nothing is sent until you approve. Consent is checked again at send time.</p>
+          <p v-else class="muted calm">Nothing is sent until you approve. Consent is checked again at send time.</p>
         </div>
       </div>
-      <fieldset class="when">
-        <legend class="sr-only">When to send</legend>
-        <input id="when-now" v-model="mode" type="radio" name="when" value="now" />
-        <label for="when-now">Send now</label>
-        <input id="when-schedule" v-model="mode" type="radio" name="when" value="schedule" />
-        <label for="when-schedule">Schedule</label>
-        <label v-if="mode === 'schedule'" class="at">Send at (Istanbul time)
-          <input id="send-at" v-model="sendAtLocal" type="datetime-local" />
-        </label>
-      </fieldset>
-      <button v-if="dirty && !saving" type="button" class="secondary" @click="queueSave">Save edits</button>
-      <button v-if="confirming" type="button" class="secondary" @click="cancelConfirm">Back</button>
-      <button type="button" :class="{ confirming }" :disabled="!canApprove || approving" @click="onApprove">
-        {{ confirming ? confirmLabel : approveLabel }}
-      </button>
+      <div class="stub">
+        <fieldset class="when">
+          <legend class="sr-only">When to send</legend>
+          <input id="when-now" v-model="mode" type="radio" name="when" value="now" />
+          <label for="when-now">Send now</label>
+          <input id="when-schedule" v-model="mode" type="radio" name="when" value="schedule" />
+          <label for="when-schedule">Schedule</label>
+          <label v-if="mode === 'schedule'" class="at">Send at (Istanbul time)
+            <input id="send-at" v-model="sendAtLocal" type="datetime-local" />
+          </label>
+        </fieldset>
+        <div class="acts">
+          <button v-if="dirty && !saving" type="button" class="secondary" @click="queueSave">Save edits</button>
+          <button v-if="confirming" type="button" class="secondary" @click="cancelConfirm">Back</button>
+          <button type="button" class="go" :class="{ confirming }" :disabled="!canApprove || approving" @click="onApprove">
+            {{ confirming ? confirmLabel : approveLabel }}
+          </button>
+        </div>
+        <div v-if="confirming" class="postmark" aria-hidden="true" data-test="postmark">
+          <span>İstanbul</span><b>{{ today }}</b><span>No. {{ consignment }}</span>
+        </div>
+      </div>
     </footer>
   </div>
 </template>
@@ -542,7 +565,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 .workspace {
   display: grid; grid-template-columns: minmax(320px, 1fr) minmax(380px, 1.2fr) minmax(300px, 0.9fr);
   grid-template-areas: 'steps steps steps' 'setup write see' 'approve approve approve';
-  gap: 24px; padding: 24px; max-width: 1440px; margin: 0 auto; align-items: start;
+  gap: 32px; padding: 24px 32px; max-width: 1440px; margin: 0 auto; align-items: start;
 }
 .workspace.fresh { grid-template-columns: minmax(320px, 1fr) minmax(380px, 1.2fr); grid-template-areas: 'steps steps' 'setup write'; }
 .stepbar { grid-area: steps; }
@@ -551,43 +574,38 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 .write { grid-area: write; }
 .see { grid-area: see; position: sticky; top: 16px; }
 /* The stage must end above the sticky approve bar (~104px with its 12px offset), or the email's last lines hide under it. */
-.see { max-height: calc(100dvh - 16px - 112px); overflow-y: auto; border-radius: var(--radius-card); }
+.see { max-height: calc(100dvh - 16px - 140px); overflow-y: auto; border-radius: var(--radius-card); }
 .reach { display: grid; gap: 10px; }
 .consent { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
 .consent li { display: grid; grid-template-columns: 4.5em 1fr auto; align-items: center; gap: 10px; }
-.consent .label { color: var(--muted); }
-.consent .track { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.consent .label { color: var(--muted); font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: 0.04em; }
+.consent .track { height: 8px; border-radius: 999px; background: var(--cream-2); overflow: hidden; }
 .consent .fill { display: block; height: 100%; }
 .consent .fill.sms { background: var(--ink); }
-.consent .fill.email { background: var(--muted); }
-.consent .num { font-variant-numeric: tabular-nums; }
-#brief { width: 100%; background: var(--panel); color: var(--ink); font: inherit; padding: 12px; border: 1px solid var(--line); border-radius: 6px; line-height: 1.5; resize: vertical; }
+.consent .fill.email { background: var(--aqua); }
+.consent .num { font: 500 13px var(--mono); font-variant-numeric: tabular-nums; }
+#brief { width: 100%; background: var(--field); color: var(--ink); font: inherit; padding: 14px 16px; border: 1px solid var(--line); border-radius: 6px; line-height: 1.5; resize: vertical; }
+#brief:focus { border-color: var(--ink); outline: none; }
 .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .count { margin: 0; }
-.count strong { font-size: 48px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; margin-right: 6px; font-variant-numeric: tabular-nums; } /* the key fact of this step */
+.count { font: 600 17px var(--head); }
+.count strong { font: 800 80px/0.9 var(--head); letter-spacing: -0.04em; margin-right: 8px; font-variant-numeric: tabular-nums; } /* the key fact of this step, at poster scale */
 .count span { color: var(--muted); margin-left: 6px; }
-.notice { padding: 12px 14px; border-radius: 6px; background: var(--warn-bg); display: grid; gap: 8px; }
+.notice { padding: 14px 16px; border-radius: 14px; background: var(--warn-bg); display: grid; gap: 8px; }
 .notice p { margin: 0; }
 .notice.error { background: var(--error-bg); color: var(--error); }
 .tabrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; border-bottom: 1px solid var(--line); }
 .tabrow .tabs { border-bottom: 0; }
 .tabrow .link { margin-left: auto; font-size: 14px; white-space: nowrap; padding: 8px 0; } /* wraps below the tabs on narrow screens (#49) */
 .tabs { display: flex; gap: 4px; align-items: center; border-bottom: 1px solid var(--line); }
-.tabs button { white-space: nowrap; border: 0; background: none; padding: 8px 12px; font: inherit; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
+.tabs button { white-space: nowrap; border: 0; border-radius: 0; background: none; padding: 10px 14px; font: 600 15px var(--body); color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
+.tabs button:hover:not(.active) { background: none; color: var(--ink); }
 .tabs button.active { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
-.writing { margin-left: auto; color: var(--ok); font-size: 14px; }
+.writing { margin-left: auto; color: var(--ok); font: 500 13px var(--mono); }
 .drafts { display: grid; gap: 18px; }
 .empty { color: var(--muted); }
-.approve {
-  grid-area: approve; position: sticky; bottom: 12px; display: flex; justify-content: space-between; align-items: center;
-  gap: 16px; padding: 14px 18px;
-}
-.approve p { margin: 0; }
-.summary { display: grid; gap: 2px; min-width: 0; }
-.recap { font-weight: 600; font-variant-numeric: tabular-nums; }
-.recap .total { font-size: 20px; margin-right: 4px; }
 .who { color: var(--ink); font-size: 14px; overflow-wrap: anywhere; }
-.sample { display: grid; gap: 10px; justify-items: start; padding: 14px 16px; border-radius: 6px; background: var(--ink-wash); }
+.sample { display: grid; gap: 12px; justify-items: start; padding: 18px 20px; border-radius: 14px; background: var(--panel); }
 .sample p { margin: 0; }
 .guide { display: grid; gap: 12px; max-width: 60ch; }
 .guide p, .guide dl { margin: 0; }
@@ -596,14 +614,8 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 .guide dd { margin: 0; color: var(--muted); }
 .notice a { color: inherit; }
 .confirm-note { color: var(--ink); }
-/* The one sanctioned exception to the One Ink Rule (DESIGN.md): the armed send turns Verdigris. */
-.approve.armed { background: var(--bubble); border-color: var(--ok); }
-.approve button.confirming { background: var(--ok); border-color: var(--ok); }
-.replace-note { margin: 0; padding: 8px 12px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); font-size: 14px; }
+.replace-note { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--warn-bg); color: var(--warn); font-size: 14px; }
 .muted { color: var(--muted); }
-.when { border: 0; margin: 0 0 0 auto; padding: 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.when .at { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 14px; }
-.when input[type=datetime-local] { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; }
 .error { color: var(--error); }
 .phone-only { display: none; }
 .write:focus, .see:focus { outline: none; }
@@ -614,15 +626,53 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 }
 @media (max-width: 860px) {
   .workspace { grid-template-columns: 1fr; grid-template-areas: 'steps' 'setup' 'write' 'see' 'approve'; padding: 16px; }
-  .approve { flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; }
-  .summary { flex-basis: 100%; }
-  .when { margin-left: 0; }
   .phone-only { display: inline-block; font-size: 14px; padding: 12px 0; } /* 44px tap target */
   /* Keep the sticky bar short on a phone: the routine reassurance line goes; errors and the confirm stay. */
-  .status .muted { display: none; }
-  .recap { font-size: 14px; }
-  .recap .total { font-size: 18px; }
-  .when { gap: 8px; font-size: 14px; }
+  #brief { height: 6.5em; } /* the audience count must clear the sticky slip on a phone's first screen */
+  .brief-card h1 { font-size: 28px; }
+  .status .calm { display: none; } /* only the routine reassurance goes; every real state stays */
   .workspace.fresh { grid-template-areas: 'steps' 'setup' 'write'; }
+}
+
+/* The send slip: a perforated receipt with a stub. Sticky, so the commitment is always in view. */
+.slip {
+  grid-area: approve; position: sticky; bottom: 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  background: var(--panel); border-radius: var(--radius-card); box-shadow: inset 0 0 0 1.5px var(--ink); /* the slip is ruled in ink, not floated */
+}
+.slip p { margin: 0; }
+.slip .body { padding: 14px 24px; display: grid; gap: 6px; min-width: 0; }
+.cols { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 0; }
+.cols div { display: grid; gap: 2px; }
+.cols dd { margin: 0; font-weight: 600; white-space: nowrap; }
+.cols .figure { font-size: 40px; margin-right: 2px; }
+.cols .code { font: 500 15px/40px var(--mono); }
+.slip .stub {
+  position: relative; display: flex; align-items: center; gap: 16px; padding: 14px 24px;
+  border-left: 2px dotted var(--ink); /* the perforation */
+}
+/* Punched notches where the stub tears off. */
+.slip .stub::before, .slip .stub::after { content: ''; position: absolute; left: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--ink); clip-path: inset(0 0 0 0); }
+.slip .stub::before { top: -10px; clip-path: inset(50% 0 0 0); }
+.slip .stub::after { bottom: -10px; clip-path: inset(0 0 50% 0); }
+.when { border: 0; margin: 0; padding: 0; display: flex; gap: 6px 10px; align-items: center; flex-wrap: wrap; font-size: 15px; }
+.when .at { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 14px; }
+.when input[type=datetime-local] { padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--field); }
+.acts { display: flex; gap: 8px; align-items: center; }
+.confirm-note { color: var(--ink); font-weight: 600; }
+.slip.armed { box-shadow: inset 0 0 0 3px var(--ink); }
+/* Franked on the armed confirm: the postmark lands over the stub. */
+.slip .postmark { position: absolute; right: 18px; bottom: calc(100% - 34px); background: color-mix(in srgb, var(--panel) 70%, transparent); animation: frank 220ms cubic-bezier(0.16, 1, 0.3, 1) both; pointer-events: none; }
+@keyframes frank { from { transform: rotate(-4deg) scale(1.35); opacity: 0; } to { transform: rotate(-12deg) scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .slip .postmark { animation: none; } }
+/* Phones: the stub tears off below the slip; only the counts that cost money stay on it. */
+@media (max-width: 860px) {
+  .slip { grid-template-columns: 1fr; bottom: 8px; }
+  .slip .body { padding: 10px 16px 8px; }
+  .slip .stub { border-left: 0; border-top: 2px dotted var(--ink); padding: 10px 16px; flex-wrap: wrap; gap: 8px 12px; justify-content: space-between; }
+  .cols { gap: 0 18px; }
+  .cols div.aux { display: none; }
+  .cols .figure { font-size: 24px; }
+  .slip .stub::before, .slip .stub::after { display: none; }
+  .slip .postmark { right: 12px; bottom: calc(100% - 24px); }
 }
 </style>
