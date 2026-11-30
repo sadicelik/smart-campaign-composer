@@ -33,7 +33,7 @@ const lift = computed(() => `${props.ab.lift >= 0 ? '+' : ''}${Math.round(props.
 <style scoped>
 table { width: 100%; max-width: 560px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
-.verdict { margin: 12px 0 4px; font-size: 20px; }
+.verdict { margin: 12px 0 4px; font: 700 22px var(--head); }
 .verdict .stats { color: var(--muted); font-size: 14px; margin-left: 8px; font-variant-numeric: tabular-nums; }
 h2 { margin: 0 0 8px; }
 </style>

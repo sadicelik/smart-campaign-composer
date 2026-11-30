@@ -44,20 +44,20 @@ const emit = defineEmits(['update:person'])
 </template>
 
 <style scoped>
-.stage { background: var(--ink-wash); border-radius: var(--radius-card); padding: 16px; display: grid; gap: 12px; justify-items: center; }
+.stage { background: var(--cream-2); border-radius: var(--radius-card); padding: 20px; display: grid; gap: 12px; justify-items: center; }
 .person { justify-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; }
-.person input { font: inherit; color: var(--ink); width: 11ch; padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
+.person input { font: inherit; color: var(--ink); width: 11ch; padding: 4px 10px; border: 0; border-radius: 999px; background: var(--panel); }
 .caption { justify-self: start; margin: 0; color: var(--muted); font-size: 13px; }
 figure { margin: 0; }
 .phone-wrap { display: grid; gap: 6px; justify-items: center; }
-.phone-wrap figcaption { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.phone { width: 220px; background: var(--ink); border-radius: 24px; padding: 8px; }
-.screen { background: var(--panel); border-radius: 17px; min-height: 140px; padding: 14px 10px; } /* sized to the message, no empty lower half */
-.bubble { margin: 0; background: var(--bubble); padding: 8px 10px; border-radius: 14px 14px 14px 4px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.inbox { justify-self: stretch; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 12px 14px; /* flat: only cards are raised */ display: grid; gap: 6px; }
+.phone-wrap figcaption { color: var(--muted); font: 500 12px var(--mono); }
+.phone { width: 248px; background: var(--ink); border-radius: 36px; padding: 10px; }
+.screen { background: var(--field); border-radius: 27px; min-height: 150px; padding: 18px 12px; } /* sized to the message, no empty lower half */
+.bubble { margin: 0; background: var(--bubble); padding: 10px 12px; border-radius: 18px 18px 18px 4px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.inbox { justify-self: stretch; background: var(--panel); border-radius: var(--radius-card); padding: 12px 14px; /* flat: only cards are raised */ display: grid; gap: 6px; }
 .inbox p { margin: 0; }
 .meta { color: var(--muted); font-size: 13px; }
-.subject { font-weight: 600; }
+.subject { font: 700 17px/1.3 var(--head); }
 .body { white-space: pre-wrap; max-height: 40vh; overflow: auto; }
 .placeholder .phone, .placeholder .inbox { opacity: 0.35; }
 .placeholder .inbox { min-height: 120px; }

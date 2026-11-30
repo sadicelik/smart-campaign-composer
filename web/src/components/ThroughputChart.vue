@@ -30,10 +30,10 @@ const last = computed(() => props.points.at(-1) ?? { sms_rps: 0, email_rps: 0 })
 <style scoped>
 .chart { margin: 0; display: grid; gap: 6px; }
 figcaption { color: var(--muted); font-size: 14px; }
-svg { width: 100%; height: 160px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+svg { width: 100%; height: 160px; background: var(--panel); border-radius: var(--radius-card); }
 polyline { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
 polyline.sms, span.sms { stroke: var(--ink); color: var(--ink); }
-polyline.email { stroke-dasharray: 5 3; }
-polyline.email, span.email { stroke: var(--muted); color: var(--muted); }
+polyline.email { stroke: var(--ok); stroke-dasharray: 6 3; } /* aqua is a fill only; a thin aqua line fails contrast on white */
+span.email { color: var(--ok); }
 .cap { stroke: var(--error); stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
 </style>

@@ -185,7 +185,14 @@ Design: `docs/superpowers/specs/2026-11-27-ab-variants-design.md`.
 - **Client checks mirror the server** (`web/src/lib/sms.js` and `internal/content` share test cases) for instant feedback. The server stays authoritative, and approve re-validates.
 - **Dashboard (option B):** counts per channel, a messages-per-second chart against the 100/s line, and the recent failures with reason and attempt number. The point is to make retries and throttling visible.
 - **No UI framework or chart library.** The chart is about 30 lines of inline SVG.
-- **Colour: ink acts, Verdigris means done (builder's call, after a design critique).** Verdigris used to mean both "current step" and "Finished", and also filled neutral measures (rulers, consent bars). Now Deep Indigo marks where to act (the current step, the main button, the live "Sending" pill), and Verdigris marks finished and good states only, as text on its pale wash. Rejected: a new accent colour for the main action (issue #41's proposal), because DESIGN.md's one-ink rule is what keeps the screen calm, and once done states stop being ink, an ink button is already the only filled thing that says "act".
+- **Visual world: "Registered post" on the Insider-aligned theme (the user's call, 2026-11-30).**
+  - The palette and fonts come from `docs/mockups/theme.css`: cream ground, ink, coral, aqua fills, Red Hat Display, Figtree and Red Hat Mono. The fonts are self-hosted in `web/public/fonts`, so the app makes no external requests.
+  - The signature is the send slip, a perforated receipt whose stub holds Approve and which a dated postmark franks, plus a Dashboard "delivery register".
+  - Coral marks only the one action that can run now. Aqua is only a fill under ink, and nothing has a drop shadow.
+  - Rejected:
+    - the earlier neutral IBM Plex / indigo world, because it read as a generic template;
+    - three other directions from an Impeccable roll: a press proof, a gate board and the plain category standard.
+  - DESIGN.md is generated from the built code.
 - **A finished send shows a receipt, not a monitor.** The throughput chart reads the global stats stream, so it says nothing about a campaign that is done. It is shown only while a campaign is queued or sending. A finished one gets one line ("788 sent · 0 failed") and a "What was sent" section with the audience and the copy.
 - **Rule conditions read as sentences and open in place.** Which conditions are being edited is kept in a `WeakSet` outside the condition objects, because the server parses the rule strictly and would reject an extra UI field.
 
