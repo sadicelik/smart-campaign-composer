@@ -58,7 +58,7 @@ onBeforeUnmount(() => observer?.disconnect())
     <div class="head">
       <label :for="id">{{ label }}<span v-if="locked" class="same"> · same as A</span></label>
       <span data-test="counter" class="counter" :class="{ over: length > max }" :title="enc ? `${enc.enc} encoding` : undefined">
-        {{ length }}/{{ max }}<template v-if="enc"> · {{ enc.segments }} SMS part{{ enc.segments === 1 ? '' : 's' }}</template>
+        {{ length }}/{{ max }}<template v-if="enc"> · {{ enc.segments }} SMS part{{ enc.segments === 1 ? '' : 's' }}<template v-if="enc.enc === 'UCS-2' && enc.segments > 1"> of 67</template></template>
       </span>
     </div>
     <p v-if="compare !== undefined" class="compare" data-test="compare"><span>A:</span> {{ compare }}</p>
@@ -104,7 +104,7 @@ textarea[readonly] { color: var(--muted); }
 textarea.fit { resize: none; overflow: hidden; }
 .invalid textarea { border-color: var(--error); }
 .ruler { position: relative; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
-.ruler .fill { display: block; height: 100%; background: var(--ok); transition: width 0.15s; }
+.ruler .fill { display: block; height: 100%; background: var(--ink); transition: width 0.15s; } /* neutral: teal is kept for finished states */
 .ruler .fill.multi { background: var(--warn); } /* past one billed part: the SMS costs more */
 .ruler .fill.over { background: var(--error); }
 .ruler .tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--panel); }

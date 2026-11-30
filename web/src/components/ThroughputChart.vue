@@ -33,6 +33,7 @@ figcaption { color: var(--muted); font-size: 14px; }
 svg { width: 100%; height: 160px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
 polyline { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
 polyline.sms, span.sms { stroke: var(--ink); color: var(--ink); }
-polyline.email, span.email { stroke: var(--ok); color: var(--ok); }
+polyline.email { stroke-dasharray: 5 3; }
+polyline.email, span.email { stroke: var(--muted); color: var(--muted); }
 .cap { stroke: var(--error); stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
 </style>

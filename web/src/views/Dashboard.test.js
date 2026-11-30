@@ -74,6 +74,28 @@ describe('Dashboard', () => {
   })
 })
 
+describe('Dashboard after the send', () => {
+  it('shows a receipt instead of the live chart, SMS first, and hides counts that never happened', async () => {
+    api.get.mockResolvedValueOnce({ id: 12, brief: 'Sepet hatırlatma\nikinci satır', status: 'done', version: 3,
+      description: ['city is İstanbul'], content: { tr: { sms: { body: 'Merhaba' }, email: { subject: 'Sepet', body: 'x' } } } })
+    const w = mount(Dashboard, { props: { id: 12 } })
+    await flushPromises()
+    handlers['/campaigns/12/events'].status({
+      campaign_status: 'done',
+      per_channel: { email: { queued: 0, sending: 0, sent: 1200, retrying: 0, failed: 0 }, sms: { queued: 0, sending: 0, sent: 9, retrying: 0, failed: 1, skipped: 2 } },
+      recent_failures: [],
+    })
+    await flushPromises()
+    expect(w.get('h1').text()).toBe('Sepet hatırlatma')
+    expect(w.get('[data-test=receipt]').text()).toContain('1,209 sent · 1 failed · 2 skipped (no consent)')
+    expect(w.find('[aria-label=Throughput]').exists()).toBe(false)
+    expect(w.findAll('.channel').map((c) => c.attributes('data-test'))).toEqual(['channel-sms', 'channel-email'])
+    expect(w.get('[data-test=channel-email]').find('dl').exists()).toBe(false)
+    expect(w.get('[data-test=channel-sms]').text()).not.toContain('retrying')
+    expect(w.get('[data-test=what-sent]').text()).toContain('city is İstanbul')
+  })
+})
+
 describe('Dashboard A/B panel', () => {
   const base = { campaign_status: 'sending', per_channel: {}, recent_failures: [] }
   it('shows CTR per variant and the verdict', async () => {

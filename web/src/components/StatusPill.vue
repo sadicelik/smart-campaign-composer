@@ -14,6 +14,6 @@ defineProps({ status: String, decorative: Boolean })
 .pill-draft { color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
 .pill-approved { color: var(--ink); background: var(--ink-wash); }
 .pill-scheduled { color: var(--warn); background: var(--warn-bg); }
-.pill-sending { color: var(--ok); background: var(--bubble); }
-.pill-done { color: var(--panel); background: var(--ok); }
+.pill-sending { color: var(--panel); background: var(--ink); } /* the one live state reads as active */
+.pill-done { color: var(--ok); background: var(--bubble); } /* Verdigris means good/finished, always on its wash */
 </style>
