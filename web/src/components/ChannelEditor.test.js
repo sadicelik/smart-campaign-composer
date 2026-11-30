@@ -62,4 +62,16 @@ describe('ChannelEditor', () => {
     expect(w.findAll('.errors li')).toHaveLength(1)
     expect(w.text()).toContain('bit.ly/x')
   })
+
+  it('grows the subject field to fit its text, with no resize handle (#48)', async () => {
+    const w = mount(ChannelEditor, { props: { ...base, id: 'tr-subject', label: 'Email subject', kind: 'subject', modelValue: 'short' }, attachTo: document.body })
+    const ta = w.get('textarea').element
+    expect(ta.classList.contains('fit')).toBe(true)
+    Object.defineProperty(ta, 'scrollHeight', { configurable: true, get: () => 66 })
+    await w.setProps({ modelValue: 'a subject long enough to wrap onto a second line on a phone' })
+    await w.vm.$nextTick()
+    expect(ta.style.height).toBe('66px')
+    w.unmount()
+  })
 })
+

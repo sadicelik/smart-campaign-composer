@@ -17,6 +17,14 @@ const brief = ref('')
 const campaign = ref(null) // server view: rule, counts, description, languages, longest, content, errors, version
 const stage = ref('idle') // idle | reading | writing | ready
 const problem = ref('') // last error, shown near the action that caused it
+// On phones the stage sits below every editor; these links jump between the two (#50).
+const writeEl = ref(null)
+const seeEl = ref(null)
+const jump = (el) => {
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  el.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' })
+  el.focus({ preventScroll: true })
+}
 const unsupported = ref([])
 const draft = ref({}) // content shown in the editors (streaming or editable)
 const draftB = ref(null) // A/B variant {varies, content}, or null for A only
@@ -407,8 +415,11 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
       </section>
     </div>
 
-    <section class="card write" aria-labelledby="drafts-h">
-      <div class="card-head"><h2 id="drafts-h">Drafts</h2></div>
+    <section ref="writeEl" class="card write" aria-labelledby="drafts-h" tabindex="-1">
+      <div class="card-head">
+        <h2 id="drafts-h">Drafts</h2>
+        <button v-if="campaign" type="button" class="link phone-only" data-test="jump-preview" @click="jump(seeEl)">Preview ↓</button>
+      </div>
       <p v-if="!campaign" class="empty">Drafts appear here once the audience is ready.</p>
       <div v-else-if="stage === 'idle' && !campaign.content" class="notice">
         <p>No drafts yet. Adjust the audience if needed, then try again.</p>
@@ -457,7 +468,8 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
       </template>
     </section>
 
-    <div class="see">
+    <div ref="seeEl" class="see" tabindex="-1" aria-label="Preview">
+      <button v-if="campaign" type="button" class="link phone-only back" data-test="jump-drafts" @click="jump(writeEl)">↑ Back to drafts</button>
       <PreviewStage :sms="shown('sms', 'body')" :subject="shown('email', 'subject')" :body="shown('email', 'body')"
         :channels="channels" :parts="stageParts" :person="preview" :placeholder="!campaign || stage === 'reading'"
         @update:person="Object.assign(preview, $event)" />
@@ -528,11 +540,11 @@ h2 { font-size: 20px; margin: 0; }
 .notice { padding: 12px 14px; border-radius: 6px; background: var(--warn-bg); display: grid; gap: 8px; }
 .notice p { margin: 0; }
 .notice.error { background: var(--error-bg); color: var(--error); }
-.tabrow { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+.tabrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; border-bottom: 1px solid var(--line); }
 .tabrow .tabs { border-bottom: 0; }
-.tabrow .link { margin-left: auto; font-size: 14px; }
+.tabrow .link { margin-left: auto; font-size: 14px; white-space: nowrap; padding: 8px 0; } /* wraps below the tabs on narrow screens (#49) */
 .tabs { display: flex; gap: 4px; align-items: center; border-bottom: 1px solid var(--line); }
-.tabs button { border: 0; background: none; padding: 8px 12px; font: inherit; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
+.tabs button { white-space: nowrap; border: 0; background: none; padding: 8px 12px; font: inherit; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
 .tabs button.active { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
 .writing { margin-left: auto; color: var(--ok); font-size: 14px; }
 .drafts { display: grid; gap: 18px; }
@@ -554,6 +566,9 @@ h2 { font-size: 20px; margin: 0; }
 .when .at { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 14px; }
 .when input[type=datetime-local] { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; }
 .error { color: var(--error); }
+.phone-only { display: none; }
+.write:focus, .see:focus { outline: none; }
+.back { margin: 0 0 8px; }
 @media (max-width: 1199px) {
   .see { position: static; max-height: none; overflow: visible; }
   .workspace { grid-template-columns: minmax(280px, 0.9fr) minmax(360px, 1.4fr); grid-template-areas: 'steps steps' 'setup write' 'setup see' 'approve approve'; }
@@ -563,5 +578,6 @@ h2 { font-size: 20px; margin: 0; }
   .approve { flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; }
   .summary { flex-basis: 100%; }
   .when { margin-left: 0; }
+  .phone-only { display: inline-block; font-size: 14px; padding: 12px 0; } /* 44px tap target */
 }
 </style>

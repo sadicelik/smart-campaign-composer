@@ -190,6 +190,17 @@ describe('Composer layout', () => {
     expect(update()).toBeTruthy()
   })
 
+  it('lets a phone jump from the drafts to the preview and back (#50)', async () => {
+    const w = await ready()
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    await w.get('[data-test=jump-preview]').trigger('click')
+    expect(scroll).toHaveBeenCalledTimes(1)
+    expect(scroll.mock.contexts[0].classList.contains('see')).toBe(true)
+    await w.get('[data-test=jump-drafts]').trigger('click')
+    expect(scroll.mock.contexts[1].classList.contains('write')).toBe(true)
+  })
+
   it('demotes Update from brief once a campaign exists', async () => {
     const w = await ready()
     expect(w.findAll('button').find((b) => b.text() === 'Update from brief').classes()).toContain('secondary')

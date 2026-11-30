@@ -1,5 +1,5 @@
 <script setup>
-import { computed, watchEffect } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue'
 import { MAX, encoding, expandedLength, localErrors } from '../lib/sms.js'
 
 const props = defineProps({
@@ -32,6 +32,25 @@ const fill = computed(() => Math.min(100, (length.value / max.value) * 100))
 // Where a UCS-2 SMS spills into its next billed part (70 for one part, then 67 per part), as % of the limit.
 const ticks = computed(() => (enc.value?.enc === 'UCS-2' ? [70, 134].filter((t) => t < max.value).map((t) => (t / max.value) * 100) : []))
 const multi = computed(() => (enc.value?.segments ?? 1) > 1)
+
+// A subject is one line of text that may wrap on a phone; the field grows to fit it instead of clipping (#48).
+const box = ref(null)
+const fit = () => {
+  const el = box.value
+  if (props.kind !== 'subject' || !el) return
+  el.style.height = 'auto'
+  el.style.height = el.scrollHeight + 'px'
+}
+watch(() => props.modelValue, () => nextTick(fit))
+let observer
+onMounted(() => {
+  fit()
+  if (props.kind === 'subject' && typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver(fit) // re-fit when the width changes (rotation, column reflow)
+    observer.observe(box.value)
+  }
+})
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
@@ -45,6 +64,8 @@ const multi = computed(() => (enc.value?.segments ?? 1) > 1)
     <p v-if="compare !== undefined" class="compare" data-test="compare"><span>A:</span> {{ compare }}</p>
     <textarea
       :id="id"
+      ref="box"
+      :class="{ fit: kind === 'subject' }"
       :value="modelValue"
       :rows="kind === 'body' ? 7 : kind === 'sms' ? 3 : 1"
       :readonly="streaming || locked"
@@ -80,6 +101,7 @@ textarea {
   border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink);
 }
 textarea[readonly] { color: var(--muted); }
+textarea.fit { resize: none; overflow: hidden; }
 .invalid textarea { border-color: var(--error); }
 .ruler { position: relative; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
 .ruler .fill { display: block; height: 100%; background: var(--ok); transition: width 0.15s; }
