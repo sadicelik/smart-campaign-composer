@@ -93,3 +93,30 @@ func bump(ctx context.Context, db *pgxpool.Pool, sql string, args ...any) (int, 
 	}
 	return v, err
 }
+
+// DeleteCampaigns deletes the given campaigns that are drafts or done, with their messages,
+// and returns the ids it deleted. Approved, scheduled and sending campaigns are left alone:
+// workers own their messages (cancel a scheduled one first). Locking the campaign rows
+// serializes this with Approve, which locks the campaign before it queues messages.
+func DeleteCampaigns(ctx context.Context, db *pgxpool.Pool, ids []int64) ([]int64, error) {
+	tx, err := db.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+	rows, err := tx.Query(ctx, `SELECT id FROM campaigns WHERE id = ANY($1) AND status IN ('draft', 'done') FOR UPDATE`, ids)
+	if err != nil {
+		return nil, err
+	}
+	gone, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM messages WHERE campaign_id = ANY($1)`, gone); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM campaigns WHERE id = ANY($1)`, gone); err != nil {
+		return nil, err
+	}
+	return gone, tx.Commit(ctx)
+}

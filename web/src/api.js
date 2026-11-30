@@ -29,6 +29,7 @@ export const api = {
   putContent: (id, content, contentB, version) => call('PUT', `/campaigns/${id}/content`, { content, content_b: contentB, version }),
   approve: (id, version, sendAt) => call('POST', `/campaigns/${id}/approve`, sendAt ? { version, send_at: sendAt } : { version }),
   cancel: (id, version) => call('POST', `/campaigns/${id}/cancel`, { version }),
+  deleteCampaigns: (ids) => call('POST', '/campaigns/delete', { ids }),
 }
 
 // stream opens an SSE endpoint and dispatches named events to handlers. Returns a close function.

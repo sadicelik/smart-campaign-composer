@@ -297,3 +297,28 @@ func (s *Server) putBrief(w http.ResponseWriter, r *http.Request) {
 	}
 	s.respond(w, r.Context(), 200, id, nil)
 }
+
+// deleteCampaigns deletes drafts and finished campaigns by id. Live ones (approved,
+// scheduled, sending) come back in "kept"; the list shows at most 100, so that is the cap.
+func (s *Server) deleteCampaigns(w http.ResponseWriter, r *http.Request) {
+	var in struct{ IDs []int64 }
+	if !readJSON(w, r, &in) {
+		return
+	}
+	if len(in.IDs) == 0 || len(in.IDs) > 100 {
+		fail(w, 400, "bad_request", "ids must list 1 to 100 campaigns", nil)
+		return
+	}
+	deleted, err := store.DeleteCampaigns(r.Context(), s.DB, in.IDs)
+	if err != nil {
+		internal(w, err)
+		return
+	}
+	kept := []int64{}
+	for _, id := range in.IDs {
+		if !slices.Contains(deleted, id) && !slices.Contains(kept, id) {
+			kept = append(kept, id)
+		}
+	}
+	writeJSON(w, 200, map[string][]int64{"deleted": append([]int64{}, deleted...), "kept": kept})
+}

@@ -42,6 +42,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/campaigns/{id}/content", s.putContent)
 	mux.HandleFunc("POST /api/campaigns/{id}/approve", s.approve)
 	mux.HandleFunc("POST /api/campaigns/{id}/cancel", s.cancel)
+	mux.HandleFunc("POST /api/campaigns/delete", s.deleteCampaigns)
 	mux.HandleFunc("GET /api/campaigns/{id}/events", s.events)
 	mux.HandleFunc("GET /api/stats/stream", s.statsStream)
 	mux.HandleFunc("GET /api/meta", func(w http.ResponseWriter, r *http.Request) {
