@@ -142,6 +142,12 @@ A campaign with zero consenting users on every selected channel returns `422 emp
 ### Graceful shutdown (builder's call)
 On SIGTERM the HTTP server stops accepting connections and workers stop claiming. The signal cancels every running request, and their transactions roll back, so open dashboard streams don't hold the exit. In-flight sends finish and are recorded. Leased but unsent rows are released back to the queue instead of waiting for the lease to expire.
 
+### Deleting campaigns (builder's call)
+The Campaigns page can select campaigns, or all of them at once, and delete them after a confirm. Only drafts and finished campaigns can be deleted. `POST /api/campaigns/delete {ids}` locks the rows, deletes the drafts and done campaigns with their messages in one transaction, and returns the rest as `kept`. Locking the campaign serializes the delete with Approve, so a draft approved meanwhile is kept, not deleted half-queued.
+- **Rejected: deleting live campaigns.** Workers hold leases on approved, scheduled and sending messages. A scheduled campaign is cancelled first, which turns it back into a draft.
+- **Rejected: a soft delete (an `archived` flag).** Nothing in the app reads old campaigns back. A hard delete keeps every query free of an extra filter.
+- **Rejected: one `DELETE` per id.** "Delete all" would then be many requests that can half-succeed. One request answers for the whole selection.
+
 ## Scheduled sending (bonus)
 
 Design: `docs/superpowers/specs/2026-11-27-scheduled-sending-design.md`.
