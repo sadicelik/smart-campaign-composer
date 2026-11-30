@@ -103,7 +103,7 @@ web/               Vue 3 app (composer, dashboard, campaigns list)
 - **No fairness between campaigns.** Workers claim in `next_attempt_at` order, so a large campaign can delay a small one that starts later.
 - **SMS limit is a literal 160 characters,** as the brief says. The UI shows the number of SMS parts as information, with the encoding in a tooltip. Turkish letters such as `ş ğ ı İ` force UCS-2, where one segment holds 70 characters. See DECISIONS.md.
 - **The mock LLM ignores the brief.** It always returns the sample campaign, which keeps `docker compose up` usable without a key.
-- **The rule editor** changes or removes existing conditions and channels. It can't add new conditions; rewrite the brief for that.
+- **The rule editor** adds, changes and removes conditions (city, age, language, events) and channels, and "Reset changes" undoes edits. It only edits the AND list the model returned: every condition must hold, with no OR groups.
 - **No authentication.** It's a single-tenant demo. The web port binds to `127.0.0.1` only. The API refuses cross-site requests: POST/PUT need `application/json`, and a foreign `Origin` gets `403`. It answers only to `localhost`; set `ALLOWED_HOSTS` in `.env` to serve another host name.
 - **Measured throughput is 70–85 msgs/s per channel against the mock** (16 workers per channel). The injected 429s and their backoff keep it under the 100/s cap.
 
