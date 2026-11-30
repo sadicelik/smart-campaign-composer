@@ -520,3 +520,29 @@ func TestEventsNoABForAOnly(t *testing.T) {
 		t.Fatalf("ab = %v, want null for an A-only campaign", data[0]["ab"])
 	}
 }
+
+func TestDeleteCampaignsViaAPI(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	draftURL, _ := readyCampaign(t, srv)
+	schedURL, v := readyCampaign(t, srv)
+	do(t, "POST", schedURL+"/approve", map[string]any{"version": v, "send_at": time.Now().Add(time.Hour).Format(time.RFC3339)})
+	_, d := do(t, "GET", draftURL, nil)
+	_, s := do(t, "GET", schedURL, nil)
+
+	code, out := do(t, "POST", srv.URL+"/api/campaigns/delete", map[string]any{"ids": []any{d["id"], s["id"]}})
+	if code != 200 {
+		t.Fatalf("delete: %d %v", code, out)
+	}
+	if got := out["deleted"].([]any); len(got) != 1 || num(got[0]) != num(d["id"]) {
+		t.Fatalf("deleted %v, want only the draft %v", got, d["id"])
+	}
+	if got := out["kept"].([]any); len(got) != 1 || num(got[0]) != num(s["id"]) {
+		t.Fatalf("kept %v, want the scheduled %v", got, s["id"])
+	}
+	if code, _ := do(t, "GET", draftURL, nil); code != 404 {
+		t.Fatalf("deleted draft still served: %d", code)
+	}
+	if code, out := do(t, "POST", srv.URL+"/api/campaigns/delete", map[string]any{"ids": []any{}}); code != 400 {
+		t.Fatalf("empty ids: %d %v", code, out)
+	}
+}
