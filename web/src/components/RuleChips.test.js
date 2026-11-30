@@ -52,6 +52,18 @@ describe('RuleChips', () => {
     ])
   })
 
+  it('reads each condition as a sentence and opens its controls on click', async () => {
+    const w = mount(RuleChips, { props: { rule: rule() } })
+    expect(w.find('input[aria-label=City]').exists()).toBe(false)
+    expect(w.findAll('li.chip')[1].text()).toContain('added to cart in the last 30 days')
+    await w.get('button[aria-label="Edit condition: city is İstanbul"]').trigger('click')
+    await w.get('input[aria-label=City]').setValue('İzmir')
+    await button(w, 'Done').trigger('click')
+    expect(w.findAll('li.chip')[0].text()).toContain('city is İzmir')
+    await button(w, 'Update audience').trigger('click')
+    expect(w.emitted('apply')[0][0].conditions[0]).toEqual({ field: 'city', op: 'eq', value: 'İzmir' }) // no UI state leaks to the server
+  })
+
   it('hides add and reset while drafts are being written', () => {
     const w = mount(RuleChips, { props: { rule: rule(), disabled: true } })
     expect(w.find('[data-test=add-condition]').exists()).toBe(false)

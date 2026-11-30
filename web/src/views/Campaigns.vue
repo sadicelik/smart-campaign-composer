@@ -61,12 +61,12 @@ async function remove() {
   <div class="list">
     <p v-if="problem" class="error" role="alert">{{ problem }}</p>
     <section v-else-if="list && !list.length" class="card empty">
-      <h2>No campaigns yet.</h2>
+      <h1>No campaigns yet.</h1>
       <p class="muted">Write a brief and Claude drafts the audience and the copy.</p>
       <a href="#/" class="button">Create the first campaign</a>
     </section>
     <section v-else-if="list" class="card">
-      <div class="card-head"><h2>Campaigns</h2><a href="#/" class="button">New campaign</a></div>
+      <div class="card-head"><h1>Campaigns</h1><a href="#/" class="button">New campaign</a></div>
       <div v-if="picked.size" class="bulk">
         <template v-if="!confirming">
           <span>{{ plural(picked.size, 'campaign') }} selected</span>
@@ -84,7 +84,7 @@ async function remove() {
       <thead><tr>
         <th class="pick"><input type="checkbox" data-test="select-all" aria-label="Select all drafts and finished campaigns"
           :checked="allPicked" :indeterminate="somePicked" :disabled="!choices.length" @change="toggleAll($event.target.checked)" /></th>
-        <th>#</th><th>Brief</th><th>Status</th><th>Done</th>
+        <th class="id">#</th><th>Brief</th><th class="st">Status</th><th class="done">Progress</th>
       </tr></thead>
       <tbody>
         <tr v-for="c in list" :key="c.id" :class="{ picked: picked.has(c.id) }">
@@ -94,12 +94,11 @@ async function remove() {
               :title="deletable(c) ? null : 'Live campaigns can\'t be deleted'"
               @change="toggle(c.id, $event.target.checked)" />
           </td>
-          <td>{{ c.id }}</td>
+          <td class="id">{{ c.id }}</td>
           <td class="brief">
-            <a v-if="c.status !== 'draft'" :href="`#/campaigns/${c.id}`">{{ c.brief }}</a>
-            <a v-else :href="`#/compose/${c.id}`">{{ c.brief }}</a>
+            <a :href="c.status === 'draft' ? `#/compose/${c.id}` : `#/campaigns/${c.id}`" :title="c.brief">{{ c.brief }}</a>
           </td>
-          <td><StatusPill :status="c.status" /></td>
+          <td class="st"><StatusPill :status="c.status" /></td>
           <td class="done">
             <template v-if="c.status === 'draft'">–</template>
             <template v-else>
@@ -116,18 +115,20 @@ async function remove() {
 
 <style scoped>
 .list { max-width: 1080px; margin: 0 auto; padding: 24px; }
-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+table { width: 100%; border-collapse: collapse; margin-top: 12px; table-layout: fixed; }
+th.id { width: 3.5em; } th.st { width: 8em; } th.done { width: 9em; }
+.id { color: var(--muted); font-variant-numeric: tabular-nums; }
 tbody tr:hover { background: var(--paper); }
 .done { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .progress { display: block; width: 96px; height: 4px; margin-top: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
 .progress .fill { display: block; height: 100%; background: var(--ok); }
 .empty { display: grid; gap: 10px; justify-items: start; padding: 32px; }
-.empty h2, .empty p { margin: 0; }
-.card-head h2 { font-size: 20px; }
+.empty h1, .empty p { margin: 0; }
 th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { color: var(--muted); font-weight: 600; }
-.brief { max-width: 60ch; }
-.brief a { color: var(--ink); }
+/* The brief is the campaign's name here: one bold line, full text on hover. */
+.brief a { display: block; color: var(--ink); font-weight: 600; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brief a:hover, .brief a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 .error { color: var(--error); }
 .pick { width: 36px; }
 .pick input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--ink); }
@@ -138,4 +139,18 @@ button.danger { background: var(--panel); color: var(--error); border-color: var
 button.danger.armed { background: var(--error); color: var(--panel); }
 .note { margin: 8px 0 0; min-height: 0; color: var(--muted); }
 .note:empty { margin: 0; }
+/* Phones: each campaign becomes a stacked row; the brief gets two lines. */
+@media (max-width: 640px) {
+  .list { padding: 16px; }
+  table, tbody { display: block; }
+  thead tr { display: flex; align-items: center; gap: 8px; }
+  thead th:not(.pick) { display: none; }
+  thead th.pick::after { content: 'Select all'; margin-left: 8px; font-weight: 400; }
+  thead th.pick { width: auto; display: flex; align-items: center; border: 0; }
+  tbody tr { display: grid; grid-template-columns: 36px auto 1fr; grid-template-areas: 'pick st done' 'pick brief brief'; gap: 4px 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  tbody td { border: 0; padding: 0; }
+  td.pick { grid-area: pick; } td.st { grid-area: st; } td.done { grid-area: done; justify-self: end; } td.brief { grid-area: brief; }
+  td.id { display: none; }
+  .brief a { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}
 </style>

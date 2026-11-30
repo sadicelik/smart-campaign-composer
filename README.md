@@ -12,7 +12,7 @@ Requirements: Docker with Compose v2.
 docker compose up --build
 ```
 
-Open http://localhost:8080. Click **Use the sample brief**, then **Create campaign**.
+Open http://localhost:8080. Click **Use this brief** under the sample, then **Create campaign**.
 
 Postgres, the seed data (5,000 fake users with event history), the mock SMS/email provider, the API and the web app all start with that one command.
 

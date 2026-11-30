@@ -1,12 +1,15 @@
 <script setup>
 // Editable view of the audience rule. Edits stay local until "Update audience";
 // the server validates and recounts.
-import { ref, watch } from 'vue'
+import { reactive, ref, watch } from 'vue'
 
 const props = defineProps({ rule: Object, disabled: Boolean, busy: Boolean })
 const emit = defineEmits(['apply'])
 
 const draft = ref(clone(props.rule))
+// Conditions read as sentences; the one being edited shows its controls. Kept outside the
+// condition objects, because the server rejects unknown fields.
+const editing = reactive(new WeakSet())
 watch(() => props.rule, (r) => (draft.value = clone(r)))
 
 function clone(r) {
@@ -14,6 +17,7 @@ function clone(r) {
 }
 
 const eventNames = { cart_add: 'added to cart', purchase: 'purchased', product_view: 'viewed a product' }
+const eventBase = { cart_add: 'add to cart', purchase: 'purchase', product_view: 'view a product' } // after "did not", as internal/audience/describe.go
 const toggleChannel = (ch) => {
   const s = new Set(draft.value.channels)
   s.has(ch) ? s.delete(ch) : s.add(ch)
@@ -25,7 +29,10 @@ const setCity = (c, text) => {
 }
 // Names a condition for its remove button, so a screen reader hears which one goes.
 function describe(c) {
-  if (c.event) return `${c.op === 'did_not' ? 'did not' : 'did'} ${eventNames[c.event] ?? c.event} in the last ${c.within_days} days`
+  if (c.event) {
+    const what = c.op === 'did_not' ? `did not ${eventBase[c.event] ?? c.event}` : (eventNames[c.event] ?? c.event)
+    return `${what} in the last ${c.within_days} days`
+  }
   if (c.field === 'city') return `city ${c.op === 'in' ? 'is one of' : 'is'} ${cityList(c)}`
   if (c.field === 'age') return c.op === 'between' ? `age ${c.value[0]} to ${c.value[1]}` : `age ${c.op === 'gte' ? 'at least' : 'at most'} ${c.value}`
   if (c.field === 'language') return `language is ${c.value === 'tr' ? 'Turkish' : 'English'}`
@@ -45,7 +52,9 @@ const addable = {
 function addCondition(e) {
   const kind = addable[e.target.value]
   e.target.value = ''
-  if (kind) draft.value.conditions.push(kind.make())
+  if (!kind) return
+  draft.value.conditions.push(kind.make())
+  editing.add(draft.value.conditions.at(-1))
 }
 const reset = () => (draft.value = clone(props.rule))
 const dirty = () => JSON.stringify(draft.value) !== JSON.stringify(props.rule)
@@ -54,8 +63,12 @@ const dirty = () => JSON.stringify(draft.value) !== JSON.stringify(props.rule)
 <template>
   <section class="rule" aria-label="Audience rule">
     <ul class="chips">
-      <li v-for="(c, i) in draft.conditions" :key="i" class="chip">
-        <template v-if="c.event">
+      <li v-for="(c, i) in draft.conditions" :key="i" class="chip" :class="{ open: editing.has(c) }">
+        <template v-if="!editing.has(c)">
+          <button v-if="!disabled" type="button" class="say" :aria-label="'Edit condition: ' + describe(c)" @click="editing.add(c)">{{ describe(c) }}</button>
+          <span v-else class="say">{{ describe(c) }}</span>
+        </template>
+        <template v-else-if="c.event">
           <select v-model="c.op" :disabled="disabled" aria-label="Did or did not">
             <option value="did">did</option>
             <option value="did_not">did not</option>
@@ -90,6 +103,7 @@ const dirty = () => JSON.stringify(draft.value) !== JSON.stringify(props.rule)
             <option value="en">English</option>
           </select>
         </template>
+        <button v-if="editing.has(c) && !disabled" type="button" class="link done" @click="editing.delete(c)">Done</button>
         <button v-if="!disabled" type="button" class="remove" :aria-label="'Remove condition: ' + describe(c)"
           @click="draft.conditions.splice(i, 1)">×</button>
       </li>
@@ -114,13 +128,17 @@ const dirty = () => JSON.stringify(draft.value) !== JSON.stringify(props.rule)
 <style scoped>
 .rule { display: grid; gap: 12px; }
 .chips { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.chip {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px 6px 10px;
-  border: 1px solid var(--line); border-radius: 4px; background: var(--panel);
-}
+.chips { display: flex; flex-wrap: wrap; }
+/* A condition reads as a sentence on a pill; clicking it opens the controls in place. */
+.chip { display: flex; align-items: center; gap: 2px; padding: 0 4px 0 12px; border-radius: 999px; background: var(--ink-wash); }
+.chip.open { flex-basis: 100%; flex-wrap: wrap; gap: 6px; padding: 6px 8px 6px 10px; border-radius: 6px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.say { border: 0; background: none; padding: 4px 0; font: inherit; font-weight: 400; color: var(--ink); cursor: pointer; text-align: left; }
+button.say:hover { text-decoration: underline; text-underline-offset: 3px; }
+.done { font-size: 14px; margin-left: auto; }
+.chip.open .done + .remove { margin-left: 0; }
 .chip input, .chip select { font: inherit; padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); }
 .chip input.num { width: 64px; }
-.remove { margin-left: auto; border: 0; background: none; font-size: 18px; line-height: 1; color: var(--muted); cursor: pointer; padding: 2px 6px; min-width: 28px; min-height: 28px; }
+.remove { margin-left: auto; flex: none; border: 0; background: none; font-size: 18px; line-height: 1; color: var(--muted); cursor: pointer; padding: 2px 6px; min-width: 28px; min-height: 28px; }
 .remove:hover { color: var(--error); }
 .actions { display: flex; gap: 12px; align-items: center; }
 .add { justify-self: start; font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--ink); cursor: pointer; }

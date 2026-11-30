@@ -24,6 +24,6 @@ const current = computed(() => steps.findIndex((s) => !props.done[s.key]))
 <style scoped>
 .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .steps li { font-size: 14px; padding: 4px 12px; border-radius: 999px; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); background: var(--panel); }
-.steps li.done { background: var(--ink); color: var(--panel); box-shadow: none; }
-.steps li.current { background: var(--ok); color: var(--panel); box-shadow: none; font-weight: 600; }
+.steps li.done { background: var(--bubble); color: var(--ok); box-shadow: none; } /* Verdigris = finished, as on the status pill */
+.steps li.current { background: var(--ink); color: var(--panel); box-shadow: none; font-weight: 600; } /* ink = where to act */
 </style>

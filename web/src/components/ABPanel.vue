@@ -19,7 +19,7 @@ const lift = computed(() => `${props.ab.lift >= 0 ? '+' : ''}${Math.round(props.
       <thead><tr><th>Variant</th><th>Sent ({{ ab.channel.toUpperCase() }})</th><th>Clicks</th><th>CTR</th></tr></thead>
       <tbody>
         <tr v-for="r in rows" :key="r.k">
-          <td>{{ r.label }}</td><td>{{ r.sent.toLocaleString('tr-TR') }}</td><td>{{ r.clicked.toLocaleString('tr-TR') }}</td><td>{{ r.ctr }}</td>
+          <td>{{ r.label }}</td><td>{{ r.sent.toLocaleString('en-US') }}</td><td>{{ r.clicked.toLocaleString('en-US') }}</td><td>{{ r.ctr }}</td>
         </tr>
       </tbody>
     </table>
@@ -31,9 +31,9 @@ const lift = computed(() => `${props.ab.lift >= 0 ? '+' : ''}${Math.round(props.
 </template>
 
 <style scoped>
-table { width: 100%; border-collapse: collapse; }
+table { width: 100%; max-width: 560px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
-.verdict { margin: 12px 0 4px; font-size: 16px; }
+.verdict { margin: 12px 0 4px; font-size: 20px; }
 .verdict .stats { color: var(--muted); font-size: 14px; margin-left: 8px; font-variant-numeric: tabular-nums; }
-h2 { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
+h2 { margin: 0 0 8px; }
 </style>

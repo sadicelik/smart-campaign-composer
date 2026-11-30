@@ -23,7 +23,7 @@ const route = computed(() => {
 
 <template>
   <header class="top">
-    <h1><a href="#/">Smart Campaign Composer</a></h1>
+    <a href="#/" class="brand">Smart Campaign Composer</a>
     <nav aria-label="Main">
       <a href="#/" :aria-current="route.view === Composer ? 'page' : undefined">New campaign</a>
       <a href="#/campaigns" :aria-current="route.view !== Composer ? 'page' : undefined">Campaigns</a>
@@ -37,7 +37,7 @@ const route = computed(() => {
 
 <style>
 .top { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
-.top h1 { font-size: 18px; margin: 0; letter-spacing: -0.01em; }
+.top .brand { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
 .top a { color: var(--ink); text-decoration: none; }
 .top nav { display: flex; gap: 20px; }
 .top nav a[aria-current='page'] { text-decoration: underline; text-underline-offset: 4px; }

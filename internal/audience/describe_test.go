@@ -11,7 +11,7 @@ func TestDescribe(t *testing.T) {
 	got := Describe(sampleRule())
 	want := []string{
 		"city is İstanbul",
-		"did cart_add in the last 30 days",
+		"added to cart in the last 30 days",
 		"did not purchase in the last 30 days",
 		"channels: sms, email",
 	}

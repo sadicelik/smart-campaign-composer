@@ -8,6 +8,13 @@ import (
 	"strings"
 )
 
+// eventWords: what someone did, and the form after "did not".
+var eventWords = map[string][2]string{
+	"cart_add":     {"added to cart", "add to cart"},
+	"purchase":     {"purchased", "purchase"},
+	"product_view": {"viewed a product", "view a product"},
+}
+
 var opWords = map[string]string{"eq": "is", "in": "is one of", "gte": "is at least", "lte": "is at most", "between": "is between"}
 
 // Describe renders a validated rule as plain-English lines for the UI.
@@ -15,11 +22,15 @@ func Describe(r Rule) []string {
 	var out []string
 	for _, c := range r.Conditions {
 		if c.Event != "" {
-			verb := "did"
-			if c.Op == "did_not" {
-				verb = "did not"
+			w, ok := eventWords[c.Event]
+			if !ok {
+				w = [2]string{c.Event, c.Event}
 			}
-			out = append(out, fmt.Sprintf("%s %s in the last %d days", verb, c.Event, c.WithinDays))
+			phrase := w[0]
+			if c.Op == "did_not" {
+				phrase = "did not " + w[1]
+			}
+			out = append(out, fmt.Sprintf("%s in the last %d days", phrase, c.WithinDays))
 			continue
 		}
 		var v any

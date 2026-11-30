@@ -39,6 +39,37 @@ beforeEach(() => {
 })
 
 describe('Composer', () => {
+  it('says so when a reopened campaign does not exist, instead of a silent empty page', async () => {
+    api.get.mockRejectedValue(Object.assign(new Error('not found'), { status: 404 }))
+    const w = mount(Composer, { props: { id: 64 } })
+    await flushPromises()
+    expect(w.get('[role=alert]').text()).toContain("Campaign 64 doesn't exist")
+    expect(w.get('[role=alert] a').attributes('href')).toBe('#/campaigns')
+  })
+
+  it('shows a create failure before any campaign exists', async () => {
+    api.create.mockRejectedValue(new Error('The server is down'))
+    const w = mount(Composer)
+    await w.get('#brief').setValue('x')
+    await w.findAll('button').find((b) => b.text() === 'Create campaign').trigger('click')
+    await flushPromises()
+    expect(w.get('[role=alert]').text()).toContain('The server is down')
+  })
+
+  it('names who gets the messages and the SMS opening on the confirm step', async () => {
+    const w = await ready({ description: ['city is İstanbul', 'added to cart in the last 30 days'] })
+    expect(w.find('[data-test=confirm-who]').exists()).toBe(false)
+    await approveButton(w).trigger('click')
+    const who = w.get('[data-test=confirm-who]').text()
+    expect(who).toContain('To 10 people: city is İstanbul · added to cart')
+    expect(who).toContain('SMS: “Merhaba Ayşe”')
+  })
+
+  it('explains an audience nobody matches', async () => {
+    const w = await ready({ counts: { total: 0, sms: 0, email: 0 } })
+    expect(w.get('[data-test=nobody]').text()).toContain('Nobody matches every condition')
+  })
+
   it('enables approve for valid, saved drafts', async () => {
     const w = await ready()
     expect(approveButton(w).attributes('disabled')).toBeUndefined()
