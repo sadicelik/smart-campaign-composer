@@ -1,0 +1,1539 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tek soru · Smart Campaign Composer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Palette: six fields walking from Bosphorus teal at dawn to brick at dusk,
+   one per question, so the hue itself tells you how far along you are. */
+:root {
+  --f1: #14504A; --f2: #1B5A3C; --f3: #3B5A1E; --f4: #5C5413; --f5: #74481A; --f6: #7A2E22;
+  --ink: #17201E; --muted: #57605C; --line: #E2E1DB; --bg: #F6F6F2; --paper: #FFFFFF;
+  --cream: #F7F3EA; --cream-dim: #DCD5C6;
+  --field: var(--f1);
+  --r: 10px;
+  font-family: "Onest", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #E9A23B; outline-offset: 2px; border-radius: 4px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* top bar: right 220px left free for the notes button */
+.top { height: 64px; display: flex; align-items: center; gap: 28px; padding: 0 228px 0 32px; background: var(--paper); border-bottom: 1px solid var(--line); position: relative; z-index: 5; }
+.brand { color: var(--ink); font-weight: 600; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; white-space: nowrap; text-decoration: none; }
+.brand i { width: 22px; height: 22px; border-radius: 50%; background: conic-gradient(var(--f1) 0 60deg, var(--f2) 0 120deg, var(--f3) 0 180deg, var(--f4) 0 240deg, var(--f5) 0 300deg, var(--f6) 0); }
+.nav { display: flex; gap: 4px; flex: 1; }
+.nav a { padding: 8px 12px; border-radius: 8px; text-decoration: none; color: var(--muted); font-weight: 500; font-size: 15px; white-space: nowrap; }
+.nav a:hover { color: var(--ink); background: var(--bg); }
+.nav a[aria-current="page"] { color: var(--ink); background: var(--bg); }
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+.lang button { border: 0; background: none; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.lang button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 10px; border: 1px solid transparent; font-weight: 600; font-size: 16px; white-space: nowrap; }
+.btn.solid { background: var(--ink); color: #fff; }
+.btn.solid:hover { background: #2a3633; }
+.btn.line { background: transparent; border-color: var(--line); color: var(--ink); }
+.btn.line:hover { border-color: var(--ink); }
+.btn.sm { height: 36px; padding: 0 14px; font-size: 14px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.link { border: 0; background: none; padding: 6px 2px; text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
+
+/* ===== composer ===== */
+.composer { background: var(--paper); display: grid; grid-template-columns: 1fr 360px; min-height: calc(100vh - 64px); }
+.stage { background: var(--field); color: var(--cream); transition: background-color .7s ease; padding: 56px 72px 40px; display: flex; flex-direction: column; min-width: 0; }
+.stage-top { display: flex; align-items: center; gap: 14px; min-height: 28px; font-size: 14px; color: var(--cream-dim); }
+.stepno { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.ai-tag { border: 1px solid rgba(247,243,234,.45); border-radius: 999px; padding: 2px 10px; font-size: 13px; color: var(--cream); }
+.q-wrap { max-width: 860px; width: 100%; margin-top: 7vh; flex: 1; }
+.q { font-size: clamp(38px, 4.6vw, 64px); line-height: 1.05; letter-spacing: -0.025em; font-weight: 500; margin: 0 0 14px; outline: none; }
+.sub { font-size: 19px; color: var(--cream-dim); margin: 0 0 40px; max-width: 620px; }
+.stage-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 32px; }
+.stage .btn.solid { background: var(--cream); color: var(--field); }
+.stage .btn.solid:hover { background: #fff; }
+.stage .btn.line { border-color: rgba(247,243,234,.4); color: var(--cream); }
+.stage .btn.line:hover { border-color: var(--cream); }
+.stage .link { color: var(--cream); }
+.hint { font-size: 14px; color: var(--cream-dim); display: inline-flex; gap: 6px; align-items: center; }
+kbd { font: 600 12px/1 "Onest", sans-serif; border: 1px solid rgba(247,243,234,.45); border-radius: 5px; padding: 3px 6px; }
+.spacer { flex: 1; }
+.err { color: #FFE2B8; font-weight: 500; margin: 14px 0 0; }
+.err::before { content: "— "; }
+
+.big-input { width: 100%; background: transparent; border: 0; border-bottom: 2px solid rgba(247,243,234,.5); color: var(--cream); font-size: 28px; line-height: 1.35; padding: 8px 0 12px; resize: none; letter-spacing: -0.01em; }
+.big-input::placeholder { color: rgba(247,243,234,.62); }
+.big-input:focus { outline: none; border-bottom-color: var(--cream); }
+.mid-input { font-size: 20px; }
+.field-label { display: block; font-size: 14px; color: var(--cream-dim); margin: 22px 0 6px; font-weight: 500; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.claude-read { margin-top: 26px; font-size: 16px; color: var(--cream); }
+.claude-read ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
+.claude-read li { color: var(--cream-dim); }
+.claude-read li b { color: var(--cream); font-weight: 600; }
+.pulse { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--cream); margin-right: 8px; animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+
+/* choices on the colour field */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.chip { border: 1px solid rgba(247,243,234,.42); background: transparent; color: var(--cream); padding: 9px 14px; border-radius: 999px; font-size: 16px; display: inline-flex; gap: 8px; align-items: baseline; }
+.chip small { color: var(--cream-dim); font-variant-numeric: tabular-nums; font-size: 13px; }
+.chip[aria-pressed="true"] { background: var(--cream); color: var(--field); border-color: var(--cream); }
+.chip[aria-pressed="true"] small { color: var(--field); }
+.opts { display: grid; gap: 8px; max-width: 640px; }
+.opt { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; text-align: left; background: transparent; border: 1px solid rgba(247,243,234,.32); color: var(--cream); border-radius: 12px; padding: 16px 20px; font-size: 20px; }
+.opt small { font-size: 14px; color: var(--cream-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.opt:hover { border-color: var(--cream); }
+.opt[aria-pressed="true"] { background: var(--cream); color: var(--field); border-color: var(--cream); }
+.opt[aria-pressed="true"] small { color: var(--field); }
+.days { display: flex; align-items: baseline; gap: 12px; font-size: 22px; margin-top: 26px; flex-wrap: wrap; }
+.days input { width: 96px; font-size: 28px; text-align: center; }
+
+/* message step */
+.tabs { display: inline-flex; gap: 2px; border: 1px solid rgba(247,243,234,.35); border-radius: 10px; padding: 3px; }
+.tabs button { border: 0; background: none; color: var(--cream); padding: 6px 14px; border-radius: 7px; font-weight: 500; font-size: 15px; }
+.tabs button[aria-selected="true"], .tabs button[aria-pressed="true"] { background: var(--cream); color: var(--field); }
+.toggle { display: inline-flex; align-items: center; gap: 8px; border: 1px solid rgba(247,243,234,.35); background: none; color: var(--cream); border-radius: 10px; padding: 6px 12px; font-size: 15px; }
+.toggle .box { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--cream); display: grid; place-items: center; }
+.toggle[aria-pressed="true"] .box { background: var(--cream); color: var(--field); }
+.meter { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; color: var(--cream-dim); margin-top: 8px; font-variant-numeric: tabular-nums; }
+.meter b { color: var(--cream); font-weight: 600; }
+.meter .over { color: #FFE2B8; }
+.ph { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.ph button { border: 1px dashed rgba(247,243,234,.5); background: none; color: var(--cream); border-radius: 6px; padding: 3px 8px; font-size: 13px; font-family: ui-monospace, Menlo, monospace; }
+.ab { margin-top: 30px; border-top: 1px solid rgba(247,243,234,.25); padding-top: 18px; }
+.ab-a { font-size: 15px; color: var(--cream-dim); margin: 10px 0 0; white-space: pre-line; max-height: 4.5em; overflow: hidden; }
+
+/* schedule */
+.dt { font-size: 24px; color-scheme: dark; }
+
+/* review */
+.review { display: grid; grid-template-columns: 1fr 1.25fr; gap: 24px; align-items: start; margin-top: 8px; }
+.review-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+.approve { margin-top: 28px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.btn.huge { height: 60px; padding: 0 40px; font-size: 19px; }
+.sum-line { font-size: 16px; color: var(--cream-dim); max-width: 640px; }
+.sum-line b { color: var(--cream); font-weight: 600; }
+.name-in { font-size: 20px; max-width: 520px; }
+.errs { margin: 18px 0 0; padding: 0; list-style: none; }
+.errs li { color: #FFE2B8; }
+.errs button { color: var(--cream); }
+
+/* phone */
+.phone { background: #101413; border-radius: 34px; padding: 12px; width: 100%; max-width: 320px; justify-self: center; }
+.phone-screen { background: #F2F2EE; border-radius: 24px; min-height: 380px; padding: 14px 12px 18px; color: var(--ink); display: flex; flex-direction: column; }
+.phone-head { text-align: center; font-size: 12px; color: var(--muted); padding-bottom: 10px; border-bottom: 1px solid #E0E0DA; margin-bottom: 12px; }
+.phone-head b { display: block; color: var(--ink); font-size: 14px; }
+.bubble { background: #E2E5E1; border-radius: 16px 16px 16px 4px; padding: 10px 12px; font-size: 15px; line-height: 1.4; max-width: 92%; margin-bottom: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble small { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
+.phone-meta { margin-top: auto; font-size: 12px; color: var(--muted); text-align: center; }
+/* email */
+.mail { background: #fff; color: var(--ink); border-radius: 14px; overflow: hidden; }
+.mail-head { padding: 16px 20px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+.mail-head .subj { font-size: 19px; color: var(--ink); font-weight: 600; margin-top: 6px; line-height: 1.3; overflow-wrap: anywhere; }
+.mail-body { padding: 18px 20px 24px; white-space: pre-wrap; font-size: 15px; line-height: 1.6; max-height: 340px; overflow: auto; overflow-wrap: anywhere; }
+.mail-foot { padding: 10px 20px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.off-note { border: 1px dashed rgba(247,243,234,.4); border-radius: 14px; padding: 24px; color: var(--cream-dim); }
+
+/* ===== rail ===== */
+.rail { background: var(--paper); border-left: 1px solid var(--line); padding: 40px 32px; position: sticky; top: 0; align-self: start; height: calc(100vh - 64px); overflow: auto; }
+.rail-bar { display: none; }
+.rail-count .big { font-size: 48px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.rail-count .lbl { color: var(--muted); font-size: 15px; margin-top: 6px; }
+.rail-count .per { display: flex; gap: 16px; margin-top: 14px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.rail-count .per span { display: inline-flex; gap: 6px; align-items: center; }
+.rail-list { list-style: none; padding: 0; margin: 34px 0 0; border-top: 1px solid var(--line); }
+.rail-list li { border-bottom: 1px solid var(--line); position: relative; }
+.rail-list button { width: 100%; text-align: left; background: none; border: 0; padding: 14px 0 14px 18px; display: grid; gap: 3px; }
+.rail-list li::before { content: ""; position: absolute; left: 0; top: 19px; width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: background .4s; }
+.rail-list li.done::before { background: var(--c); }
+.rail-list li.cur::before { background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent); }
+.rail-list .rq { font-size: 13px; color: var(--muted); font-weight: 500; }
+.rail-list .ra { font-size: 15px; color: var(--ink); font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.rail-list li:not(.done) .ra { color: #8E9490; }
+.rail-list li.cur .rq { color: var(--ink); }
+.rail-foot { margin-top: 22px; font-size: 14px; color: var(--muted); }
+.rail-foot a { color: var(--ink); }
+
+/* the flying question */
+.ghost { position: fixed; z-index: 30; pointer-events: none; margin: 0; font-weight: 500; letter-spacing: -0.025em; line-height: 1.05; transform-origin: 0 0; white-space: nowrap; }
+
+/* step transitions */
+.fwd-enter-active, .fwd-leave-active, .back-enter-active, .back-leave-active { transition: opacity .28s ease, transform .34s cubic-bezier(.2,.7,.2,1); }
+.fwd-enter-from { opacity: 0; transform: translateY(36px); }
+.fwd-leave-to { opacity: 0; transform: translateY(-40px); }
+.back-enter-from { opacity: 0; transform: translateY(-36px); }
+.back-leave-to { opacity: 0; transform: translateY(40px); }
+.ans-enter-active { transition: opacity .45s ease .25s, transform .5s cubic-bezier(.2,.7,.2,1) .25s; }
+.ans-leave-active { transition: opacity .15s ease; }
+.ans-enter-from { opacity: 0; transform: translateY(12px); }
+.ans-leave-to { opacity: 0; }
+.view-enter-active, .view-leave-active { transition: opacity .22s ease; }
+.view-enter-from, .view-leave-to { opacity: 0; }
+
+/* ===== dashboard ===== */
+.page { max-width: 1040px; margin: 0 auto; padding: 64px 32px 96px; }
+.page-h { display: flex; align-items: end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 40px; }
+.page-h h1 { font-size: 44px; letter-spacing: -0.03em; font-weight: 500; margin: 0; line-height: 1.05; }
+.page-h p { color: var(--muted); margin: 8px 0 0; font-size: 17px; }
+.clist { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.citem { display: grid; grid-template-columns: 1fr 150px 190px auto; gap: 24px; align-items: center; padding: 26px 4px; border-bottom: 1px solid var(--line); }
+.citem .nm { font-size: 20px; font-weight: 500; letter-spacing: -0.01em; border: 0; background: none; padding: 0; text-align: left; }
+.citem .nm:hover { text-decoration: underline; text-underline-offset: 4px; }
+.citem .meta { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.status { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
+.status i { width: 9px; height: 9px; border-radius: 50%; background: var(--sc, #9AA09C); }
+.status.sending i, .status.queued i { animation: pulse 1.2s ease-in-out infinite; }
+.nums { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.nums b { color: var(--ink); font-weight: 600; font-size: 16px; display: block; }
+.acts { display: flex; gap: 2px; }
+.icon-btn { width: 38px; height: 38px; display: grid; place-items: center; border: 0; background: none; border-radius: 8px; color: var(--muted); }
+.icon-btn:hover { background: var(--bg); color: var(--ink); }
+.icon-btn:disabled { opacity: .3; cursor: not-allowed; background: none; }
+.list-enter-active, .list-leave-active { transition: opacity .3s ease, transform .3s ease; }
+.list-enter-from { opacity: 0; transform: translateY(-8px); }
+.list-leave-to { opacity: 0; transform: translateX(24px); }
+.empty { padding: 48px 0; color: var(--muted); }
+
+/* ===== modal / toast ===== */
+.scrim { position: fixed; inset: 0; background: rgba(23,32,30,.42); display: grid; place-items: center; z-index: 50; padding: 20px; }
+.modal { background: #fff; border-radius: 14px; padding: 28px; max-width: 440px; width: 100%; }
+.modal h2 { margin: 0 0 8px; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.modal p { margin: 0 0 24px; color: var(--muted); }
+.modal .row { justify-content: flex-end; }
+.btn.danger { background: #8E2A1E; color: #fff; }
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 10px; z-index: 60; font-weight: 500; max-width: calc(100vw - 32px); }
+
+/* ===== audience filter ===== */
+.aud { display: grid; grid-template-columns: 1fr 340px; gap: 48px; align-items: start; }
+.fgroup { padding: 28px 0; border-bottom: 1px solid var(--line); }
+.fgroup:first-child { padding-top: 0; }
+.fgroup h2 { font-size: 15px; font-weight: 600; margin: 0 0 14px; }
+.fchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fchip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 13px; font-size: 15px; display: inline-flex; gap: 8px; align-items: baseline; }
+.fchip small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.fchip[aria-pressed="true"] { background: var(--f1); border-color: var(--f1); color: #fff; }
+.fchip[aria-pressed="true"] small { color: #D7E6E3; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; padding: 3px; background: #fff; }
+.seg button { border: 0; background: none; padding: 7px 14px; border-radius: 7px; font-weight: 500; font-size: 15px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.numin { width: 84px; height: 42px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: #fff; font-size: 16px; font-variant-numeric: tabular-nums; }
+.sel { height: 42px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: #fff; font-size: 15px; }
+.range { width: 100%; accent-color: var(--f1); }
+.cond { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 0; }
+.lbl-s { font-size: 14px; color: var(--muted); }
+.aside-card { position: sticky; top: 24px; }
+.aside-card .big { font-size: 56px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.people { list-style: none; padding: 0; margin: 24px 0 0; border-top: 1px solid var(--line); }
+.people li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.people .city { color: var(--muted); font-size: 13px; }
+.cons { display: flex; gap: 6px; grid-row: span 2; align-self: center; }
+.cons span { font-size: 12px; padding: 2px 7px; border-radius: 6px; background: #E4EFE9; color: #1B4A36; font-weight: 600; }
+.cons span.no { background: #F1F1EE; color: #7A807C; text-decoration: line-through; }
+
+/* ===== live ===== */
+.live-h { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; }
+.prog { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin: 28px 0 10px; }
+.prog i { display: block; height: 100%; background: var(--f2); transition: width .2s linear; }
+.counters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border-top: 1px solid var(--line); margin-top: 28px; }
+.counters div { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.counters b { display: block; font-size: 30px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.counters span { color: var(--muted); font-size: 14px; }
+.live-grid { display: grid; grid-template-columns: 300px 1fr 1fr; gap: 32px; margin-top: 40px; align-items: start; }
+.live-grid h2 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
+.inbox { list-style: none; padding: 0; margin: 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; min-height: 300px; }
+.inbox li { padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.inbox li b { display: block; font-size: 14px; }
+.inbox li span { color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.feed { list-style: none; padding: 0; margin: 0; font-size: 14px; }
+.feed li { display: grid; grid-template-columns: 58px 1fr auto; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.feed .ch { font-size: 12px; font-weight: 600; color: var(--muted); }
+.feed .ok { color: #1B5A3C; font-weight: 600; font-size: 13px; }
+.feed .retry { color: #8A5212; font-weight: 600; font-size: 13px; }
+.feed .fail { color: #8E2A1E; font-weight: 600; font-size: 13px; }
+.feed-enter-active { transition: opacity .3s ease, transform .3s ease; }
+.feed-enter-from { opacity: 0; transform: translateY(-10px); }
+.feed-leave-active { display: none; }
+.rate { display: flex; gap: 24px; flex-wrap: wrap; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.rate b { color: var(--ink); }
+.results { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--ink); }
+.results h2 { font-size: 24px; font-weight: 500; margin: 0 0 20px; letter-spacing: -0.02em; }
+.abrow { display: grid; grid-template-columns: 96px 1fr 70px; gap: 14px; align-items: center; padding: 10px 0; }
+.abrow .bar { height: 14px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.abrow .bar i { display: block; height: 100%; }
+.verdict { font-size: 20px; margin-top: 16px; font-weight: 500; }
+.phone.sm .phone-screen { min-height: 300px; }
+
+.page a { color: var(--ink); }
+.foot-credit { font-size: 12px; color: var(--muted); text-align: center; padding: 18px; }
+
+/* ===== phones ===== */
+@media (max-width: 900px) {
+  .top { padding: 0 16px; height: auto; flex-wrap: wrap; gap: 0; }
+  .brand { height: 56px; }
+  .top .lang { position: absolute; top: 14px; left: 150px; }
+  .nav { order: 3; flex-basis: 100%; overflow-x: auto; padding-bottom: 8px; }
+  .nav a { font-size: 14px; padding: 7px 10px; }
+  .composer { grid-template-columns: 1fr; min-height: auto; }
+  .stage { padding: 28px 20px 120px; min-height: calc(100vh - 100px); }
+  .q-wrap { margin-top: 24px; }
+  .q { font-size: 38px; }
+  .sub { font-size: 16px; margin-bottom: 26px; }
+  .big-input { font-size: 22px; }
+  .opt { font-size: 17px; padding: 14px 16px; }
+  .hint { display: none; }
+  .review { grid-template-columns: 1fr; }
+  .rail { position: fixed; left: 0; right: 0; bottom: 0; top: auto; height: auto; max-height: 72vh; border-left: 0; border-top: 1px solid var(--line); padding: 0; z-index: 20; box-shadow: 0 -8px 24px rgba(23,32,30,.10); }
+  .rail-bar { display: flex; width: 100%; align-items: center; gap: 12px; border: 0; background: #fff; padding: 14px 20px; text-align: left; font-size: 15px; }
+  .rail-bar b { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .rail-inner { display: none; padding: 0 20px 20px; }
+  .rail.open .rail-inner { display: block; }
+  .rail-count { display: none; }
+  .rail-list { margin-top: 0; }
+  .page { padding: 36px 18px 80px; }
+  .page-h h1 { font-size: 34px; }
+  .citem { grid-template-columns: 1fr auto; gap: 10px 16px; padding: 20px 0; }
+  .citem .nums { grid-column: 1; }
+  .citem .acts { grid-column: 1 / -1; }
+  .aud { grid-template-columns: 1fr; gap: 24px; }
+  .aside-card { position: static; }
+  .live-grid { grid-template-columns: 1fr; }
+  .counters { grid-template-columns: repeat(2, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
+<script>
+/* Icons: paths from Lucide (ISC licence, lucide.dev). */
+const { createApp, reactive, computed, ref, watch, nextTick, markRaw } = Vue
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches
+const FIELDS = ['#14504A', '#1B5A3C', '#3B5A1E', '#5C5413', '#74481A', '#7A2E22']
+
+/* ---------- i18n ---------- */
+const I18N = {
+  tr: {
+    nav_list: 'Kampanyalar', nav_comp: 'Oluştur', nav_aud: 'Kitle', nav_live: 'Canlı gönderim',
+    q1: 'Kime gönderelim?', q2: 'Hangi şehirler?', q3: 'Hangi davranış?', q4: 'Mesajı yazalım', q5: 'Ne zaman?', q6: 'Gözden geçir ve onayla',
+    r1: 'Kime', r2: 'Şehirler', r3: 'Davranış', r4: 'Mesaj', r5: 'Zaman', r6: 'Onay',
+    s1: 'Kampanyayı bir iki cümleyle anlat. Claude kalan soruları bu cümleden doldurur, sen tek tek kontrol edersin.',
+    s2: 'Boş bırakırsan bütün şehirlere gider.',
+    s3: 'Sepette ürün bırakanlar mı, uzun süredir alışveriş yapmayanlar mı?',
+    s4: 'Herkes kendi dilinde alır. {{first_name}} ve {{city}} kişiye göre dolar.',
+    s5: 'İstanbul saatiyle; en az 1 dakika, en çok 30 gün sonrası.',
+    s6: 'Telefonda ve gelen kutusunda böyle görünecek.',
+    brief_ph: 'Örn. Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul’daki kullanıcılara %30 indirim hatırlatması gönder.',
+    brief_label: 'Kampanya briefi',
+    fill: 'Claude doldursun', manual: 'Kendim dolduracağım', sample: 'Örnek briefi kullan',
+    reading: 'Claude briefi okuyor…', read_done: 'Claude şunları önerdi:',
+    claude_tag: 'Claude önerisi · kontrol et',
+    back: 'Geri', next: 'Devam', hint_enter: 'ile ilerle', hint_back: 'ya da', hint_back2: 'ile geri', hint_ctrl: 'Ctrl + Enter ile ilerle',
+    save_draft: 'Taslak olarak kaydet',
+    city_ph: 'Şehir yaz, Enter ile ekle', city_label: 'Şehir ara',
+    all_cities: 'Tüm şehirler',
+    p_cart: 'Sepete ekleyip satın almayanlar', p_view: 'Ürüne bakıp satın almayanlar', p_buyers: 'Satın alanlar', p_lapsed: 'Uzun süredir satın almayanlar', p_none: 'Davranışa bakma', p_custom: 'Kitle görünümünde kurulmuş özel kural',
+    days_pre: 'Son', days_post: 'gün içinde', days_label: 'Gün sayısı',
+    ch_sms: 'SMS', ch_email: 'E-posta', lang_tr: 'Türkçe', lang_en: 'English',
+    sms_label: 'SMS metni', subj_label: 'E-posta konusu', body_label: 'E-posta gövdesi',
+    insert: 'Ekle:', chars: 'karakter', parts: 'parça', rewrite: 'Claude yeniden yazsın',
+    ab_add: 'A/B varyantı ekle', ab_on: 'A/B açık', ab_what: 'B yalnız tek bir öğede A’dan ayrılır. Kitle 50/50 bölünür.',
+    el_sms_body: 'SMS metni', el_email_subject: 'E-posta konusu', el_email_body: 'E-posta gövdesi',
+    b_label: 'B varyantı', a_ref: 'A:',
+    now: 'Hemen gönder', later: 'İleri bir tarihte', when_label: 'Tarih ve saat (İstanbul)',
+    sample_person: 'Örnek kişi', other_person: 'Başka kişi', variant: 'Varyant',
+    camp_name: 'Kampanya adı', approve: 'Onayla',
+    approve_note: 'Onaydan sonra mesajlar kuyruğa girer; kanal başına saniyede en çok 100 mesaj.',
+    people: 'kişi', people_l: 'kişi eşleşiyor', sms_off: 'SMS kapalı', email_off: 'E-posta kapalı',
+    advanced: 'Ayrıntılı kitle filtresi', summary: 'Özet', step: 'Adım',
+    now_s: 'Hemen', no_rule: 'Davranış şartı yok',
+    // dashboard
+    dash_h: 'Kampanyalar', dash_p: 'Gönderilenler, sırada bekleyenler ve taslaklar.', new_c: 'Yeni kampanya',
+    st_draft: 'Taslak', st_scheduled: 'Zamanlandı', st_queued: 'Kuyrukta', st_sending: 'Gönderiliyor', st_finished: 'Bitti',
+    edit: 'Düzenle', dup: 'Çoğalt', del: 'Sil', cancel_s: 'Zamanlamayı iptal et', watch: 'Canlı izle',
+    del_h: 'Kampanya silinsin mi?', del_p: '“{name}” kalıcı olarak silinecek. Bu geri alınamaz.', cancel: 'Vazgeç',
+    del_only: 'Yalnız taslak ve bitmiş kampanyalar silinir',
+    delivered: 'teslim', ctr: 'tıklama', created: 'oluşturuldu', scheduled_for: 'gönderim',
+    copy_of: 'kopya', deleted: 'Kampanya silindi', duplicated: 'Kopya taslak olarak eklendi', saved: 'Taslak kaydedildi', cancelled: 'Zamanlama iptal edildi; kampanya taslağa döndü',
+    approved_s: 'Onaylandı; {when} gönderilecek',
+    empty: 'Henüz kampanya yok.',
+    // audience
+    aud_h: 'Kitle', aud_p: 'Kuralları daralt; sayı ve örnek kişiler anında güncellenir.',
+    f_city: 'Şehir', f_age: 'Yaş', f_lang: 'Dil', f_events: 'Davranış', all: 'Hepsi', add_cond: 'Şart ekle', remove: 'Kaldır',
+    did: 'yapan', didnt: 'yapmayan', last: 'son', days: 'gün', clear: 'Temizle',
+    ev_cart_add: 'Sepete ekleme', ev_purchase: 'Satın alma', ev_product_view: 'Ürün görüntüleme',
+    sample_h: 'Eşleşen kişilerden örnek', continue_comp: 'Bu kitleyle devam et', min: 'en az', max: 'en çok',
+    // live
+    live_h: 'Canlı gönderim', no_live: 'Henüz gönderilen kampanya yok. Bir kampanya onayla, burada izle.',
+    c_total: 'Toplam mesaj', c_sent: 'Gönderildi', c_retry: 'Yeniden deneniyor', c_failed: 'Başarısız',
+    rate_l: 'Hız', per_s: '/sn', limit: 'sınır 100/sn kanal başına',
+    phone_h: 'Bir alıcının telefonu', inbox_h: 'Gelen kutuları', feed_h: 'Alıcı başına teslimat',
+    ok: 'teslim', retry429: '429 · yeniden', retry500: 'hata · yeniden', failed: 'başarısız',
+    res_h: 'Sonuç', verdict_b: 'B kazandı: tıklama oranı {d} puan yüksek.', verdict_a: 'A kazandı: tıklama oranı {d} puan yüksek.', verdict_tie: 'Fark anlamlı değil; iki varyant da benzer.',
+    ctr_all: 'Tıklama oranı', inbox_empty: 'İlk e-postalar burada görünecek.', back_list: 'Kampanyalara dön',
+    queued_note: 'Kuyruğa alınıyor…', sched_note: 'Bu kampanya {when} gönderilecek.',
+    err_brief: 'Önce birkaç kelimeyle anlat ya da “Kendim dolduracağım”ı seç.',
+    err_channel: 'En az bir kanal seç.',
+    err_empty: '{what} ({lang}) boş.', err_long: '{what} ({lang}) en uzun isimle {n} karakter fazla.', err_ph: '{what} ({lang}): yalnız {{first_name}} ve {{city}} kullanılabilir.',
+    err_b_same: 'B varyantı ({lang}) A ile aynı; tek öğede farklı olmalı.', err_b_empty: 'B varyantı ({lang}) boş.',
+    err_time: 'Zaman 1 dakika ile 30 gün arasında olmalı.', err_aud: 'Bu kurala uyan kimse yok; şartları gevşet.',
+    fix: 'Düzelt', ist: 'İstanbul saati',
+  },
+  en: {
+    nav_list: 'Campaigns', nav_comp: 'Compose', nav_aud: 'Audience', nav_live: 'Live send',
+    q1: 'Who should we send it to?', q2: 'Which cities?', q3: 'Which behaviour?', q4: 'Let’s write the message', q5: 'When?', q6: 'Review and approve',
+    r1: 'Who', r2: 'Cities', r3: 'Behaviour', r4: 'Message', r5: 'When', r6: 'Approval',
+    s1: 'Describe the campaign in a sentence or two. Claude fills the other questions from it, and you check them one by one.',
+    s2: 'Leave it empty to send to every city.',
+    s3: 'People who left items in the cart, or people who haven’t bought in a while?',
+    s4: 'Everyone gets their own language. {{first_name}} and {{city}} are filled per person.',
+    s5: 'Istanbul time; at least 1 minute and at most 30 days ahead.',
+    s6: 'This is how it will look on the phone and in the inbox.',
+    brief_ph: 'E.g. Send a 30% discount reminder to Istanbul users who added items to the cart in the last 30 days but didn’t buy.',
+    brief_label: 'Campaign brief',
+    fill: 'Let Claude fill it in', manual: 'I’ll fill it in myself', sample: 'Use the sample brief',
+    reading: 'Claude is reading the brief…', read_done: 'Claude suggested:',
+    claude_tag: 'Suggested by Claude · check it',
+    back: 'Back', next: 'Next', hint_enter: 'to continue', hint_back: 'or', hint_back2: 'to go back', hint_ctrl: 'Ctrl + Enter to continue',
+    save_draft: 'Save as draft',
+    city_ph: 'Type a city, Enter adds it', city_label: 'Search cities',
+    all_cities: 'All cities',
+    p_cart: 'Added to cart but didn’t buy', p_view: 'Viewed a product but didn’t buy', p_buyers: 'Bought something', p_lapsed: 'Haven’t bought in a while', p_none: 'Ignore behaviour', p_custom: 'Custom rule from the audience view',
+    days_pre: 'In the last', days_post: 'days', days_label: 'Number of days',
+    ch_sms: 'SMS', ch_email: 'Email', lang_tr: 'Türkçe', lang_en: 'English',
+    sms_label: 'SMS text', subj_label: 'Email subject', body_label: 'Email body',
+    insert: 'Insert:', chars: 'characters', parts: 'parts', rewrite: 'Ask Claude to rewrite',
+    ab_add: 'Add an A/B variant', ab_on: 'A/B on', ab_what: 'B differs from A in exactly one element. The audience splits 50/50.',
+    el_sms_body: 'SMS text', el_email_subject: 'Email subject', el_email_body: 'Email body',
+    b_label: 'Variant B', a_ref: 'A:',
+    now: 'Send now', later: 'At a later time', when_label: 'Date and time (Istanbul)',
+    sample_person: 'Sample person', other_person: 'Another person', variant: 'Variant',
+    camp_name: 'Campaign name', approve: 'Approve',
+    approve_note: 'After approval the messages are queued; at most 100 per second per channel.',
+    people: 'people', people_l: 'people match', sms_off: 'SMS off', email_off: 'Email off',
+    advanced: 'Detailed audience filter', summary: 'Summary', step: 'Step',
+    now_s: 'Now', no_rule: 'No behaviour condition',
+    dash_h: 'Campaigns', dash_p: 'Sent, waiting and draft campaigns.', new_c: 'New campaign',
+    st_draft: 'Draft', st_scheduled: 'Scheduled', st_queued: 'Queued', st_sending: 'Sending', st_finished: 'Finished',
+    edit: 'Edit', dup: 'Duplicate', del: 'Delete', cancel_s: 'Cancel schedule', watch: 'Watch live',
+    del_h: 'Delete this campaign?', del_p: '“{name}” will be deleted for good. This cannot be undone.', cancel: 'Cancel',
+    del_only: 'Only drafts and finished campaigns can be deleted',
+    delivered: 'delivered', ctr: 'click-through', created: 'created', scheduled_for: 'sends',
+    copy_of: 'copy', deleted: 'Campaign deleted', duplicated: 'Copy added as a draft', saved: 'Draft saved', cancelled: 'Schedule cancelled; the campaign is a draft again',
+    approved_s: 'Approved; it will send {when}',
+    empty: 'No campaigns yet.',
+    aud_h: 'Audience', aud_p: 'Narrow the rule; the count and sample people update as you go.',
+    f_city: 'City', f_age: 'Age', f_lang: 'Language', f_events: 'Behaviour', all: 'All', add_cond: 'Add condition', remove: 'Remove',
+    did: 'did', didnt: 'did not', last: 'last', days: 'days', clear: 'Clear',
+    ev_cart_add: 'Add to cart', ev_purchase: 'Purchase', ev_product_view: 'Product view',
+    sample_h: 'Sample of matching people', continue_comp: 'Continue with this audience', min: 'min', max: 'max',
+    live_h: 'Live send', no_live: 'Nothing has been sent yet. Approve a campaign and watch it here.',
+    c_total: 'Total messages', c_sent: 'Sent', c_retry: 'Retrying', c_failed: 'Failed',
+    rate_l: 'Rate', per_s: '/s', limit: 'limit 100/s per channel',
+    phone_h: 'One recipient’s phone', inbox_h: 'Inboxes', feed_h: 'Per-recipient deliveries',
+    ok: 'delivered', retry429: '429 · retry', retry500: 'error · retry', failed: 'failed',
+    res_h: 'Result', verdict_b: 'B wins: click-through is {d} points higher.', verdict_a: 'A wins: click-through is {d} points higher.', verdict_tie: 'No significant difference; both variants perform alike.',
+    ctr_all: 'Click-through rate', inbox_empty: 'The first emails will appear here.', back_list: 'Back to campaigns',
+    queued_note: 'Queuing…', sched_note: 'This campaign will send {when}.',
+    err_brief: 'Write a few words first, or choose “I’ll fill it in myself”.',
+    err_channel: 'Pick at least one channel.',
+    err_empty: '{what} ({lang}) is empty.', err_long: '{what} ({lang}) is {n} characters too long with the longest name.', err_ph: '{what} ({lang}): only {{first_name}} and {{city}} are allowed.',
+    err_b_same: 'Variant B ({lang}) is the same as A; it must differ in its one element.', err_b_empty: 'Variant B ({lang}) is empty.',
+    err_time: 'The time must be between 1 minute and 30 days ahead.', err_aud: 'Nobody matches this rule; loosen it.',
+    fix: 'Fix', ist: 'Istanbul time',
+  },
+}
+
+/* ---------- seeded data ---------- */
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+const CITIES = [['İstanbul', 22], ['Ankara', 11], ['İzmir', 9], ['Bursa', 6], ['Antalya', 6], ['Adana', 5], ['Konya', 5], ['Gaziantep', 4], ['Kayseri', 4], ['Eskişehir', 4], ['Trabzon', 3], ['Samsun', 4], ['Mersin', 4], ['Denizli', 3], ['Diyarbakır', 3]]
+const CITY_NAMES = CITIES.map(c => c[0])
+const FN_F = ['Ayşe', 'Fatma', 'Zeynep', 'Elif', 'Merve', 'Büşra', 'Selin', 'Ebru', 'Deniz', 'Gizem', 'Esra', 'Derya', 'Seda', 'Özge', 'Cansu', 'İrem', 'Burcu', 'Nur', 'Şeyma', 'Gül', 'Hatice', 'Sevgi', 'Tuğba', 'Melike', 'Yasemin', 'Pınar', 'Damla', 'Ece', 'Sıla', 'Nazlı']
+const FN_M = ['Mehmet', 'Mustafa', 'Ahmet', 'Ali', 'Hüseyin', 'Hasan', 'İbrahim', 'Murat', 'Emre', 'Burak', 'Can', 'Kerem', 'Onur', 'Serkan', 'Oğuz', 'Yusuf', 'Ömer', 'Kaan', 'Barış', 'Tolga', 'Cem', 'Uğur', 'Hakan', 'Erkan', 'Gökhan', 'Çağrı', 'Doruk', 'Eren', 'Arda', 'Berk']
+const LN = ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Yıldırım', 'Öztürk', 'Aydın', 'Özdemir', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç', 'Kurt', 'Özkan', 'Şimşek', 'Polat', 'Güneş', 'Aksoy', 'Karaca', 'Tekin', 'Ünal', 'Bulut', 'Korkmaz', 'Avcı', 'Sarı', 'Bozkurt', 'Uçar', 'Ekinci', 'Taş', 'Akın']
+const FN_EN = ['Emma', 'Oliver', 'Sophie', 'Lucas', 'Hannah', 'Daniel', 'Mia', 'Thomas', 'Clara', 'Jonas', 'Lena', 'Felix', 'Grace', 'Adam', 'Nora', 'Leo']
+const LN_EN = ['Becker', 'Clarke', 'Novak', 'Hughes', 'Weber', 'Fischer', 'Morgan', 'Larsen', 'Brooks', 'Meyer', 'Walsh', 'Keller']
+const ASCII = { ş: 's', Ş: 's', ğ: 'g', Ğ: 'g', ı: 'i', İ: 'i', ç: 'c', Ç: 'c', ö: 'o', Ö: 'o', ü: 'u', Ü: 'u' }
+const asciify = s => s.replace(/[şŞğĞıİçÇöÖüÜ]/g, c => ASCII[c]).toLowerCase()
+
+function seedUsers() {
+  const R = mulberry32(20261130)
+  const pick = a => a[Math.floor(R() * a.length)]
+  const tot = CITIES.reduce((s, c) => s + c[1], 0)
+  const city = () => { let x = R() * tot; for (const [n, w] of CITIES) { if ((x -= w) < 0) return n } return 'İstanbul' }
+  const last = (p, k) => R() < p ? Math.floor(Math.pow(R(), k) * 365) + 1 : 9999
+  const users = []
+  for (let i = 0; i < 5000; i++) {
+    const lang = R() < 0.13 ? 'en' : 'tr'
+    const foreign = lang === 'en' && R() < 0.45
+    const fem = R() < 0.52
+    const fn = foreign ? pick(FN_EN) : pick(fem ? FN_F : FN_M)
+    const ln = foreign ? pick(LN_EN) : pick(LN)
+    const p = () => Math.floor(R() * 10)
+    users.push({
+      id: i + 1, first_name: fn, last_name: ln, city: city(), age: 18 + Math.floor(Math.pow(R(), 1.25) * 53), lang,
+      email: `${asciify(fn)}.${asciify(ln)}${i % 97}@${pick(['gmail.com', 'hotmail.com', 'outlook.com', 'yandex.com', 'icloud.com'])}`,
+      phone: `+90 5${3 + Math.floor(R() * 3)}${p()} ${p()}${p()}${p()} ${p()}${p()} ${p()}${p()}`,
+      sms_opt_in: R() < 0.72, email_opt_in: R() < 0.83,
+      // most recent day each event happened (9999 = never); events: cart_add, purchase, product_view
+      ev: { cart_add: last(0.8, 2.2), purchase: last(0.62, 1.2), product_view: last(0.92, 2.6) },
+    })
+  }
+  return users
+}
+
+/* ---------- rules and audience ---------- */
+const EVENTS = ['cart_add', 'purchase', 'product_view']
+const newRule = () => ({ cities: [], age: { min: 18, max: 70 }, lang: 'all', events: [] })
+function matches(u, r) {
+  if (r.cities.length && !r.cities.includes(u.city)) return false
+  if (u.age < r.age.min || u.age > r.age.max) return false
+  if (r.lang !== 'all' && u.lang !== r.lang) return false
+  for (const e of r.events) { const hit = u.ev[e.event] <= e.days; if (hit !== e.did) return false }
+  return true
+}
+const PRESETS = {
+  cart: d => [{ event: 'cart_add', did: true, days: d }, { event: 'purchase', did: false, days: d }],
+  view: d => [{ event: 'product_view', did: true, days: d }, { event: 'purchase', did: false, days: d }],
+  buyers: d => [{ event: 'purchase', did: true, days: d }],
+  lapsed: d => [{ event: 'purchase', did: false, days: d }],
+  none: () => [],
+}
+function presetOf(events) {
+  if (!events.length) return 'none'
+  const d = events[0].days
+  for (const k of Object.keys(PRESETS)) if (JSON.stringify(PRESETS[k](d)) === JSON.stringify(events)) return k
+  return 'custom'
+}
+
+/* ---------- SMS / content limits (mirrors web/src/lib/sms.js) ---------- */
+const GSM_BASIC = '@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà'
+const GSM_EXT = '^{}\\[~]|€\f'
+const MAX = { sms: 160, subject: 80, body: 5000 }
+const nparts = (n, single, multi) => (n === 0 ? 0 : n <= single ? 1 : Math.ceil(n / multi))
+function encoding(text) {
+  let septets = 0
+  for (const ch of text) {
+    if (GSM_BASIC.includes(ch)) septets += 1
+    else if (GSM_EXT.includes(ch)) septets += 2
+    else return { enc: 'UCS-2', segments: nparts(text.length, 70, 67) }
+  }
+  return { enc: 'GSM-7', segments: nparts(septets, 160, 153) }
+}
+const TOKEN = /\{\{([a-z_]+)\}\}/g
+const render = (text, u) => (text || '').replace(TOKEN, (_, k) => (u && u[k]) ?? '')
+function expandedLength(text, longest) { let n = [...text].length; for (const m of text.matchAll(TOKEN)) n += (longest[m[1]] ?? 0) - m[0].length; return n }
+function badPlaceholders(text) {
+  for (const m of text.matchAll(TOKEN)) if (!['first_name', 'city'].includes(m[1])) return true
+  return /[{}]/.test(text.replace(TOKEN, ''))
+}
+const EL_CH = { sms_body: 'sms', email_subject: 'email', email_body: 'email' }
+const EL_KEY = { sms_body: 'sms', email_subject: 'subject', email_body: 'body' }
+
+/* ---------- "Claude" (scripted for the prototype) ---------- */
+const COPY = {
+  cart: {
+    tr: { sms: '{{first_name}}, sepetindekiler hâlâ seni bekliyor. Bugüne özel %{p} indirim: SEPET{p}', subject: '{{first_name}}, sepetine %{p} indirim tanımladık', body: 'Merhaba {{first_name}},\n\nSepetine eklediğin ürünler hâlâ orada duruyor. {{city}} için bugüne özel %{p} indirim tanımladık; ödeme adımında SEPET{p} kodunu yazman yeterli.\n\nKod 48 saat geçerli.\n\nSevgiler' },
+    en: { sms: '{{first_name}}, your cart is still waiting. {p}% off today with code CART{p}', subject: '{{first_name}}, {p}% off the items in your cart', body: 'Hi {{first_name}},\n\nThe items you added are still in your cart. We set aside {p}% off for you in {{city}} today; enter CART{p} at checkout.\n\nThe code is valid for 48 hours.\n\nBest' },
+  },
+  view: {
+    tr: { sms: '{{first_name}}, baktığın ürün hâlâ stokta. %{p} indirimle senin olabilir: GOZ{p}', subject: 'Baktığın ürün için %{p} indirim, {{first_name}}', body: 'Merhaba {{first_name}},\n\nGeçen gün incelediğin ürün hâlâ stokta. Karar vermeni kolaylaştırmak için %{p} indirim tanımladık; kod: GOZ{p}.\n\nSevgiler' },
+    en: { sms: '{{first_name}}, the item you looked at is still in stock. {p}% off with code LOOK{p}', subject: '{p}% off the item you viewed, {{first_name}}', body: 'Hi {{first_name}},\n\nThe item you looked at is still in stock. To make the choice easier, here is {p}% off with code LOOK{p}.\n\nBest' },
+  },
+  generic: {
+    tr: { sms: '{{first_name}}, {{city}} için %{p} indirim bugün başladı. Kod: MERHABA{p}', subject: '{{first_name}}, %{p} indirimin hazır', body: 'Merhaba {{first_name}},\n\nSeni özledik. Bir sonraki alışverişinde %{p} indirim için MERHABA{p} kodunu kullanabilirsin.\n\nSevgiler' },
+    en: { sms: '{{first_name}}, {p}% off starts today in {{city}}. Code: HELLO{p}', subject: '{{first_name}}, your {p}% discount is ready', body: 'Hi {{first_name}},\n\nWe missed you. Use HELLO{p} for {p}% off your next order.\n\nBest' },
+  },
+}
+const COPY_B = {
+  sms_body: { tr: '{{first_name}}, %{p} indirimin 48 saat sonra bitiyor. Sepetini tamamla: SEPET{p}', en: '{{first_name}}, your {p}% discount ends in 48 hours. Finish your order: CART{p}' },
+  email_subject: { tr: 'Son 48 saat: sepetine %{p} indirim', en: 'Last 48 hours: {p}% off your cart' },
+  email_body: { tr: 'Merhaba {{first_name}},\n\nİndirimin 48 saat sonra bitiyor. Sepetindeki ürünler için %{p} indirim kodu: SEPET{p}.\n\nSevgiler', en: 'Hi {{first_name}},\n\nYour discount ends in 48 hours. Use CART{p} for {p}% off the items in your cart.\n\nBest' },
+}
+const fillP = (s, p) => s.replaceAll('{p}', p)
+function makeCopy(kind, p) {
+  const c = COPY[kind] || COPY.generic, o = {}
+  for (const l of ['tr', 'en']) o[l] = { sms: fillP(c[l].sms, p), subject: fillP(c[l].subject, p), body: fillP(c[l].body, p) }
+  return o
+}
+function readBrief(text) {
+  const low = text.toLocaleLowerCase('tr')
+  const cities = CITY_NAMES.filter(c => low.includes(c.toLocaleLowerCase('tr')) || (c === 'İstanbul' && /istanbul/i.test(text)))
+  const dm = low.match(/(\d{1,3})\s*(gün|day)/)
+  const days = dm ? Math.min(365, Math.max(1, +dm[1])) : 30
+  const pm = text.match(/%\s?(\d{1,2})|(\d{1,2})\s?%/)
+  const p = pm ? (pm[1] || pm[2]) : '20'
+  let preset = 'none'
+  const notBuy = /almayan|yapmayan|satın almadı|didn.?t buy|not (buy|purchas)|without (buying|purchas)/.test(low)
+  if (/sepet|cart/.test(low)) preset = 'cart'
+  else if (/bak|görüntüle|view/.test(low)) preset = 'view'
+  else if (notBuy) preset = 'lapsed'
+  else if (/satın alan|alışveriş yapan|bought|purchased/.test(low)) preset = 'buyers'
+  const onlySms = /\bsms\b/.test(low) && !/e-?posta|e-?mail|mail/.test(low)
+  const onlyMail = /e-?posta|e-?mail/.test(low) && !/\bsms\b/.test(low)
+  const later = /yarın|tomorrow/.test(low)
+  const kind = preset === 'cart' ? 'cart' : preset === 'view' ? 'view' : 'generic'
+  const nameTr = (cities[0] ? cities[0] + ' · ' : '') + ({ cart: 'Sepet hatırlatması', view: 'Görüntüleme hatırlatması', buyers: 'Müşteri teşekkürü', lapsed: 'Geri kazanım', none: 'Kampanya' })[preset] + ` %${p}`
+  return { cities, days, p, preset, channels: { sms: !onlyMail, email: !onlySms }, later, copy: makeCopy(kind, p), name: nameTr }
+}
+const SAMPLE_BRIEF = 'Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul’daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun.'
+
+/* ---------- time (Istanbul is UTC+3 all year) ---------- */
+const IST = 3 * 3600e3
+function istToMs(v) { const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)$/.exec(v || ''); if (!m) return NaN; return Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) - IST }
+function msToIst(ms) { const d = new Date(ms + IST), z = n => String(n).padStart(2, '0'); return `${d.getUTCFullYear()}-${z(d.getUTCMonth() + 1)}-${z(d.getUTCDate())}T${z(d.getUTCHours())}:${z(d.getUTCMinutes())}` }
+function tomorrow10() { const d = new Date(Date.now() + IST); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 10, 0) - IST }
+function fmtWhen(ms) {
+  return new Intl.DateTimeFormat(S.lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }).format(ms)
+}
+
+/* ---------- store ---------- */
+function newDraft() {
+  return {
+    editingId: null, name: '', brief: '', ai: {}, prefilled: false,
+    rule: newRule(), preset: 'none', days: 30, channels: { sms: true, email: true },
+    content: { tr: { sms: '', subject: '', body: '' }, en: { sms: '', subject: '', body: '' } },
+    ab: { on: false, element: 'sms_body', b: { tr: '', en: '' } },
+    schedule: { mode: 'now', at: '' }, reached: 1,
+  }
+}
+const S = reactive({ lang: 'tr', route: location.hash || '#/', users: markRaw(seedUsers()), campaigns: [], draft: newDraft(), runs: {}, toast: '', nextId: 7 })
+const DAY = 86400e3
+function seedCampaigns() {
+  const mk = (id, name, status, rule, kind, p, extra = {}) => ({
+    id, name, status, rule, channels: { sms: true, email: true }, content: makeCopy(kind, p),
+    ab: { on: false, element: 'sms_body', b: { tr: '', en: '' } }, schedule: { mode: 'now', at: '' }, brief: '',
+    createdAt: Date.now() - (extra.ago || 0) * DAY, stats: null, ...extra,
+  })
+  const r = (cities, ev) => ({ ...newRule(), cities, events: ev })
+  const fin = (sent, failed, clicks) => ({ total: sent + failed, sent, failed, retrying: 0, sentV: { A: sent, B: 0 }, clicks: { A: clicks, B: 0 } })
+  const c1 = mk(1, 'Ekim sepet hatırlatması · A/B', 'finished', r(['İstanbul', 'Ankara'], PRESETS.cart(30)), 'cart', '25', { ago: 34 })
+  c1.ab = { on: true, element: 'sms_body', b: { tr: fillP(COPY_B.sms_body.tr, '25'), en: fillP(COPY_B.sms_body.en, '25') } }
+  c1.stats = { total: 1236, sent: 1219, failed: 17, retrying: 0, sentV: { A: 611, B: 608 }, clicks: { A: 19, B: 33 } }
+  const c2 = mk(2, 'İzmir · Geri kazanım %15', 'finished', r(['İzmir'], PRESETS.lapsed(120)), 'generic', '15', { ago: 21, stats: fin(642, 6, 21) })
+  const c3 = mk(3, 'Ürüne bakanlar · Kasım', 'finished', r([], PRESETS.view(14)), 'view', '10', { ago: 9, stats: fin(2911, 23, 87) })
+  const c4 = mk(4, 'Bursa · Sepet hatırlatması %20', 'scheduled', r(['Bursa'], PRESETS.cart(30)), 'cart', '20', { ago: 1 })
+  c4.schedule = { mode: 'later', at: msToIst(tomorrow10() + DAY) }
+  const c5 = mk(5, 'Antalya · Kış indirimi', 'draft', r(['Antalya'], []), 'generic', '30', { ago: 0 })
+  const c6 = mk(6, 'Yeni yıl ön duyurusu', 'draft', r([], PRESETS.buyers(90)), 'generic', '10', { ago: 0 })
+  c6.channels = { sms: false, email: true }
+  return [c6, c5, c4, c3, c2, c1]
+}
+S.campaigns = seedCampaigns()
+
+function t(key, vars) {
+  let s = (I18N[S.lang][key] ?? I18N.tr[key] ?? key)
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m))
+  return s
+}
+const fmt = n => (n ?? 0).toLocaleString(S.lang === 'tr' ? 'tr-TR' : 'en-GB')
+const pct = x => S.lang === 'tr' ? '%' + (x * 100).toFixed(1).replace('.', ',') : (x * 100).toFixed(1) + '%'
+function go(h) { if (location.hash !== h) location.hash = h; else S.route = h }
+function toast(msg) { S.toast = msg; clearTimeout(toast.t); toast.t = setTimeout(() => (S.toast = ''), 2800) }
+
+function audienceOf(rule) { return S.users.filter(u => matches(u, rule)) }
+function countsOf(rule, channels) {
+  const list = audienceOf(rule)
+  let sms = 0, email = 0
+  for (const u of list) { if (u.sms_opt_in) sms++; if (u.email_opt_in) email++ }
+  return { total: list.length, sms: channels.sms ? sms : null, email: channels.email ? email : null, list }
+}
+function ruleText(r, preset, days) {
+  const L = S.lang
+  const parts = [r.cities.length ? r.cities.join(', ') : t('all_cities')]
+  if (r.age.min !== 18 || r.age.max !== 70) parts.push(`${r.age.min}–${r.age.max} ${L === 'tr' ? 'yaş' : 'years'}`)
+  if (r.lang !== 'all') parts.push(r.lang.toUpperCase())
+  return parts.join(' · ')
+}
+function behaviourText(events) {
+  const p = presetOf(events)
+  if (p === 'none') return t('no_rule')
+  const d = events[0].days
+  if (p !== 'custom') return `${t('p_' + p)} · ${S.lang === 'tr' ? `son ${d} gün` : `last ${d} days`}`
+  return events.map(e => `${t('ev_' + e.event)} ${e.did ? '✓' : '✗'} ${e.days}${S.lang === 'tr' ? 'g' : 'd'}`).join(' · ')
+}
+function validateDraft(d, longest, langs) {
+  const errs = []
+  if (!d.channels.sms && !d.channels.email) errs.push({ step: 4, msg: t('err_channel') })
+  const items = []
+  if (d.channels.sms) items.push(['sms', MAX.sms, t('sms_label')])
+  if (d.channels.email) items.push(['subject', MAX.subject, t('subj_label')], ['body', MAX.body, t('body_label')])
+  for (const l of langs) for (const [k, max, what] of items) {
+    const v = d.content[l][k] || ''
+    const lang = l.toUpperCase()
+    if (!v.trim()) errs.push({ step: 4, msg: t('err_empty', { what, lang }) })
+    else if (badPlaceholders(v)) errs.push({ step: 4, msg: t('err_ph', { what, lang }) })
+    else { const n = expandedLength(v, longest) - max; if (n > 0) errs.push({ step: 4, msg: t('err_long', { what, lang, n }) }) }
+  }
+  if (d.ab.on && d.channels[EL_CH[d.ab.element]]) for (const l of langs) {
+    const b = d.ab.b[l] || '', a = d.content[l][EL_KEY[d.ab.element]] || ''
+    const lang = l.toUpperCase()
+    if (!b.trim()) errs.push({ step: 4, msg: t('err_b_empty', { lang }) })
+    else if (b.trim() === a.trim()) errs.push({ step: 4, msg: t('err_b_same', { lang }) })
+    else if (badPlaceholders(b)) errs.push({ step: 4, msg: t('err_ph', { what: t('b_label'), lang }) })
+    else { const n = expandedLength(b, longest) - MAX[EL_KEY[d.ab.element]]; if (n > 0) errs.push({ step: 4, msg: t('err_long', { what: t('b_label'), lang, n }) }) }
+  }
+  return errs
+}
+function scheduleError(s) {
+  if (s.mode !== 'later') return ''
+  const ms = istToMs(s.at), now = Date.now()
+  return (isNaN(ms) || ms < now + 60e3 || ms > now + 30 * DAY) ? t('err_time') : ''
+}
+
+/* ---------- send simulation: 100 msg/s per channel, 429s and errors retried with backoff ---------- */
+const TICK = 100, PER_TICK = 10
+function startSend(c) {
+  const R = mulberry32(c.id * 7919)
+  const recips = audienceOf(c.rule)
+  const seen = new Set(), q = { sms: [], email: [] }
+  recips.forEach((u, i) => {
+    for (const ch of ['sms', 'email']) {
+      if (!c.channels[ch] || !u[ch + '_opt_in']) continue // consent checked again at send time
+      const key = `${c.id}:${u.id}:${ch}`
+      if (seen.has(key)) continue // one person never gets the same message twice
+      seen.add(key)
+      const variant = c.ab.on && EL_CH[c.ab.element] === ch ? (i % 2 ? 'B' : 'A') : 'A'
+      q[ch].push({ u, ch, variant, attempts: 0, nextAt: 0 })
+    }
+  })
+  c.status = 'queued'
+  c.stats = { total: q.sms.length + q.email.length, sent: 0, failed: 0, retrying: 0, sentV: { A: 0, B: 0 }, clicks: { A: 0, B: 0 } }
+  S.runs[c.id] = { R: markRaw(R), q: markRaw(q), retry: markRaw({ sms: [], email: [] }), rate: { sms: 0, email: 0 }, phone: [], inbox: [], feed: [], seq: 0, startAt: Date.now() + 700 }
+}
+function tickRun(c, run, now) {
+  if (now < run.startAt) return
+  if (c.status === 'queued') c.status = 'sending'
+  const st = c.stats, R = run.R
+  for (const ch of ['sms', 'email']) {
+    let budget = PER_TICK, done = 0, lastOk = null
+    const rq = run.retry[ch]
+    const batch = []
+    for (let i = 0; i < rq.length && budget > 0;) { if (rq[i].nextAt <= now) { batch.push(rq.splice(i, 1)[0]); budget--; st.retrying-- } else i++ }
+    while (budget > 0 && run.q[ch].length) { batch.push(run.q[ch].shift()); budget-- }
+    for (const m of batch) {
+      const r = R()
+      if (r < 0.035 || (r < 0.055)) {
+        m.attempts++
+        const kind = r < 0.035 ? 'retry429' : 'retry500'
+        if (m.attempts > 3) { st.failed++; pushFeed(run, m, 'failed') }
+        else { m.nextAt = now + 250 * 2 ** m.attempts; rq.push(m); st.retrying++; if (R() < 0.3) pushFeed(run, m, kind) }
+      } else {
+        st.sent++; done++; lastOk = m
+        // with A/B on, only the channel that carries the varied element counts toward the split
+        const abCh = c.ab.on ? EL_CH[c.ab.element] : null
+        if (!abCh || m.ch === abCh) { st.sentV[m.variant]++; if (R() < (m.variant === 'B' ? 0.046 : 0.031)) st.clicks[m.variant]++ }
+      }
+    }
+    run.rate[ch] = done * (1000 / TICK)
+    if (lastOk) {
+      pushFeed(run, lastOk, 'ok')
+      if (ch === 'sms') { run.phone.push({ id: ++run.seq, m: lastOk }); if (run.phone.length > 3) run.phone.shift() }
+      else { run.inbox.unshift({ id: ++run.seq, m: lastOk }); if (run.inbox.length > 5) run.inbox.pop() }
+    }
+  }
+  if (!run.q.sms.length && !run.q.email.length && !run.retry.sms.length && !run.retry.email.length) {
+    c.status = 'finished'; run.rate.sms = 0; run.rate.email = 0
+  }
+}
+function pushFeed(run, m, kind) { run.feed.unshift({ id: ++run.seq, name: m.u.first_name + ' ' + m.u.last_name, city: m.u.city, ch: m.ch, kind, v: m.variant }); if (run.feed.length > 8) run.feed.pop() }
+setInterval(() => {
+  const now = Date.now()
+  for (const c of S.campaigns) {
+    if (c.status === 'scheduled' && istToMs(c.schedule.at) <= now) startSend(c)
+    if ((c.status === 'queued' || c.status === 'sending') && S.runs[c.id]) tickRun(c, S.runs[c.id], now)
+  }
+}, TICK)
+
+function upsertFromDraft(status) {
+  const d = S.draft
+  const editable = d.editingId && S.campaigns.find(c => c.id === d.editingId && (c.status === 'draft' || c.status === 'scheduled'))
+  const data = {
+    name: d.name.trim() || (d.brief ? d.brief.slice(0, 48) + (d.brief.length > 48 ? '…' : '') : (S.lang === 'tr' ? 'Adsız kampanya' : 'Untitled campaign')),
+    status, rule: JSON.parse(JSON.stringify(d.rule)), channels: { ...d.channels }, content: JSON.parse(JSON.stringify(d.content)),
+    ab: JSON.parse(JSON.stringify(d.ab)), schedule: { ...d.schedule }, brief: d.brief,
+  }
+  if (editable) { Object.assign(editable, data); return editable }
+  const c = reactive({ id: S.nextId++, createdAt: Date.now(), stats: null, ...data })
+  S.campaigns.unshift(c)
+  return S.campaigns[0]
+}
+function loadDraft(c) {
+  const d = newDraft()
+  Object.assign(d, {
+    editingId: c.id, name: c.name, brief: c.brief || '', rule: JSON.parse(JSON.stringify(c.rule)), channels: { ...c.channels },
+    content: JSON.parse(JSON.stringify(c.content)), ab: JSON.parse(JSON.stringify(c.ab)), schedule: { ...c.schedule }, reached: 6,
+  })
+  d.preset = presetOf(d.rule.events); d.days = d.rule.events[0]?.days || 30
+  S.draft = d
+}
+
+/* ---------- app ---------- */
+const app = createApp({
+  setup() {
+    window.addEventListener('hashchange', () => { S.route = location.hash || '#/'; window.scrollTo(0, 0) })
+    const view = computed(() => {
+      const h = S.route.replace(/^#\/?/, '')
+      const [a, b] = h.split('/')
+      if (a === 'compose') return { name: 'Composer', step: Math.min(6, Math.max(1, +b || 1)) }
+      if (a === 'audience') return { name: 'AudienceFilter' }
+      if (a === 'live') return { name: 'LiveSend', id: +b || 0 }
+      return { name: 'CampaignList' }
+    })
+    watch(() => S.lang, l => { document.documentElement.lang = l })
+    return { S, view }
+  },
+  template: `
+  <TopBar :view="view.name" />
+  <main id="main">
+    <Transition name="view" mode="out-in">
+      <component :is="view.name" :key="view.name" v-bind="view.name === 'Composer' ? { step: view.step } : view.name === 'LiveSend' ? { id: view.id } : {}" />
+    </Transition>
+  </main>
+  <Transition name="view"><div v-if="S.toast" class="toast" role="status">{{ S.toast }}</div></Transition>`,
+})
+app.config.globalProperties.t = t
+app.config.globalProperties.fmt = fmt
+app.config.globalProperties.S = S
+
+const ICONS = {
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  left: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  right: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  enter: '<polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  ban: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+  activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  up: '<path d="m18 15-6-6-6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  msg: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+}
+app.component('Icon', {
+  props: { name: String, size: { type: Number, default: 18 } },
+  computed: { svg() { return ICONS[this.name] || '' } },
+  template: `<svg :width="size" :height="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="svg"></svg>`,
+})
+
+app.component('LangSwitch', {
+  props: { modelValue: String },
+  emits: ['update:modelValue'],
+  template: `<div class="lang" role="group" aria-label="Arayüz dili / Interface language">
+    <button v-for="l in ['tr','en']" :key="l" :aria-pressed="modelValue === l" @click="$emit('update:modelValue', l)">{{ l.toUpperCase() }}</button></div>`,
+})
+
+app.component('TopBar', {
+  props: { view: String },
+  computed: {
+    liveHref() { const c = S.campaigns.find(c => ['sending', 'queued'].includes(c.status)) || S.campaigns.find(c => c.status === 'finished'); return '#/live/' + (c ? c.id : 0) },
+  },
+  template: `<header class="top">
+    <a class="brand" href="#/"><i aria-hidden="true"></i>Composer</a>
+    <nav class="nav" :aria-label="t('nav_list')">
+      <a href="#/" :aria-current="view === 'CampaignList' ? 'page' : null">{{ t('nav_list') }}</a>
+      <a href="#/compose/1" :aria-current="view === 'Composer' ? 'page' : null">{{ t('nav_comp') }}</a>
+      <a href="#/audience" :aria-current="view === 'AudienceFilter' ? 'page' : null">{{ t('nav_aud') }}</a>
+      <a :href="liveHref" :aria-current="view === 'LiveSend' ? 'page' : null">{{ t('nav_live') }}</a>
+    </nav>
+    <LangSwitch v-model="S.lang" />
+  </header>`,
+})
+
+app.component('ConfirmDialog', {
+  props: { title: String, body: String, okLabel: String },
+  emits: ['confirm', 'cancel'],
+  mounted() { this.$refs.cancel.focus() },
+  template: `<div class="scrim" @click.self="$emit('cancel')" @keydown.esc="$emit('cancel')">
+    <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="dlg-h" aria-describedby="dlg-p">
+      <h2 id="dlg-h">{{ title }}</h2><p id="dlg-p">{{ body }}</p>
+      <div class="row"><button ref="cancel" class="btn line sm" @click="$emit('cancel')">{{ t('cancel') }}</button>
+      <button class="btn danger sm" @click="$emit('confirm')">{{ okLabel }}</button></div>
+    </div></div>`,
+})
+
+/* ---------- dashboard ---------- */
+app.component('CampaignList', {
+  data: () => ({ confirm: null }),
+  methods: {
+    newCampaign() { S.draft = newDraft(); go('#/compose/1') },
+    open(c) { if (['sending', 'queued', 'finished'].includes(c.status)) go('#/live/' + c.id); else this.edit(c) },
+    edit(c) { loadDraft(c); go('#/compose/1') },
+    dup(c) {
+      const copy = reactive({ ...JSON.parse(JSON.stringify({ ...c, stats: null })), id: S.nextId++, status: 'draft', createdAt: Date.now(), name: `${c.name} (${t('copy_of')})`, schedule: { mode: 'now', at: '' } })
+      S.campaigns.unshift(copy); toast(t('duplicated'))
+    },
+    canDelete: c => c.status === 'draft' || c.status === 'finished',
+    del() { const i = S.campaigns.indexOf(this.confirm); if (i > -1) S.campaigns.splice(i, 1); this.confirm = null; toast(t('deleted')) },
+    cancelSched(c) { c.status = 'draft'; toast(t('cancelled')) },
+    aud(c) { return audienceOf(c.rule).length },
+    meta(c) {
+      if (c.status === 'scheduled') return `${t('scheduled_for')} ${fmtWhen(istToMs(c.schedule.at))}`
+      return `${t('created')} ${new Intl.DateTimeFormat(S.lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'long' }).format(c.createdAt)}`
+    },
+    ctr(c) { const s = c.stats; return s && s.sent ? pct((s.clicks.A + s.clicks.B) / s.sent) : '' },
+    sc(s) { return { draft: '#9AA09C', scheduled: FIELDS[4], queued: FIELDS[1], sending: FIELDS[1], finished: FIELDS[0] }[s] },
+    progress(c) { return c.stats && c.stats.total ? Math.round((c.stats.sent + c.stats.failed) / c.stats.total * 100) : 0 },
+  },
+  template: `<div class="page">
+    <div class="page-h"><div><h1>{{ t('dash_h') }}</h1><p>{{ t('dash_p') }}</p></div>
+      <button class="btn solid" @click="newCampaign"><Icon name="plus" />{{ t('new_c') }}</button></div>
+    <TransitionGroup tag="ul" name="list" class="clist">
+      <li v-for="c in S.campaigns" :key="c.id" class="citem">
+        <div><button class="nm" @click="open(c)">{{ c.name }}</button>
+          <div class="meta">{{ meta(c) }} · {{ fmt(aud(c)) }} {{ t('people') }}<span v-if="c.ab.on"> · A/B</span></div></div>
+        <span class="status" :class="c.status" :style="{ '--sc': sc(c.status) }"><i></i>{{ t('st_' + c.status) }}<template v-if="c.status === 'sending'"> · %{{ progress(c) }}</template></span>
+        <div class="nums"><template v-if="c.stats && c.stats.sent"><b>{{ fmt(c.stats.sent) }}</b>{{ t('delivered') }} · {{ ctr(c) }} {{ t('ctr') }}</template></div>
+        <div class="acts">
+          <button v-if="c.status === 'sending' || c.status === 'queued' || c.status === 'finished'" class="icon-btn" :aria-label="t('watch') + ': ' + c.name" :title="t('watch')" @click="go('#/live/' + c.id)"><Icon name="activity" /></button>
+          <button class="icon-btn" :aria-label="t('edit') + ': ' + c.name" :title="t('edit')" @click="edit(c)"><Icon name="pencil" /></button>
+          <button class="icon-btn" :aria-label="t('dup') + ': ' + c.name" :title="t('dup')" @click="dup(c)"><Icon name="copy" /></button>
+          <button v-if="c.status === 'scheduled'" class="icon-btn" :aria-label="t('cancel_s') + ': ' + c.name" :title="t('cancel_s')" @click="cancelSched(c)"><Icon name="ban" /></button>
+          <button class="icon-btn" :disabled="!canDelete(c)" :aria-label="t('del') + ': ' + c.name" :title="canDelete(c) ? t('del') : t('del_only')" @click="confirm = c"><Icon name="trash" /></button>
+        </div>
+      </li>
+    </TransitionGroup>
+    <p v-if="!S.campaigns.length" class="empty">{{ t('empty') }}</p>
+    <ConfirmDialog v-if="confirm" :title="t('del_h')" :body="t('del_p', { name: confirm.name })" :ok-label="t('del')" @confirm="del" @cancel="confirm = null" />
+    <p class="foot-credit">Icons: Lucide (ISC). Font: Onest (OFL).</p>
+  </div>`,
+  setup() { return { go } },
+})
+
+/* ---------- composer ---------- */
+app.component('Composer', {
+  props: { step: Number },
+  data: () => ({ dir: 'fwd', error: '', busy: false, readout: null, ghost: null, prevStep: 1 }),
+  computed: {
+    d() { return S.draft },
+    field() { return FIELDS[this.step - 1] },
+    aud() { return countsOf(this.d.rule, this.d.channels) },
+    langs() { const r = this.d.rule.lang; if (r !== 'all') return [r]; const s = new Set(this.aud.list.map(u => u.lang)); return s.size ? ['tr', 'en'].filter(l => s.has(l)) : ['tr', 'en'] },
+    longest() { let f = 0, c = 0; for (const u of this.aud.list) { f = Math.max(f, [...u.first_name].length); c = Math.max(c, [...u.city].length) } return { first_name: f || 10, city: c || 10 } },
+    cityCounts() { const r = { ...this.d.rule, cities: [] }, m = {}; for (const u of S.users) if (matches(u, r)) m[u.city] = (m[u.city] || 0) + 1; return m },
+    presetCounts() { const m = {}; for (const k of Object.keys(PRESETS)) { const r = { ...this.d.rule, events: PRESETS[k](this.d.days) }; m[k] = audienceOf(r).length } return m },
+    contentErrors() { return validateDraft(this.d, this.longest, this.langs) },
+    answers() {
+      const d = this.d, a = []
+      a[0] = d.reached > 1 ? (d.brief ? '“' + (d.brief.length > 70 ? d.brief.slice(0, 70) + '…' : d.brief) + '”' : (S.lang === 'tr' ? 'Elle dolduruluyor' : 'Filled in by hand')) : ''
+      a[1] = d.reached > 2 || d.ai.cities ? (d.rule.cities.length ? (d.rule.cities.length > 3 ? d.rule.cities.slice(0, 3).join(', ') + ' +' + (d.rule.cities.length - 3) : d.rule.cities.join(', ')) : t('all_cities')) + (ruleText(d.rule).includes('·') ? ' · ' + ruleText(d.rule).split(' · ').slice(1).join(' · ') : '') : ''
+      a[2] = d.reached > 3 || d.ai.behaviour ? behaviourText(d.rule.events) : ''
+      const chs = [d.channels.sms && 'SMS', d.channels.email && t('ch_email')].filter(Boolean).join(' + ')
+      a[3] = d.reached > 4 || d.ai.message ? `${chs} · ${this.langs.map(l => l.toUpperCase()).join('/')}${d.ab.on ? ' · A/B: ' + t('el_' + d.ab.element) : ''}` : ''
+      a[4] = d.reached > 5 || d.ai.when ? (d.schedule.mode === 'now' ? t('now_s') : fmtWhen(istToMs(d.schedule.at)) + ' (' + t('ist') + ')') : ''
+      a[5] = ''
+      return a
+    },
+    aiTag() { const k = [null, null, 'cities', 'behaviour', 'message', 'when'][this.step]; return k && this.d.ai[k] },
+  },
+  watch: {
+    step(n, o) { this.dir = n >= o ? 'fwd' : 'back'; this.error = ''; if (n > this.d.reached) this.d.reached = n },
+  },
+  created() { if (this.step > this.d.reached) { go('#/compose/' + this.d.reached) } },
+  mounted() { window.addEventListener('keydown', this.onKey); this.focusInput() },
+  unmounted() { window.removeEventListener('keydown', this.onKey) },
+  methods: {
+    focusInput() { const el = this.$refs.stage && this.$refs.stage.querySelector('[data-autofocus]'); if (el) el.focus({ preventScroll: true }); else this.$refs.q && this.$refs.q.focus({ preventScroll: true }) },
+    stepError() {
+      const s = this.step, d = this.d
+      if (s === 1 && !d.brief.trim()) return t('err_brief')
+      if (s === 3 && this.aud.total === 0) return t('err_aud')
+      if (s === 4 && this.contentErrors.length) return this.contentErrors[0].msg
+      if (s === 5) return scheduleError(d.schedule)
+      return ''
+    },
+    next() {
+      if (this.step === 6) return
+      if (this.step === 1 && !this.d.prefilled && this.d.brief.trim()) return this.fill()
+      this.error = this.stepError()
+      if (this.error) return
+      const k = [null, null, 'cities', 'behaviour', 'message', 'when'][this.step]
+      if (k) this.d.ai[k] = false
+      this.fly(this.step)
+      if (this.d.reached < this.step + 1) this.d.reached = this.step + 1
+      go('#/compose/' + (this.step + 1))
+    },
+    back() { if (this.step > 1) go('#/compose/' + (this.step - 1)) },
+    jump(n) { if (n <= this.d.reached) go('#/compose/' + n) },
+    manual() { this.d.prefilled = true; this.fly(1); this.d.reached = Math.max(this.d.reached, 2); this.d.brief = this.d.brief || ''; go('#/compose/2') },
+    fill() {
+      if (!this.d.brief.trim()) { this.error = t('err_brief'); return }
+      this.busy = true; this.error = ''; this.readout = null
+      setTimeout(() => {
+        const r = readBrief(this.d.brief), d = this.d
+        d.rule.cities = r.cities; d.preset = r.preset; d.days = r.days; d.rule.events = PRESETS[r.preset](r.days)
+        d.channels = r.channels; d.content = r.copy; d.name = d.name || r.name
+        d.schedule = r.later ? { mode: 'later', at: msToIst(tomorrow10()) } : { mode: 'now', at: '' }
+        d.ai = { cities: true, behaviour: true, message: true, when: true }
+        d.prefilled = true; this.busy = false
+        this.readout = [[t('r2'), r.cities.join(', ') || t('all_cities')], [t('r3'), behaviourText(d.rule.events)], [t('r4'), [r.channels.sms && 'SMS', r.channels.email && t('ch_email')].filter(Boolean).join(' + ') + ` · %${r.p}`]]
+        setTimeout(() => { this.fly(1); d.reached = Math.max(d.reached, 2); go('#/compose/2') }, RM ? 300 : 1100)
+      }, RM ? 200 : 1300)
+    },
+    // signature: the answered question flies from the stage into its slot in the summary rail
+    fly(n) {
+      if (RM || !this.$refs.q) return
+      const q = this.$refs.q, from = q.getBoundingClientRect()
+      const mobile = matchMedia('(max-width: 900px)').matches
+      const target = mobile ? this.$refs.rail.$el.querySelector('.rail-bar') : this.$refs.rail.$el.querySelector(`[data-step="${n}"] .rq`)
+      if (!target) return
+      const to = target.getBoundingClientRect()
+      const fs = parseFloat(getComputedStyle(q).fontSize)
+      const scale = mobile ? 15 / fs : parseFloat(getComputedStyle(target).fontSize) / fs
+      this.ghost = { text: t('q' + n), style: { left: from.left + 'px', top: from.top + 'px', fontSize: fs + 'px', color: '#F7F3EA' }, dx: to.left + (mobile ? 20 : 0) - from.left, dy: to.top - from.top }
+      nextTick(() => {
+        const el = this.$refs.ghostEl; if (!el) return
+        const a = el.animate([
+          { transform: 'translate(0,0) scale(1)', color: '#F7F3EA', opacity: 1 },
+          { transform: `translate(${this.ghost.dx * 0.5}px, ${this.ghost.dy * 0.5 - 30}px) scale(${(1 + scale) / 2})`, color: '#F7F3EA', opacity: 1, offset: 0.55 },
+          { transform: `translate(${this.ghost.dx}px, ${this.ghost.dy}px) scale(${scale})`, color: '#17201E', opacity: 0 },
+        ], { duration: 720, easing: 'cubic-bezier(.3,.6,.2,1)', fill: 'forwards' })
+        a.onfinish = () => { this.ghost = null }
+      })
+    },
+    onKey(e) {
+      if (e.defaultPrevented || e.isComposing || document.querySelector('.scrim')) return
+      const el = e.target, tag = el.tagName
+      const textish = tag === 'TEXTAREA' || (tag === 'INPUT' && !['checkbox', 'radio', 'button'].includes(el.type)) || el.isContentEditable
+      if (e.key === 'Enter') {
+        if ((e.ctrlKey || e.metaKey) && this.step < 6) { e.preventDefault(); this.next(); return }
+        if (tag === 'TEXTAREA') {
+          const quick = el.dataset.enter === 'plain'
+          if ((quick && !e.shiftKey) || e.ctrlKey || e.metaKey) { e.preventDefault(); this.next() }
+          return
+        }
+        if (tag === 'BUTTON' && !el.closest('[data-enter-advance]')) return
+        if (tag === 'A' || tag === 'SELECT') return
+        if (this.step === 6) return
+        e.preventDefault(); this.next()
+      } else if (e.key === 'Backspace') {
+        if (textish && el.value !== '') return
+        if (tag === 'SELECT') return
+        e.preventDefault(); this.back()
+      } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowUp') && !textish && tag !== 'SELECT' && !e.altKey) {
+        if (el.closest('[role="tablist"]')) return
+        e.preventDefault(); this.back()
+      }
+    },
+    saveDraft() { upsertFromDraft('draft'); toast(t('saved')); S.draft = newDraft(); go('#/') },
+    approve() {
+      const errs = this.contentErrors.slice(), se = scheduleError(this.d.schedule)
+      if (se) errs.push({ step: 5, msg: se })
+      if (!this.aud.total) errs.push({ step: 3, msg: t('err_aud') })
+      if (errs.length) { this.error = errs[0].msg; return }
+      const later = this.d.schedule.mode === 'later'
+      const c = upsertFromDraft(later ? 'scheduled' : 'queued')
+      S.draft = newDraft()
+      if (later) { toast(t('approved_s', { when: fmtWhen(istToMs(c.schedule.at)) })); go('#/') }
+      else { startSend(c); go('#/live/' + c.id) }
+    },
+  },
+  template: `<div class="composer" :style="{ '--field': field }">
+    <section class="stage" ref="stage" aria-labelledby="qh">
+      <div class="stage-top"><span class="stepno">{{ t('step') }} {{ step }} / 6</span><span v-if="aiTag" class="ai-tag">{{ t('claude_tag') }}</span></div>
+      <Transition :name="dir" mode="out-in" @after-enter="focusInput">
+        <div :key="step" class="q-wrap">
+          <h1 id="qh" ref="q" class="q" tabindex="-1">{{ t('q' + step) }}</h1>
+          <p class="sub">{{ t('s' + step) }}</p>
+          <StepBrief v-if="step === 1" v-model="d.brief" :busy="busy" :readout="readout" @fill="fill" @manual="manual" />
+          <StepCities v-else-if="step === 2" v-model="d.rule.cities" :counts="cityCounts" @advance="next" />
+          <StepBehaviour v-else-if="step === 3" :rule="d.rule" v-model:preset="d.preset" v-model:days="d.days" :counts="presetCounts" />
+          <StepMessage v-else-if="step === 4" :draft="d" :longest="longest" :langs="langs" />
+          <ScheduleField v-else-if="step === 5" v-model="d.schedule" />
+          <StepReview v-else :draft="d" :aud="aud" :langs="langs" :errors="contentErrors" @approve="approve" @jump="jump" />
+        </div>
+      </Transition>
+      <p class="err" v-if="error" role="alert">{{ error }}</p>
+      <div class="stage-foot">
+        <button class="btn line" :disabled="step === 1" @click="back"><Icon name="left" />{{ t('back') }}</button>
+        <button v-if="step < 6" class="btn solid" @click="next">{{ step === 1 && !d.prefilled && d.brief.trim() ? t('fill') : t('next') }}<Icon name="right" /></button>
+        <span class="hint" v-if="step < 6"><template v-if="step === 4">{{ t('hint_ctrl') }}</template><template v-else><kbd>Enter</kbd> {{ t('hint_enter') }}</template> · <kbd>←</kbd> {{ t('hint_back') }} <kbd>Backspace</kbd> {{ t('hint_back2') }}</span>
+        <span class="spacer"></span>
+        <button class="link" @click="saveDraft">{{ t('save_draft') }}</button>
+      </div>
+    </section>
+    <SummaryRail ref="rail" :step="step" :answers="answers" :aud="aud" :reached="d.reached" @jump="jump" />
+    <p v-if="ghost" ref="ghostEl" class="ghost" aria-hidden="true" :style="ghost.style">{{ ghost.text }}</p>
+  </div>`,
+})
+
+app.component('SummaryRail', {
+  props: { step: Number, answers: Array, aud: Object, reached: Number },
+  emits: ['jump'],
+  data: () => ({ open: false, shown: 0 }),
+  watch: {
+    'aud.total': {
+      immediate: true,
+      handler(n) {
+        // count tweens to its new value so the change is visible
+        if (RM || !this.shown) { this.shown = n; return }
+        const from = this.shown, t0 = performance.now()
+        cancelAnimationFrame(this.raf)
+        const stepf = now => { const k = Math.min(1, (now - t0) / 450); this.shown = Math.round(from + (n - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) this.raf = requestAnimationFrame(stepf) }
+        this.raf = requestAnimationFrame(stepf)
+      },
+    },
+  },
+  computed: { fields: () => FIELDS },
+  template: `<aside class="rail" :class="{ open }" :aria-label="t('summary')">
+    <button class="rail-bar" :aria-expanded="open" @click="open = !open">
+      <span>{{ step }}/6</span><b>{{ fmt(shown) }}</b><span>{{ t('people') }}</span>
+      <span class="spacer"></span><span>{{ t('summary') }}</span><Icon :name="open ? 'down' : 'up'" />
+    </button>
+    <div class="rail-inner">
+      <div class="rail-count" aria-live="polite">
+        <div class="big">{{ fmt(shown) }}</div>
+        <div class="lbl">{{ t('people_l') }}</div>
+        <div class="per">
+          <span><Icon name="msg" :size="16" />{{ aud.sms === null ? t('sms_off') : 'SMS ' + fmt(aud.sms) }}</span>
+          <span><Icon name="mail" :size="16" />{{ aud.email === null ? t('email_off') : t('ch_email') + ' ' + fmt(aud.email) }}</span>
+        </div>
+      </div>
+      <ol class="rail-list">
+        <li v-for="n in 6" :key="n" :data-step="n" :class="{ cur: n === step, done: !!answers[n - 1] }" :style="{ '--c': fields[n - 1] }">
+          <button :disabled="n > reached" @click="$emit('jump', n); open = false" :aria-current="n === step ? 'step' : null">
+            <span class="rq">{{ t('q' + n) }}</span>
+            <Transition name="ans" mode="out-in"><span class="ra" :key="answers[n - 1] || '-'">{{ answers[n - 1] || '—' }}</span></Transition>
+          </button>
+        </li>
+      </ol>
+      <p class="rail-foot"><a href="#/audience">{{ t('advanced') }}</a></p>
+    </div>
+  </aside>`,
+})
+
+app.component('StepBrief', {
+  props: { modelValue: String, busy: Boolean, readout: Array },
+  emits: ['update:modelValue', 'fill', 'manual'],
+  template: `<div>
+    <label class="sr" for="brief">{{ t('brief_label') }}</label>
+    <textarea id="brief" class="big-input" rows="3" data-autofocus data-enter="plain" :placeholder="t('brief_ph')" :value="modelValue" @input="$emit('update:modelValue', $event.target.value)" :disabled="busy"></textarea>
+    <div class="row" style="margin-top:18px">
+      <button class="link" @click="$emit('update:modelValue', SAMPLE)">{{ t('sample') }}</button>
+      <span class="spacer"></span>
+      <button class="link" @click="$emit('manual')">{{ t('manual') }}</button>
+    </div>
+    <div class="claude-read" aria-live="polite">
+      <p v-if="busy" style="margin:0"><span class="pulse" aria-hidden="true"></span>{{ t('reading') }}</p>
+      <template v-else-if="readout"><p style="margin:0">{{ t('read_done') }}</p>
+        <TransitionGroup tag="ul" name="fwd" appear><li v-for="(r, i) in readout" :key="r[0]" :style="{ transitionDelay: i * 120 + 'ms' }"><b>{{ r[0] }}:</b> {{ r[1] }}</li></TransitionGroup></template>
+    </div>
+  </div>`,
+  setup() { return { SAMPLE: SAMPLE_BRIEF } },
+})
+
+app.component('StepCities', {
+  props: { modelValue: Array, counts: Object },
+  emits: ['update:modelValue', 'advance'],
+  data: () => ({ q: '' }),
+  computed: {
+    shown() { const q = this.q.trim().toLocaleLowerCase('tr'); return CITY_NAMES.filter(c => !q || c.toLocaleLowerCase('tr').startsWith(q)) },
+  },
+  methods: {
+    toggle(c) { const v = this.modelValue.includes(c) ? this.modelValue.filter(x => x !== c) : [...this.modelValue, c]; this.$emit('update:modelValue', v) },
+    enter() {
+      if (this.q.trim() && this.shown[0]) { if (!this.modelValue.includes(this.shown[0])) this.toggle(this.shown[0]); this.q = '' }
+      else this.$emit('advance')
+    },
+  },
+  template: `<div>
+    <label class="sr" for="cityq">{{ t('city_label') }}</label>
+    <input id="cityq" class="big-input" data-autofocus autocomplete="off" v-model="q" :placeholder="t('city_ph')" @keydown.enter.prevent="enter">
+    <div class="chips" role="group" :aria-label="t('q2')">
+      <button v-for="c in shown" :key="c" class="chip" data-enter-advance :aria-pressed="modelValue.includes(c)" @click="toggle(c)">{{ c }} <small>{{ fmt(counts[c] || 0) }}</small></button>
+    </div>
+  </div>`,
+})
+
+app.component('StepBehaviour', {
+  props: { rule: Object, preset: String, days: Number, counts: Object },
+  emits: ['update:preset', 'update:days'],
+  computed: { keys() { return this.preset === 'custom' ? ['custom', 'cart', 'view', 'buyers', 'lapsed', 'none'] : ['cart', 'view', 'buyers', 'lapsed', 'none'] } },
+  methods: {
+    choose(k) {
+      if (k === 'custom') return
+      const d = k === 'lapsed' && this.preset !== 'lapsed' && this.days < 60 ? 90 : this.days
+      this.$emit('update:preset', k); this.$emit('update:days', d); this.rule.events = PRESETS[k](d)
+    },
+    setDays(v) {
+      const n = Math.min(365, Math.max(1, Math.round(+v) || 1)); this.$emit('update:days', n)
+      if (this.preset !== 'custom') this.rule.events = PRESETS[this.preset](n)
+      else this.rule.events.forEach(e => (e.days = n))
+    },
+  },
+  template: `<div>
+    <div class="opts" role="group" :aria-label="t('q3')">
+      <button v-for="(k, i) in keys" :key="k" class="opt" data-enter-advance :data-autofocus="k === preset ? '' : null" :aria-pressed="k === preset" @click="choose(k)">
+        <span>{{ t('p_' + k) }}</span><small v-if="k !== 'custom'">{{ fmt(counts[k]) }} {{ t('people') }}</small></button>
+    </div>
+    <div class="days" v-if="preset !== 'none'">
+      <span>{{ t('days_pre') }}</span>
+      <label class="sr" for="days">{{ t('days_label') }}</label>
+      <input id="days" class="big-input" type="number" min="1" max="365" :value="days" @change="setDays($event.target.value)" @input="setDays($event.target.value)">
+      <span>{{ t('days_post') }}</span>
+    </div>
+  </div>`,
+})
+
+app.component('LangTabs', {
+  props: { modelValue: String, langs: { type: Array, default: () => ['tr', 'en'] } },
+  emits: ['update:modelValue'],
+  methods: {
+    key(e) { const i = this.langs.indexOf(this.modelValue); const n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : i; const l = this.langs[(n + this.langs.length) % this.langs.length]; if (l !== this.modelValue) { this.$emit('update:modelValue', l); e.preventDefault() } },
+  },
+  template: `<div class="tabs" role="tablist" :aria-label="t('f_lang')" @keydown.left.right.stop="key">
+    <button v-for="l in langs" :key="l" role="tab" :aria-selected="modelValue === l" :tabindex="modelValue === l ? 0 : -1" @click="$emit('update:modelValue', l)">{{ t('lang_' + l) }}</button></div>`,
+})
+
+app.component('StepMessage', {
+  props: { draft: Object, longest: Object, langs: Array },
+  data: () => ({ lang: 'tr', ch: 'sms', rew: 0 }),
+  created() { if (!this.langs.includes(this.lang)) this.lang = this.langs[0]; if (!this.draft.channels.sms && this.draft.channels.email) this.ch = 'email' },
+  computed: {
+    c() { return this.draft.content[this.lang] },
+    // measured with the longest real name and city in the audience filled in
+    sms() { return { len: expandedLength(this.c.sms, this.longest), enc: encoding(this.c.sms.replace(TOKEN, '')).enc, parts: this.parts(this.c.sms) } },
+    subjLen() { return expandedLength(this.c.subject, this.longest) },
+    bodyLen() { return expandedLength(this.c.body, this.longest) },
+  },
+  methods: {
+    parts(text) { const enc = encoding(text.replace(TOKEN, '')).enc; const n = expandedLength(text, this.longest); return enc === 'UCS-2' ? nparts(n, 70, 67) : nparts(n, 160, 153) },
+    insert(ref, key, token) {
+      const el = this.$refs[ref]; const v = this.c[key] || ''
+      const s = el ? el.selectionStart : v.length, e = el ? el.selectionEnd : v.length
+      this.c[key] = v.slice(0, s) + token + v.slice(e)
+      nextTick(() => { if (el) { el.focus(); el.selectionStart = el.selectionEnd = s + token.length } })
+    },
+    rewrite() {
+      this.rew++
+      const kinds = ['cart', 'view', 'generic'], p = (this.c.sms.match(/(\d{1,2})/) || [, '20'])[1]
+      const k = kinds[this.rew % 3]; this.draft.content = makeCopy(k, p)
+    },
+  },
+  template: `<div>
+    <div class="row" style="margin-bottom:20px">
+      <button class="toggle" :aria-pressed="draft.channels.sms" @click="draft.channels.sms = !draft.channels.sms"><span class="box"><Icon v-if="draft.channels.sms" name="check" :size="12" /></span>SMS</button>
+      <button class="toggle" :aria-pressed="draft.channels.email" @click="draft.channels.email = !draft.channels.email"><span class="box"><Icon v-if="draft.channels.email" name="check" :size="12" /></span>{{ t('ch_email') }}</button>
+      <span class="spacer"></span>
+      <LangTabs v-model="lang" :langs="langs" />
+    </div>
+    <div class="row" style="margin-bottom:6px">
+      <div class="tabs" role="tablist" :aria-label="t('q4')" @keydown.left.right.stop>
+        <button role="tab" :aria-selected="ch === 'sms'" :disabled="!draft.channels.sms" @click="ch = 'sms'">SMS</button>
+        <button role="tab" :aria-selected="ch === 'email'" :disabled="!draft.channels.email" @click="ch = 'email'">{{ t('ch_email') }}</button>
+      </div>
+      <span class="spacer"></span>
+      <button class="link" @click="rewrite">{{ t('rewrite') }}</button>
+    </div>
+    <template v-if="ch === 'sms' && draft.channels.sms">
+      <label class="field-label" :for="'sms-' + lang">{{ t('sms_label') }} · {{ lang.toUpperCase() }}</label>
+      <textarea :id="'sms-' + lang" ref="sms" class="big-input" rows="3" data-autofocus v-model="c.sms"></textarea>
+      <div class="meter"><span :class="{ over: sms.len > 160 }"><b>{{ sms.len }}</b> / 160 {{ t('chars') }}</span><span>{{ sms.enc }}</span><span><b>{{ sms.parts }}</b> {{ t('parts') }}</span>
+        <span class="ph">{{ t('insert') }} <button @click="insert('sms', 'sms', '{{first_name}}')" v-text="'{{first_name}}'"></button><button @click="insert('sms', 'sms', '{{city}}')" v-text="'{{city}}'"></button></span></div>
+    </template>
+    <template v-else-if="draft.channels.email">
+      <label class="field-label" :for="'subj-' + lang">{{ t('subj_label') }} · {{ lang.toUpperCase() }}</label>
+      <input :id="'subj-' + lang" ref="subj" class="big-input" data-autofocus v-model="c.subject">
+      <div class="meter"><span :class="{ over: subjLen > 80 }"><b>{{ subjLen }}</b> / 80</span>
+        <span class="ph">{{ t('insert') }} <button @click="insert('subj', 'subject', '{{first_name}}')" v-text="'{{first_name}}'"></button><button @click="insert('subj', 'subject', '{{city}}')" v-text="'{{city}}'"></button></span></div>
+      <label class="field-label" :for="'body-' + lang">{{ t('body_label') }} · {{ lang.toUpperCase() }}</label>
+      <textarea :id="'body-' + lang" ref="body" class="big-input mid-input" rows="6" v-model="c.body"></textarea>
+      <div class="meter"><span :class="{ over: bodyLen > 5000 }"><b>{{ fmt(bodyLen) }}</b> / 5.000</span>
+        <span class="ph">{{ t('insert') }} <button @click="insert('body', 'body', '{{first_name}}')" v-text="'{{first_name}}'"></button><button @click="insert('body', 'body', '{{city}}')" v-text="'{{city}}'"></button></span></div>
+    </template>
+    <AbPanel v-model="draft.ab" :content="draft.content" :lang="lang" :channels="draft.channels" />
+  </div>`,
+})
+
+app.component('AbPanel', {
+  props: { modelValue: Object, content: Object, lang: String, channels: Object },
+  emits: ['update:modelValue'],
+  computed: { els() { return ['sms_body', 'email_subject', 'email_body'].filter(e => this.channels[EL_CH[e]]) }, a() { return this.content[this.lang][EL_KEY[this.modelValue.element]] } },
+  methods: {
+    pct(c) { return (c.match(/(\d{1,2})/) || [, '20'])[1] },
+    set(patch) {
+      const ab = { ...this.modelValue, ...patch }
+      if (patch.element || (patch.on && !ab.b.tr)) {
+        const p = this.pct(this.content.tr.sms || this.content.tr.subject)
+        ab.b = { tr: fillP(COPY_B[ab.element].tr, p), en: fillP(COPY_B[ab.element].en, p) }
+      }
+      if (ab.on && !this.els.includes(ab.element) && this.els.length) { ab.element = this.els[0]; const p = this.pct(this.content.tr.sms || this.content.tr.subject); ab.b = { tr: fillP(COPY_B[ab.element].tr, p), en: fillP(COPY_B[ab.element].en, p) } }
+      this.$emit('update:modelValue', ab)
+    },
+    setB(v) { this.$emit('update:modelValue', { ...this.modelValue, b: { ...this.modelValue.b, [this.lang]: v } }) },
+  },
+  template: `<div class="ab">
+    <button class="toggle" :aria-pressed="modelValue.on" @click="set({ on: !modelValue.on })"><span class="box"><Icon v-if="modelValue.on" name="check" :size="12" /></span>{{ t('ab_add') }}</button>
+    <template v-if="modelValue.on">
+      <p class="sub" style="font-size:15px;margin:12px 0">{{ t('ab_what') }}</p>
+      <div class="row">
+        <button v-for="e in els" :key="e" class="chip" :aria-pressed="modelValue.element === e" @click="set({ element: e })">{{ t('el_' + e) }}</button>
+      </div>
+      <p class="ab-a">{{ t('a_ref') }} {{ a }}</p>
+      <label class="field-label" for="abb">{{ t('b_label') }} · {{ t('el_' + modelValue.element) }} · {{ lang.toUpperCase() }}</label>
+      <textarea id="abb" class="big-input mid-input" :rows="modelValue.element === 'email_body' ? 5 : 2" :value="modelValue.b[lang]" @input="setB($event.target.value)"></textarea>
+    </template>
+  </div>`,
+})
+
+app.component('ScheduleField', {
+  props: { modelValue: Object },
+  emits: ['update:modelValue'],
+  computed: {
+    min() { return msToIst(Date.now() + 2 * 60e3) }, max() { return msToIst(Date.now() + 30 * DAY - 60e3) },
+    err() { return this.modelValue.mode === 'later' && this.modelValue.at ? scheduleError(this.modelValue) : '' },
+  },
+  methods: {
+    mode(m) { this.$emit('update:modelValue', { mode: m, at: m === 'later' ? (this.modelValue.at || msToIst(tomorrow10())) : this.modelValue.at }) },
+  },
+  template: `<div>
+    <div class="opts" role="group" :aria-label="t('q5')">
+      <button class="opt" data-enter-advance :data-autofocus="modelValue.mode === 'now' ? '' : null" :aria-pressed="modelValue.mode === 'now'" @click="mode('now')"><span>{{ t('now') }}</span></button>
+      <button class="opt" data-enter-advance :aria-pressed="modelValue.mode === 'later'" @click="mode('later')"><span>{{ t('later') }}</span></button>
+    </div>
+    <template v-if="modelValue.mode === 'later'">
+      <label class="field-label" for="when">{{ t('when_label') }}</label>
+      <input id="when" class="big-input dt" type="datetime-local" :data-autofocus="''" :min="min" :max="max" :value="modelValue.at" @input="$emit('update:modelValue', { mode: 'later', at: $event.target.value })">
+      <p class="err" v-if="err">{{ err }}</p>
+    </template>
+  </div>`,
+})
+
+app.component('SmsPreview', {
+  props: { text: String, person: Object, small: Boolean },
+  computed: { out() { return render(this.text, this.person) }, enc() { return encoding(this.out) } },
+  template: `<div class="phone" :class="{ sm: small }"><div class="phone-screen">
+    <div class="phone-head"><b>KAMPANYA</b>SMS</div>
+    <div class="bubble">{{ out }}<small>{{ person ? person.first_name + ', ' + person.city : '' }}</small></div>
+    <div class="phone-meta">{{ [...out].length }} {{ t('chars') }} · {{ enc.enc }} · {{ enc.segments }} {{ t('parts') }}</div>
+  </div></div>`,
+})
+
+app.component('EmailPreview', {
+  props: { subject: String, body: String, person: Object },
+  template: `<div class="mail">
+    <div class="mail-head">Kampanya &lt;merhaba@ornekmagaza.com&gt; → {{ person ? person.email : '' }}<div class="subj">{{ render(subject, person) }}</div></div>
+    <div class="mail-body">{{ render(body, person) }}</div>
+    <div class="mail-foot">{{ person ? person.first_name + ' ' + person.last_name + ' · ' + person.city : '' }}</div>
+  </div>`,
+  setup() { return { render } },
+})
+
+app.component('StepReview', {
+  props: { draft: Object, aud: Object, langs: Array, errors: Array },
+  emits: ['approve', 'jump'],
+  data: () => ({ lang: 'tr', v: 'A', pi: 0 }),
+  created() { if (!this.langs.includes(this.lang)) this.lang = this.langs[0] },
+  computed: {
+    pool() { return this.aud.list.filter(u => u.lang === this.lang) },
+    person() { return this.pool.length ? this.pool[this.pi % this.pool.length] : { first_name: 'Ayşe', last_name: 'Yılmaz', city: 'İstanbul', email: 'ayse.yilmaz@example.com' } },
+    c() {
+      const base = { ...this.draft.content[this.lang] }
+      if (this.v === 'B' && this.draft.ab.on) base[EL_KEY[this.draft.ab.element]] = this.draft.ab.b[this.lang]
+      return base
+    },
+    whenText() { return this.draft.schedule.mode === 'now' ? t('now_s') : fmtWhen(istToMs(this.draft.schedule.at)) },
+  },
+  template: `<div>
+    <div class="review-bar">
+      <LangTabs v-model="lang" :langs="langs" />
+      <div v-if="draft.ab.on" class="tabs" role="group" :aria-label="t('variant')">
+        <button v-for="x in ['A','B']" :key="x" :aria-pressed="v === x" @click="v = x">{{ t('variant') }} {{ x }}</button>
+      </div>
+      <button class="link" @click="pi++">{{ t('other_person') }}</button>
+    </div>
+    <div class="review">
+      <SmsPreview v-if="draft.channels.sms" :text="c.sms" :person="person" />
+      <div v-else class="off-note">{{ t('sms_off') }}</div>
+      <EmailPreview v-if="draft.channels.email" :subject="c.subject" :body="c.body" :person="person" />
+      <div v-else class="off-note">{{ t('email_off') }}</div>
+    </div>
+    <label class="field-label" for="cname">{{ t('camp_name') }}</label>
+    <input id="cname" class="big-input name-in" v-model="draft.name">
+    <ul class="errs" v-if="errors.length"><li v-for="e in errors.slice(0, 4)" :key="e.msg">{{ e.msg }} <button class="link" @click="$emit('jump', e.step)">{{ t('fix') }}</button></li></ul>
+    <div class="approve">
+      <button class="btn solid huge" data-autofocus :disabled="errors.length > 0 || !aud.total" @click="$emit('approve')"><Icon name="check" />{{ t('approve') }}</button>
+      <p class="sum-line"><b>{{ fmt(aud.total) }} {{ t('people') }}</b> · {{ whenText }}<br>{{ t('approve_note') }}</p>
+    </div>
+  </div>`,
+})
+
+/* ---------- audience filter ---------- */
+app.component('PeopleSample', {
+  props: { people: Array },
+  template: `<TransitionGroup tag="ul" name="list" class="people">
+    <li v-for="u in people" :key="u.id"><span>{{ u.first_name }} {{ u.last_name }}</span>
+      <span class="cons"><span :class="{ no: !u.sms_opt_in }">SMS</span><span :class="{ no: !u.email_opt_in }">{{ t('ch_email') }}</span></span>
+      <span class="city">{{ u.city }} · {{ u.age }} · {{ u.lang.toUpperCase() }}</span></li>
+  </TransitionGroup>`,
+})
+
+app.component('AudienceFilter', {
+  computed: {
+    r() { return S.draft.rule },
+    aud() { return countsOf(this.r, S.draft.channels) },
+    cityCounts() { const r = { ...this.r, cities: [] }, m = {}; for (const u of S.users) if (matches(u, r)) m[u.city] = (m[u.city] || 0) + 1; return m },
+    sample() { return this.aud.list.slice(0, 8) },
+    events: () => EVENTS,
+  },
+  methods: {
+    toggleCity(c) { const i = this.r.cities.indexOf(c); i > -1 ? this.r.cities.splice(i, 1) : this.r.cities.push(c) },
+    age(k, v) { const n = Math.min(70, Math.max(18, Math.round(+v) || 18)); this.r.age[k] = n; if (this.r.age.min > this.r.age.max) this.r.age[k === 'min' ? 'max' : 'min'] = n },
+    addCond() { this.r.events.push({ event: 'cart_add', did: true, days: 30 }); this.sync() },
+    sync() { S.draft.preset = presetOf(this.r.events); if (this.r.events[0]) S.draft.days = this.r.events[0].days },
+    days(e, v) { e.days = Math.min(365, Math.max(1, Math.round(+v) || 1)); this.sync() },
+    cont() { S.draft.reached = Math.max(S.draft.reached, 4); go('#/compose/4') },
+  },
+  template: `<div class="page">
+    <div class="page-h"><div><h1>{{ t('aud_h') }}</h1><p>{{ t('aud_p') }}</p></div>
+      <button class="btn solid" @click="cont">{{ t('continue_comp') }}<Icon name="right" /></button></div>
+    <div class="aud">
+      <div>
+        <section class="fgroup"><h2>{{ t('f_city') }}</h2>
+          <div class="fchips"><button v-for="c in CITY_NAMES" :key="c" class="fchip" :aria-pressed="r.cities.includes(c)" @click="toggleCity(c)">{{ c }} <small>{{ fmt(cityCounts[c] || 0) }}</small></button></div>
+          <button v-if="r.cities.length" class="link" style="margin-top:10px" @click="r.cities.splice(0)">{{ t('clear') }}</button>
+        </section>
+        <section class="fgroup"><h2>{{ t('f_age') }}: {{ r.age.min }}–{{ r.age.max }}</h2>
+          <div class="row">
+            <label class="lbl-s" for="amin">{{ t('min') }}</label><input id="amin" class="numin" type="number" min="18" max="70" :value="r.age.min" @change="age('min', $event.target.value)">
+            <label class="lbl-s" for="amax">{{ t('max') }}</label><input id="amax" class="numin" type="number" min="18" max="70" :value="r.age.max" @change="age('max', $event.target.value)">
+          </div>
+          <label class="sr" for="rmin">{{ t('f_age') }} {{ t('min') }}</label><input id="rmin" class="range" type="range" min="18" max="70" :value="r.age.min" @input="age('min', $event.target.value)">
+          <label class="sr" for="rmax">{{ t('f_age') }} {{ t('max') }}</label><input id="rmax" class="range" type="range" min="18" max="70" :value="r.age.max" @input="age('max', $event.target.value)">
+        </section>
+        <section class="fgroup"><h2 id="flang">{{ t('f_lang') }}</h2>
+          <div class="seg" role="group" aria-labelledby="flang"><button v-for="l in ['all','tr','en']" :key="l" :aria-pressed="r.lang === l" @click="r.lang = l">{{ l === 'all' ? t('all') : l.toUpperCase() }}</button></div>
+        </section>
+        <section class="fgroup"><h2>{{ t('f_events') }}</h2>
+          <div class="cond" v-for="(e, i) in r.events" :key="i">
+            <label class="sr" :for="'ev' + i">{{ t('f_events') }}</label>
+            <select :id="'ev' + i" class="sel" v-model="e.event" @change="sync"><option v-for="x in events" :key="x" :value="x">{{ t('ev_' + x) }}</option></select>
+            <div class="seg" role="group" :aria-label="t('did') + ' / ' + t('didnt')"><button :aria-pressed="e.did" @click="e.did = true; sync()">{{ t('did') }}</button><button :aria-pressed="!e.did" @click="e.did = false; sync()">{{ t('didnt') }}</button></div>
+            <span class="lbl-s">{{ t('last') }}</span>
+            <label class="sr" :for="'evd' + i">{{ t('days') }}</label>
+            <input :id="'evd' + i" class="numin" type="number" min="1" max="365" :value="e.days" @input="days(e, $event.target.value)">
+            <span class="lbl-s">{{ t('days') }}</span>
+            <button class="icon-btn" :aria-label="t('remove')" @click="r.events.splice(i, 1); sync()"><Icon name="trash" /></button>
+          </div>
+          <button class="btn line sm" @click="addCond"><Icon name="plus" :size="16" />{{ t('add_cond') }}</button>
+        </section>
+      </div>
+      <aside class="aside-card" aria-live="polite">
+        <div class="big">{{ fmt(aud.total) }}</div>
+        <div class="lbl-s" style="margin-top:6px">{{ t('people_l') }} · SMS {{ fmt(aud.sms ?? 0) }} · {{ t('ch_email') }} {{ fmt(aud.email ?? 0) }}</div>
+        <h2 style="font-size:15px;margin:28px 0 0">{{ t('sample_h') }}</h2>
+        <PeopleSample :people="sample" />
+      </aside>
+    </div>
+  </div>`,
+  setup() { return { CITY_NAMES } },
+})
+
+/* ---------- live send + results ---------- */
+app.component('ResultsPanel', {
+  props: { c: Object },
+  computed: {
+    s() { return this.c.stats },
+    ctrA() { return this.s.sentV.A ? this.s.clicks.A / this.s.sentV.A : 0 },
+    ctrB() { return this.s.sentV.B ? this.s.clicks.B / this.s.sentV.B : 0 },
+    verdict() {
+      if (!this.c.ab.on) return ''
+      const nA = this.s.sentV.A, nB = this.s.sentV.B, p = (this.s.clicks.A + this.s.clicks.B) / Math.max(1, nA + nB)
+      const se = Math.sqrt(p * (1 - p) * (1 / Math.max(1, nA) + 1 / Math.max(1, nB))) || 1
+      const z = (this.ctrB - this.ctrA) / se
+      const d = Math.abs(this.ctrB - this.ctrA) * 100
+      const dt = S.lang === 'tr' ? d.toFixed(1).replace('.', ',') : d.toFixed(1)
+      return Math.abs(z) < 1.96 ? t('verdict_tie') : z > 0 ? t('verdict_b', { d: dt }) : t('verdict_a', { d: dt })
+    },
+    maxCtr() { return Math.max(this.ctrA, this.ctrB, 0.01) },
+  },
+  template: `<section class="results">
+    <h2>{{ t('res_h') }}</h2>
+    <template v-if="c.ab.on">
+      <p class="lbl-s">A/B · {{ t('el_' + c.ab.element) }}</p>
+      <div class="abrow" v-for="v in ['A','B']" :key="v"><b>{{ t('variant') }} {{ v }}</b>
+        <div class="bar" role="img" :aria-label="t('variant') + ' ' + v + ': ' + pct(v === 'A' ? ctrA : ctrB)"><i :style="{ width: ((v === 'A' ? ctrA : ctrB) / maxCtr * 100) + '%', background: v === 'A' ? '#14504A' : '#74481A' }"></i></div>
+        <span>{{ pct(v === 'A' ? ctrA : ctrB) }}</span></div>
+      <p class="verdict">{{ verdict }}</p>
+    </template>
+    <p v-else class="verdict">{{ t('ctr_all') }}: {{ pct(s.sent ? (s.clicks.A + s.clicks.B) / s.sent : 0) }}</p>
+  </section>`,
+  setup() { return { pct } },
+})
+
+app.component('LiveSend', {
+  props: { id: Number },
+  computed: {
+    c() { return S.campaigns.find(c => c.id === this.id) || S.campaigns.find(c => c.stats) },
+    run() { return this.c && S.runs[this.c.id] },
+    s() { return this.c && this.c.stats },
+    progress() { return this.s && this.s.total ? (this.s.sent + this.s.failed) / this.s.total * 100 : 0 },
+    phone() {
+      if (this.run) return this.run.phone.map(x => ({ id: x.id, text: this.textFor(x.m), u: x.m.u }))
+      return audienceOf(this.c.rule).filter(u => u.sms_opt_in).slice(0, 3).map(u => ({ id: u.id, text: this.textFor({ u, ch: 'sms', variant: 'A' }), u }))
+    },
+    inbox() {
+      if (this.run) return this.run.inbox.map(x => ({ id: x.id, u: x.m.u, subj: render(this.part(x.m, 'subject'), x.m.u) }))
+      return audienceOf(this.c.rule).filter(u => u.email_opt_in).slice(0, 5).map(u => ({ id: u.id, u, subj: render(this.part({ u, variant: 'A' }, 'subject'), u) }))
+    },
+  },
+  methods: {
+    part(m, key) { const c = this.c, l = m.u.lang; if (c.ab.on && m.variant === 'B' && EL_KEY[c.ab.element] === key) return c.ab.b[l]; return c.content[l][key] },
+    textFor(m) { return render(this.part(m, 'sms'), m.u) },
+    sc(s) { return { scheduled: FIELDS[4], queued: FIELDS[1], sending: FIELDS[1], finished: FIELDS[0], draft: '#9AA09C' }[s] },
+  },
+  template: `<div class="page" v-if="c">
+    <div class="live-h"><div><p class="lbl-s" style="margin:0 0 6px">{{ t('live_h') }}</p><h1 style="font-size:36px;font-weight:500;letter-spacing:-0.02em;margin:0;line-height:1.1">{{ c.name }}</h1></div>
+      <span class="status" :class="c.status" :style="{ '--sc': sc(c.status) }"><i></i>{{ t('st_' + c.status) }}</span></div>
+    <template v-if="s">
+      <div class="prog" role="progressbar" :aria-valuenow="Math.round(progress)" aria-valuemin="0" aria-valuemax="100" :aria-label="t('live_h')"><i :style="{ width: progress + '%' }"></i></div>
+      <div class="rate" v-if="run && c.status !== 'finished'"><span>{{ t('rate_l') }}: SMS <b>{{ run.rate.sms }}{{ t('per_s') }}</b></span><span>{{ t('ch_email') }} <b>{{ run.rate.email }}{{ t('per_s') }}</b></span><span>{{ t('limit') }}</span></div>
+      <div class="counters" aria-live="off">
+        <div><b>{{ fmt(s.total) }}</b><span>{{ t('c_total') }}</span></div>
+        <div><b>{{ fmt(s.sent) }}</b><span>{{ t('c_sent') }}</span></div>
+        <div><b>{{ fmt(s.retrying) }}</b><span>{{ t('c_retry') }}</span></div>
+        <div><b>{{ fmt(s.failed) }}</b><span>{{ t('c_failed') }}</span></div>
+      </div>
+      <div class="live-grid">
+        <div><h2>{{ t('phone_h') }}</h2>
+          <div class="phone sm" v-if="c.channels.sms"><div class="phone-screen"><div class="phone-head"><b>KAMPANYA</b>SMS</div>
+            <TransitionGroup name="feed" tag="div"><div class="bubble" v-for="p in phone" :key="p.id">{{ p.text }}<small>{{ p.u.first_name }} · {{ p.u.phone }}</small></div></TransitionGroup>
+          </div></div><p v-else class="lbl-s">{{ t('sms_off') }}</p></div>
+        <div><h2>{{ t('inbox_h') }}</h2>
+          <TransitionGroup v-if="c.channels.email" tag="ul" name="feed" class="inbox"><li v-for="m in inbox" :key="m.id"><b>{{ m.u.email }}</b><span>{{ m.subj }}</span></li></TransitionGroup>
+          <p v-else class="lbl-s">{{ t('email_off') }}</p></div>
+        <div><h2>{{ t('feed_h') }}</h2>
+          <TransitionGroup v-if="run" tag="ul" name="feed" class="feed"><li v-for="f in run.feed" :key="f.id"><span class="ch">{{ f.ch === 'sms' ? 'SMS' : t('ch_email') }}{{ c.ab.on ? ' ' + f.v : '' }}</span><span>{{ f.name }} · {{ f.city }}</span><span :class="f.kind === 'ok' ? 'ok' : f.kind === 'failed' ? 'fail' : 'retry'">{{ t(f.kind) }}</span></li></TransitionGroup>
+          <p v-else class="lbl-s">{{ fmt(s.sent) }} {{ t('delivered') }} · {{ fmt(s.failed) }} {{ t('failed') }}</p></div>
+      </div>
+      <ResultsPanel v-if="c.status === 'finished' || c.ab.on" :c="c" />
+    </template>
+    <p v-else class="empty">{{ c.status === 'scheduled' ? t('sched_note', { when: fmtWhen(istToMs(c.schedule.at)) }) : t('no_live') }}</p>
+    <p style="margin-top:40px"><a href="#/">{{ t('back_list') }}</a></p>
+  </div>
+  <div class="page" v-else><p class="empty">{{ t('no_live') }}</p></div>`,
+  setup() { return { fmtWhen, istToMs } },
+})
+
+app.mount('#app')
+</script>
+<!-- Icons: Lucide (ISC licence). Font: Onest via Google Fonts (SIL OFL). -->
+<script src="notes.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,1645 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>19 ⋅ Kampanya Hatları ⋅ Smart Campaign Composer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800;900&family=Overpass+Mono:wght@400;600&display=swap" rel="stylesheet">
+<!-- Icons: paths adapted from Lucide (ISC licence, lucide.dev). Everything else is drawn by hand in SVG. -->
+<style>
+  :root {
+    --ink: #141414; --ink-2: #3f4144; --mute: #5c5f63;
+    --rule: #d6d8d3; --rule-2: #b9bcb6;
+    --ground: #ffffff; --plat: #f4f5f2; --plat-2: #eceee9;
+    --bad: #b3261e; --ok: #1f6b3a;
+    --sans: "Overpass", "Helvetica Neue", Arial, sans-serif;
+    --mono: "Overpass Mono", ui-monospace, Menlo, monospace;
+    --r: 6px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 400 16px/1.5 var(--sans); font-variant-numeric: tabular-nums; overflow-x: hidden; }
+  h1, h2, h3, h4, p { margin: 0; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .skip { position: absolute; left: 12px; top: -60px; background: #fff; color: var(--ink); padding: 8px 12px; z-index: 50; font-weight: 700; }
+  .skip:focus { top: 8px; }
+
+  /* ── signage band ─────────────────────────────── */
+  .sign { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 28px; height: 68px; padding: 0 228px 0 24px; background: var(--ink); color: #fff; }
+  .sign :focus-visible { outline-color: #fff; }
+  .brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 800; font-size: 19px; letter-spacing: -0.01em; white-space: nowrap; }
+  .brand svg { width: 30px; height: 30px; }
+  .topnav { display: flex; gap: 4px; }
+  .topnav a { color: #fff; text-decoration: none; font-weight: 700; padding: 8px 12px; border-radius: var(--r); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .topnav a:hover { background: #2a2a2a; }
+  .topnav a[aria-current="page"] { background: #fff; color: var(--ink); }
+  .topnav svg { width: 18px; height: 18px; }
+  .langsw { margin-left: auto; display: flex; border: 2px solid #fff; border-radius: var(--r); overflow: hidden; }
+  .langsw button { background: none; border: 0; color: #fff; font-weight: 800; padding: 5px 10px; cursor: pointer; min-width: 44px; min-height: 36px; }
+  .langsw button[aria-pressed="true"] { background: #fff; color: var(--ink); }
+
+  main { max-width: 1260px; margin: 0 auto; padding: 28px 24px 56px; }
+  footer { max-width: 1260px; margin: 0 auto; padding: 18px 24px 40px; color: var(--mute); font-size: 13px; border-top: 1px solid var(--rule); }
+
+  /* ── shared bits ─────────────────────────────── */
+  .tile { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 5px; background: var(--ink); color: #fff; flex: none; }
+  .tile svg { width: 20px; height: 20px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--r); border: 2px solid var(--ink); background: #fff; color: var(--ink); font-weight: 700; cursor: pointer; text-decoration: none; white-space: nowrap; }
+  .btn svg { width: 18px; height: 18px; }
+  .btn:hover { background: var(--plat-2); }
+  .btn.primary { background: var(--ink); color: #fff; }
+  .btn.primary:hover { background: #333; }
+  .btn.small { min-height: 36px; padding: 0 10px; font-size: 14px; }
+  .btn:disabled { opacity: 1; color: #6b6e72; border-color: #b9bcb6; background: #f0f1ee; cursor: not-allowed; }
+  .btn.primary:disabled { background: #d4d6d1; color: #4f5256; border-color: #d4d6d1; }
+  .btn.danger { color: var(--bad); border-color: var(--bad); }
+  .platform { background: var(--plat); border-radius: 8px; padding: 22px; }
+  .ph { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .ph h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+  .ph p { color: var(--mute); font-size: 14px; }
+  .hint { color: var(--mute); font-size: 14px; }
+  .bullet { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-weight: 900; font-size: 14px; flex: none; letter-spacing: -0.02em; }
+  .bullet.lg { width: 52px; height: 52px; font-size: 20px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 0; border-radius: 99px; font-size: 13px; font-weight: 700; border: 2px solid var(--ink); white-space: nowrap; height: 26px; }
+  .pill svg { width: 14px; height: 14px; margin-top: -2px; }
+  .pill.s-sending, .pill.s-queued { background: var(--ink); color: #fff; }
+  .pill.s-finished { border-color: var(--ok); color: var(--ok); }
+  .pill.s-draft { border-style: dashed; }
+  label { font-weight: 700; font-size: 14px; }
+  input[type=text], input[type=number], input[type=datetime-local], select, textarea {
+    width: 100%; border: 2px solid var(--rule-2); border-radius: var(--r); background: #fff; padding: 9px 11px; min-height: 44px; font-size: 16px; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 0; border-color: var(--ink); }
+  input:disabled, select:disabled, textarea:disabled { background: var(--plat-2); color: var(--ink-2); }
+  textarea { resize: vertical; line-height: 1.5; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+  /* ── network map ─────────────────────────────── */
+  .net-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 18px; flex-wrap: wrap; }
+  .net-head h1 { font-size: 38px; font-weight: 900; letter-spacing: -0.025em; line-height: 1.05; }
+  .net-head p { color: var(--ink-2); max-width: 60ch; margin-top: 6px; }
+  .netmap-wrap { border: 2px solid var(--ink); border-radius: 10px; padding: 10px 8px 4px; background: #fff; }
+  .netmap { display: block; width: 100%; height: auto; font-family: var(--sans); }
+  .netmap .col-lbl { font-size: 15px; font-weight: 800; fill: var(--ink); }
+  .netmap .col-guide { stroke: #e7e8e4; stroke-width: 1; }
+  .netmap .name { font-size: 15px; font-weight: 700; fill: var(--ink); }
+  .netmap .tag { font-size: 13px; font-weight: 800; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+  .netmap .stn { cursor: pointer; }
+  .netmap .stn:focus { outline: none; }
+  .netmap .stn:focus-visible .hit { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 4 3; }
+  .netmap .stn:hover .ring { stroke-width: 5; }
+  .legend { display: flex; gap: 22px; flex-wrap: wrap; margin: 12px 2px 0; font-size: 13px; color: var(--ink-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .legend svg { flex: none; }
+
+  .train { animation: run 2s linear both; }
+  @keyframes run { 0% { transform: translate(0, 0); opacity: 0; } 8% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+
+  /* ── campaign list ─────────────────────────────── */
+  .lines-h { display: flex; align-items: baseline; justify-content: space-between; margin: 34px 0 10px; gap: 12px; }
+  .lines-h h2 { font-size: 22px; font-weight: 900; }
+  .lines { list-style: none; margin: 0; padding: 0; border-top: 3px solid var(--ink); }
+  .line-row { display: grid; grid-template-columns: 44px minmax(0, 1.6fr) 130px minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 4px; border-bottom: 1px solid var(--rule); }
+  .line-row h3 { font-size: 17px; font-weight: 800; line-height: 1.25; }
+  .line-row h3 a { color: inherit; text-decoration: none; }
+  .line-row h3 a:hover { text-decoration: underline; }
+  .line-row .sub { color: var(--mute); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .line-row .num { font-size: 14px; }
+  .line-row .num b { font-weight: 800; font-size: 16px; }
+  .acts { display: flex; gap: 6px; }
+  .iconbtn { width: 40px; height: 40px; display: grid; place-items: center; border: 2px solid var(--rule-2); background: #fff; border-radius: var(--r); cursor: pointer; color: var(--ink); }
+  .iconbtn:hover { border-color: var(--ink); }
+  .iconbtn svg { width: 18px; height: 18px; }
+  .iconbtn:disabled { color: #9a9da1; border-color: #e1e2de; background: #f6f7f4; cursor: not-allowed; }
+  .iconbtn.danger:not(:disabled) { color: var(--bad); }
+
+  /* ── composer header + station strip ─────────────── */
+  .c-head { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+  .c-head .nm { flex: 1; min-width: 0; }
+  .c-head input.line-name { font-size: 26px; font-weight: 900; letter-spacing: -0.02em; border: 2px solid transparent; background: transparent; padding: 2px 8px; margin-left: -8px; min-height: 0; }
+  .c-head input.line-name:hover:not(:disabled) { border-color: var(--rule); }
+  .c-head input.line-name:disabled { background: transparent; color: var(--ink); }
+  .c-head .meta { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--ink-2); }
+  .c-head .meta b { color: var(--ink); }
+
+  .stepline { position: relative; list-style: none; margin: 0 0 22px; padding: 6px 0 0; display: grid; grid-template-columns: repeat(6, 1fr); }
+  .stepline .rail { position: absolute; left: 8.333%; right: 8.333%; top: 31px; height: 10px; background: var(--plat-2); border-radius: 5px; }
+  .stepline .rail i { display: block; height: 100%; background: var(--line); border-radius: 5px; transition: width .5s; }
+  .stepline li { position: relative; display: flex; justify-content: center; }
+  .stepline button { background: none; border: 0; padding: 0 4px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; border-radius: var(--r); min-width: 44px; }
+  .stepline button:disabled { cursor: not-allowed; }
+  .stepline .dot { width: 46px; height: 46px; border-radius: 50%; background: #fff; border: 4px solid var(--rule-2); display: grid; place-items: center; color: var(--mute); transition: transform .2s; }
+  .stepline .dot svg { width: 20px; height: 20px; }
+  .stepline .reached .dot { border-color: var(--ink); color: var(--ink); }
+  .stepline .here .dot { width: 58px; height: 58px; margin-top: -6px; border: 7px solid var(--line); background: var(--ink); color: #fff; }
+  .stepline .lbl { font-weight: 800; font-size: 15px; color: var(--ink); }
+  .stepline button:disabled .lbl { color: var(--mute); font-weight: 600; }
+  .stepline .you { font-size: 12px; font-weight: 800; background: var(--ink); color: #fff; padding: 2px 8px 0; border-radius: 4px; }
+  .stepline button:not(:disabled):hover .dot { transform: scale(1.08); }
+
+  .notice { display: flex; gap: 12px; align-items: center; border: 2px solid var(--ink); border-left-width: 10px; border-radius: var(--r); padding: 12px 16px; margin-bottom: 18px; flex-wrap: wrap; }
+  .notice p { flex: 1; min-width: 220px; }
+  .stepnav { display: flex; justify-content: space-between; gap: 12px; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--rule); flex-wrap: wrap; }
+
+  /* ── brief ─────────────────────────────── */
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+  .rule-list { list-style: none; margin: 0; padding: 0 0 0 4px; }
+  .rule-list li { position: relative; padding: 0 0 14px 34px; }
+  .rule-list li::before { content: ""; position: absolute; left: 7px; top: 6px; bottom: -6px; width: 8px; background: var(--line); }
+  .rule-list li:last-child::before { display: none; }
+  .rule-list li::after { content: ""; position: absolute; left: 1px; top: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 4px solid var(--ink); }
+  .checks { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; font-size: 14px; }
+  .checks li { display: flex; gap: 8px; align-items: flex-start; }
+  .checks svg { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+  .checks .ok svg { color: var(--ok); }
+  .checks .no { color: var(--bad); font-weight: 700; }
+  .thinking { display: flex; gap: 6px; align-items: center; font-weight: 700; }
+  .thinking i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); animation: hop 1s infinite; }
+  .thinking i:nth-child(2) { animation-delay: .15s; } .thinking i:nth-child(3) { animation-delay: .3s; }
+  @keyframes hop { 50% { transform: translateY(-6px); } }
+
+  /* ── audience branch diagram ─────────────────────────── */
+  .aud { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+  .branch { list-style: none; margin: 0; padding: 0; }
+  .stop { display: grid; grid-template-columns: 78px minmax(0, 1fr); }
+  .track { position: relative; min-height: 96px; }
+  .track .up, .track .down { position: absolute; left: 30px; transform: translateX(-50%); background: var(--line); transition: width .35s; }
+  .track .up { top: 0; height: 28px; }
+  .track .down { top: 28px; bottom: 0; }
+  .track .stn { position: absolute; left: 30px; top: 28px; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 5px solid var(--ink); z-index: 2; }
+  .track .exit { position: absolute; left: 30px; top: 26px; width: 52px; height: 4px; background: #9a9ea3; transform-origin: 0 50%; transform: rotate(32deg); border-radius: 2px; }
+  .track .exit::after { content: ""; position: absolute; right: -4px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid #8a8e93; }
+  .stop.origin .track .up { display: none; }
+  .stop.origin .track .stn { width: 34px; height: 34px; border-radius: 6px; background: var(--ink); }
+  .stop.terminus .track .down { display: none; }
+  .stop.terminus .track .stn { width: 40px; height: 40px; border-width: 8px; }
+  .stop.add .track .up { height: 100%; }
+  .stop.add .track .stn, .stop.add .track .down { display: none; }
+  .stop-body { padding: 10px 0 22px; min-width: 0; }
+  .stop-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .stop-head h3 { font-size: 17px; font-weight: 800; flex: 1; min-width: 160px; }
+  .off { font-size: 14px; font-weight: 700; color: var(--ink-2); display: inline-flex; gap: 4px; align-items: center; }
+  .off svg { width: 16px; height: 16px; }
+  .onboard { font-size: 14px; color: var(--ink-2); margin-top: 8px; }
+  .onboard b { font-size: 18px; color: var(--ink); font-weight: 900; }
+  .big-count { font-size: 40px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+  .platforms { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .platforms div { border: 2px solid var(--ink); border-radius: var(--r); padding: 8px 12px 6px; display: flex; gap: 10px; align-items: center; min-width: 150px; }
+  .platforms svg { width: 20px; height: 20px; }
+  .platforms b { font-size: 22px; font-weight: 900; }
+  .cond { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .cond .f { display: flex; flex-direction: column; gap: 4px; }
+  .cond .f.n { width: 110px; } .cond .f.s { width: 170px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { min-height: 36px; padding: 2px 12px 0; border-radius: 99px; border: 2px solid var(--rule-2); background: #fff; cursor: pointer; font-weight: 600; font-size: 14px; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .seg { display: inline-flex; border: 2px solid var(--ink); border-radius: var(--r); overflow: hidden; }
+  .seg button { border: 0; background: #fff; padding: 0 14px; min-height: 40px; font-weight: 700; cursor: pointer; }
+  .seg button[aria-pressed="true"], .seg button[aria-selected="true"] { background: var(--ink); color: #fff; }
+  .seg button:disabled { cursor: not-allowed; }
+  .addbar { display: flex; gap: 8px; flex-wrap: wrap; padding: 22px 0; }
+  .riders { list-style: none; margin: 0; padding: 0; }
+  .riders li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .riders .who { font-weight: 700; }
+  .riders .where { color: var(--mute); font-size: 13px; grid-column: 1; }
+  .consent { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 6px; align-items: center; }
+  .cbadge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; border-radius: 4px; padding: 3px 6px 1px; border: 2px solid var(--ink); }
+  .cbadge svg { width: 13px; height: 13px; margin-top: -2px; }
+  .cbadge.no { border-color: var(--rule-2); color: #6b6e72; text-decoration: line-through; }
+
+  /* ── draft ─────────────────────────────── */
+  .draft { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+  .tabs { display: flex; gap: 0; border-bottom: 3px solid var(--ink); margin-bottom: 16px; }
+  .tabs button { border: 0; background: none; padding: 10px 18px 6px; font-weight: 800; cursor: pointer; border-radius: 6px 6px 0 0; min-height: 44px; }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: #fff; }
+  .field { margin-bottom: 16px; }
+  .field-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 5px; flex-wrap: wrap; }
+  .meter { font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
+  .bar { height: 4px; background: var(--plat-2); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--ink); }
+  .field.bad .bar i { background: var(--bad); }
+  .field.bad input, .field.bad textarea { border-color: var(--bad); }
+  .err { color: var(--bad); font-size: 14px; font-weight: 700; margin-top: 4px; }
+  .tok { display: flex; gap: 6px; margin-top: 6px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--mute); }
+  .tok button { font-family: var(--mono); font-size: 13px; border: 1px dashed var(--ink-2); background: #fff; border-radius: 4px; padding: 3px 8px; cursor: pointer; min-height: 32px; }
+  .previews { display: grid; gap: 18px; position: sticky; top: 88px; }
+  .pv-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .phone { width: 280px; max-width: 100%; margin: 0 auto; border: 3px solid var(--ink); border-radius: 30px; padding: 14px 12px 18px; background: #fff; }
+  .phone .notch { width: 70px; height: 6px; border-radius: 3px; background: var(--ink); margin: 0 auto 12px; }
+  .phone .from { text-align: center; font-weight: 800; font-size: 14px; }
+  .phone .when { text-align: center; color: var(--mute); font-size: 12px; margin-bottom: 10px; }
+  .bubble { background: var(--plat-2); border-radius: 16px 16px 16px 4px; padding: 10px 12px 8px; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+  .phone .foot { margin-top: 8px; font-family: var(--mono); font-size: 12px; color: var(--ink-2); text-align: right; }
+  .mail { border: 2px solid var(--ink); border-radius: 8px; background: #fff; overflow: hidden; }
+  .mail .mh { padding: 10px 14px; border-bottom: 1px solid var(--rule); font-size: 13px; color: var(--ink-2); display: grid; gap: 2px; }
+  .mail .mh b { color: var(--ink); }
+  .mail .subj { font-size: 18px; font-weight: 800; padding: 12px 14px 0; overflow-wrap: anywhere; }
+  .mail .body { padding: 8px 14px 16px; white-space: pre-wrap; font-size: 15px; overflow-wrap: anywhere; max-height: 260px; overflow: auto; }
+  .ab { margin-top: 8px; border-top: 2px solid var(--ink); padding-top: 18px; }
+  .ab-head { display: flex; gap: 12px; align-items: center; }
+  .ab-head h3 { font-size: 18px; font-weight: 800; flex: 1; }
+  .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; }
+  .switch input { width: 22px; height: 22px; accent-color: var(--ink); }
+  .radios { display: flex; gap: 8px; flex-wrap: wrap; border: 0; padding: 0; margin: 12px 0; }
+  .radios legend { font-weight: 700; font-size: 14px; margin-bottom: 6px; padding: 0; }
+  .radios label { display: inline-flex; gap: 6px; align-items: center; border: 2px solid var(--rule-2); border-radius: var(--r); padding: 6px 12px 4px; cursor: pointer; min-height: 40px; font-weight: 600; }
+  .radios label:has(input:checked) { border-color: var(--ink); background: var(--ink); color: #fff; }
+  .radios input { accent-color: var(--ink); margin: 0; }
+
+  /* ── approve / timetable ─────────────────────────── */
+  .approve { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 22px; align-items: start; }
+  .ticket dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; margin: 0; }
+  .ticket dt { color: var(--mute); font-size: 14px; }
+  .ticket dd { margin: 0; font-weight: 700; }
+  .timetable { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 14px; }
+  .timetable th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); border-bottom: 3px solid var(--ink); padding: 6px 8px; }
+  .timetable td { padding: 9px 8px 7px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+  .timetable .time { font-family: var(--mono); font-weight: 600; white-space: nowrap; }
+  .timetable tr.mine td { background: #fff; font-weight: 800; }
+  .when-opts { display: grid; gap: 10px; }
+  .when-opts label.opt { display: flex; gap: 12px; align-items: center; border: 2px solid var(--rule-2); border-radius: var(--r); padding: 12px 14px; cursor: pointer; background: #fff; }
+  .when-opts label.opt:has(input:checked) { border-color: var(--ink); box-shadow: inset 6px 0 0 var(--ink); }
+  .when-opts input[type=radio] { width: 20px; height: 20px; accent-color: var(--ink); }
+  .when-opts .t { font-weight: 800; }
+  .when-opts .d { font-size: 13px; color: var(--mute); font-weight: 400; }
+
+  /* ── live ─────────────────────────────── */
+  .live-line { border: 2px solid var(--ink); border-radius: 10px; padding: 6px 6px 0; background: #fff; }
+  .live-line svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
+  .live-line .lbl { font-size: 17px; font-weight: 800; fill: var(--ink); }
+  .live-line .sub { font-size: 14px; font-weight: 600; fill: var(--ink-2); }
+  .counters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--rule); margin-top: 4px; }
+  .counters div { padding: 12px 14px; border-right: 1px solid var(--rule); }
+  .counters div:last-child { border-right: 0; }
+  .counters dt { font-size: 13px; color: var(--mute); }
+  .counters dd { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: -0.02em; }
+  .counters .warn dd { color: var(--bad); }
+  .live-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr) minmax(0, 1fr); gap: 22px; margin-top: 22px; align-items: start; }
+  .rate { display: grid; gap: 10px; margin-top: 4px; }
+  .rate .rr { display: grid; grid-template-columns: 70px 1fr 74px; gap: 10px; align-items: center; font-size: 14px; }
+  .rate .tr { height: 12px; background: var(--plat-2); border-radius: 6px; overflow: hidden; }
+  .rate .tr i { display: block; height: 100%; background: var(--ink); transition: width .25s; }
+  .feed { list-style: none; margin: 0; padding: 0; }
+  .feed li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
+  .feed .ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; }
+  .feed .ic svg { width: 14px; height: 14px; }
+  .feed .ic.retry { background: #fff; color: var(--ink); border: 2px dashed var(--ink); }
+  .feed .ic.fail { background: var(--bad); }
+  .feed .nm { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .feed .st { font-size: 12px; font-weight: 800; }
+  .feed .st.fail { color: var(--bad); }
+  .inbox { list-style: none; margin: 0; padding: 0; border: 2px solid var(--ink); border-radius: 8px; background: #fff; overflow: hidden; }
+  .inbox li { padding: 9px 12px; border-bottom: 1px solid var(--rule); font-size: 14px; }
+  .inbox li:last-child { border-bottom: 0; }
+  .inbox .s { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inbox .f { color: var(--mute); font-size: 12px; }
+  .results { margin-top: 22px; }
+  .abres { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .abres .v { border: 2px solid var(--ink); border-radius: 8px; padding: 14px; background: #fff; }
+  .abres .v.win { box-shadow: inset 0 8px 0 var(--line); }
+  .abres .ctr { font-size: 36px; font-weight: 900; letter-spacing: -0.03em; }
+  .verdict { margin-top: 14px; font-size: 17px; font-weight: 800; display: flex; gap: 10px; align-items: center; }
+  .verdict svg { width: 22px; height: 22px; }
+  .empty { padding: 60px 0; text-align: center; }
+
+  /* ── dialog ─────────────────────────────── */
+  .scrim { position: fixed; inset: 0; background: rgba(20, 20, 20, .45); z-index: 40; display: grid; place-items: center; padding: 16px; }
+  .dlg { background: #fff; border-radius: 10px; border-top: 10px solid var(--ink); padding: 22px; width: min(440px, 100%); }
+  .dlg h2 { font-size: 20px; font-weight: 900; margin-bottom: 8px; }
+  .dlg .row { margin-top: 18px; justify-content: flex-end; }
+
+  /* ── transitions ─────────────────────────────── */
+  .view-enter-active, .view-leave-active, .step-enter-active, .step-leave-active { transition: opacity .18s, transform .18s; }
+  .view-enter-from, .step-enter-from { opacity: 0; transform: translateX(14px); }
+  .view-leave-to, .step-leave-to { opacity: 0; transform: translateX(-14px); }
+  .stop-enter-active, .stop-leave-active, .lst-enter-active, .lst-leave-active, .fd-enter-active { transition: opacity .3s, transform .3s; }
+  .stop-enter-from, .stop-leave-to, .lst-enter-from, .lst-leave-to { opacity: 0; transform: translateY(-8px); }
+  .fd-enter-from { opacity: 0; transform: translateX(-16px); }
+  .fd-leave-active { display: none; }
+  .lst-move { transition: transform .3s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
+    .train { display: none; }
+  }
+
+  /* ── narrow ─────────────────────────────── */
+  @media (max-width: 1100px) {
+    .live-grid { grid-template-columns: 1fr 1fr; }
+    .live-grid > :first-child { grid-column: 1 / -1; }
+    .line-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
+    .line-row .c-aud, .line-row .c-res { grid-column: 2; }
+    .line-row .c-st { grid-column: 3; grid-row: 1; }
+    .line-row .acts { grid-column: 2 / -1; }
+  }
+  @media (max-width: 860px) {
+    .grid2, .aud, .draft, .approve { grid-template-columns: 1fr; }
+    .previews { position: static; }
+    .counters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .counters div:nth-child(3) { border-right: 0; }
+    .counters div:nth-child(-n+3) { border-bottom: 1px solid var(--rule); }
+  }
+  @media (max-width: 720px) {
+    .sign { padding: 0 14px; height: auto; min-height: 60px; flex-wrap: wrap; gap: 4px 10px; padding-top: 10px; padding-bottom: 8px; }
+    .brand { font-size: 17px; height: 40px; padding-right: 150px; }
+    .topnav { order: 3; width: 100%; }
+    .topnav a { padding: 6px 10px; }
+    .langsw { order: 2; margin-left: 0; position: absolute; right: 14px; top: 64px; }
+    .topnav { padding-right: 104px; }
+    main { padding: 20px 14px 48px; }
+    .net-head h1 { font-size: 30px; }
+    .stepline .lbl { font-size: 12px; }
+    .stepline button:not([aria-current]) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .stepline .dot { width: 38px; height: 38px; border-width: 3px; }
+    .stepline .rail { top: 28px; height: 8px; }
+    .stepline .here .dot { width: 50px; height: 50px; border-width: 6px; }
+    .stepline .you { display: none; }
+    .stepline .lbl { white-space: nowrap; }
+    .c-head { flex-wrap: wrap; gap: 10px; }
+    .c-head input.line-name { font-size: 21px; }
+    .live-grid { grid-template-columns: 1fr; }
+    .abres { grid-template-columns: 1fr; }
+    .stop { grid-template-columns: 62px minmax(0, 1fr); }
+    .track .up, .track .down, .track .stn, .track .exit { left: 24px; }
+    .track .exit { width: 36px; }
+    .platform { padding: 16px; }
+    .ticket dl { grid-template-columns: 1fr; gap: 2px; }
+    .ticket dd { margin-bottom: 8px; }
+    .timetable .dir { display: none; }
+    .stepnav .btn { flex: 1; }
+    .line-row { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
+<script>
+const { createApp, reactive, ref, computed, watch, nextTick, onMounted, onBeforeUnmount, markRaw } = Vue
+
+/* ───────────────────────── i18n ───────────────────────── */
+const I18N = {
+  tr: {
+    skip: 'İçeriğe geç', brand: 'Kampanya Hatları', nav: 'Ana gezinme', navMap: 'Ağ haritası', navNew: 'Yeni hat', uiLang: 'Arayüz dili',
+    st_brief: 'Brif', st_audience: 'Kitle', st_draft: 'Metin', st_approve: 'Onay', st_sending: 'Gönderim', st_done: 'Son durak',
+    youAreHere: 'Buradasınız', stations: 'Kampanya durakları',
+    s_draft: 'Taslak', s_scheduled: 'Planlandı', s_queued: 'Kuyrukta', s_sending: 'Gönderiliyor', s_finished: 'Tamamlandı',
+    netTitle: 'Kampanya ağı', netSub: 'Her kampanya kendi renginde bir hat. Bir durağa basın, o adımın editörü açılır.',
+    newLine: 'Yeni hat aç', mapAria: 'Kampanya hatları haritası',
+    lgThick: 'Çizgi kalınlığı: kitle büyüklüğü', lgX: 'Aktarma: A/B bölünmesi', lgPlan: 'Kesikli: henüz gidilmedi', lgTrain: 'Nokta: teslim edilen mesajlar',
+    lines: 'Hatlar', linesCount: '{n} hat ⋅ {m} kayıtlı kullanıcı', edit: 'Düzenle', dup: 'Çoğalt', del: 'Sil', cancelSched: 'Planı iptal et',
+    delOnly: 'Yalnızca taslak ve tamamlanmış hatlar silinebilir', delQ: 'Hat silinsin mi?', delText: '"{name}" hattı ve tüm durakları silinecek. Bu geri alınamaz.',
+    yesDel: 'Evet, sil', no: 'Vazgeç', people: 'kişi', sms: 'SMS', email: 'E-posta', copySuffix: ' (kopya)', newName: 'Yeni kampanya',
+    departs: 'Kalkış {time}', delivered: 'teslim', ctr: 'TO', none: 'Henüz yok',
+    name: 'Kampanya adı', prev: 'Önceki durak', next: 'Sonraki durak',
+    lockSched: 'Bu hat {time} kalkışına planlı. Değiştirmek için planı iptal edin.', lockRun: 'Bu sefer yola çıktı; kitle ve metin kilitli. Değiştirmek için hattı çoğaltın.',
+    briefH: 'Brif', briefSub: 'Kampanyayı düz Türkçe ya da İngilizce yazın.', briefLabel: 'Kampanya brifi', sample: 'Örnek brifi yükle',
+    generate: 'Claude ile kural ve metin üret', thinking: 'Claude hattı çiziyor', briefHint: 'Claude bir kitle kuralı ile TR ve EN SMS / e-posta metni döndürür. Kural kodda doğrulanır; SQL’e asla doğrudan gitmez.',
+    ruleH: 'Dönen kural', ruleEmpty: 'Henüz kural yok. Brifi gönderin ya da Kitle durağında elle kurun.',
+    chk1: 'Alanlar yalnızca izinli listeden: şehir, yaş, dil, olay', chk2: 'İzin filtresi (SMS / e-posta) kodda uygulanır, istemde değil', chk3: 'Her değer parametre olarak gider',
+    audH: 'Kitle hattı', audSub: 'Her koşul bir durak: burada inenler kitleden çıkar, kalan yolcular hatta devam eder.',
+    allRiders: 'Tüm kullanıcılar', boarded: 'kayıtlı kullanıcı biniyor', gotOff: 'indi', onboard: 'Hatta kalan', remove: 'Durağı kaldır',
+    addStop: 'Durak ekle', add_city: 'Şehir', add_age: 'Yaş', add_lang: 'Dil', add_event: 'Davranış',
+    terminus: 'Son durak: hedef kitle', perChannel: 'Kanal başına izinli', sampleH: 'Hattaki yolculardan örnek', sampleSub: 'İlk {n} eşleşen kişi', noRiders: 'Bu kurala uyan kimse yok. Bir durağı gevşetin.',
+    cities: 'Şehirler', allCities: 'Şehir: hepsi', city: 'Şehir', age: 'Yaş', op: 'Koşul', gte: 'en az', lte: 'en çok', between: 'arası', min: 'En az', max: 'En çok',
+    lang: 'Dil', l_tr: 'Türkçe', l_en: 'İngilizce', did: 'yaptı', didnt: 'yapmadı', event: 'Olay', days: 'Son kaç gün', doneQ: 'Durum',
+    ev_cart_add: 'sepete ekleme', ev_purchase: 'satın alma', ev_product_view: 'ürün görüntüleme',
+    draftH: 'Metin', draftSub: 'Her alıcı kendi dilindeki metni alır. Uzunluk, kitledeki en uzun gerçek ad ve şehirle ölçülür.',
+    copyLang: 'Metin dili', smsBody: 'SMS metni', subject: 'E-posta konusu', body: 'E-posta gövdesi', parts: '{n} parça', insert: 'Ekle:',
+    measured: 'En uzun değerlerle ölçülür: {a}, {b}',
+    e_empty: 'Bu alan boş olamaz.', e_long: 'En uzun gerçek adla {n} karakter fazla.', e_ph: 'Yer tutucu yalnızca {{first_name}} ya da {{city}} olabilir.',
+    pvH: 'Önizleme', pvFor: 'Örnek alıcı', variant: 'Varyant', today: 'Bugün', to: 'Kime', from: 'Kimden',
+    abH: 'A/B aktarması', abSub: 'B varyantı tek bir öğeyi değiştirir. Kitle 50/50 ikiye ayrılır.', abOn: 'B varyantını aç', abEl: 'Değişen öğe',
+    el_sms: 'SMS metni', el_subject: 'E-posta konusu', el_body: 'E-posta gövdesi', abSame: 'B, A ile aynı olamaz ({lang}).',
+    apH: 'Onay ve kalkış', apSub: 'Son kontrol. Onaylanınca mesajlar kuyruğa girer.', ticket: 'Sefer kartı',
+    tLine: 'Hat', tAud: 'Kitle', tLangs: 'Diller', tAb: 'A/B', tOff: 'Kapalı', tChecks: 'Kontroller',
+    c_aud: 'Kitlede en az bir kişi var', c_copy: 'Tüm metinler sınırların içinde (TR + EN)', c_ab: 'A/B varyantı geçerli', c_when: 'Kalkış zamanı geçerli',
+    whenH: 'Sefer saati', now: 'Hemen kalkış', nowD: 'Onaydan hemen sonra kuyruğa girer', later: 'Saatli kalkış', laterD: 'İstanbul saati, 1 dakika ile 30 gün arası',
+    dt: 'Tarih ve saat (İstanbul)', e_soon: 'En az 1 dakika sonrası olmalı.', e_far: 'En fazla 30 gün sonrası olabilir.',
+    board: 'Kalkış tablosu', thTime: 'Saat', thLine: 'Hat', thDir: 'Yön', thPlat: 'Peron', thisOne: 'bu hat', noDeps: 'Planlı başka sefer yok.',
+    approveNow: 'Onayla ve yola çıkar', approveLater: 'Onayla ve planla', fixFirst: 'Önce kırmızı işaretli kontrolleri düzeltin.',
+    liveH: 'Canlı sefer', doneH: 'Son durak: sonuçlar',
+    k_total: 'Toplam mesaj', k_deliv: 'Teslim', k_queue: 'Kuyrukta', k_retry: 'Yeniden deneniyor', k_429: 'HTTP 429', k_fail: 'Başarısız',
+    rateH: 'Hız (kanal başına sınır 100/sn)', perSec: '/sn', arrH: 'Varış akışı', phoneH: 'Telefona düşen son SMS', inboxH: 'Gelen kutusu',
+    f_ok: 'teslim', f_retry: 'yeniden', f_429: '429, bekliyor', f_fail: 'başarısız', noFeed: 'Akış sefer sırasında dolar.',
+    dedup: 'Her kişi–kanal çifti bir kez gönderilir (tekil anahtar). Hatalar artan beklemeyle yeniden denenir.',
+    resH: 'A/B sonucu', ctrFull: 'Tıklama oranı', sentN: '{n} teslim ⋅ {c} tıklama',
+    winB: 'B varyantı kazandı', winA: 'A varyantı kazandı', tie: 'Henüz net bir kazanan yok', zNote: 'İki oran z-testi, %95 güven.',
+    overall: 'Genel tıklama oranı', finishedAt: 'Bitiş {time}', progress: '%{n} teslim',
+    notFound: 'Bu hat bulunamadı.', backMap: 'Ağ haritasına dön',
+    credit: 'Simge yolları Lucide’dan (ISC). Hat çizimleri ve piktogramlar elle çizildi. Veriler tohumlu rastgele üretildi.',
+  },
+  en: {
+    skip: 'Skip to content', brand: 'Campaign Lines', nav: 'Main navigation', navMap: 'Network map', navNew: 'New line', uiLang: 'Interface language',
+    st_brief: 'Brief', st_audience: 'Audience', st_draft: 'Copy', st_approve: 'Approve', st_sending: 'Sending', st_done: 'Terminus',
+    youAreHere: 'You are here', stations: 'Campaign stations',
+    s_draft: 'Draft', s_scheduled: 'Scheduled', s_queued: 'Queued', s_sending: 'Sending', s_finished: 'Finished',
+    netTitle: 'Campaign network', netSub: 'Every campaign is a line in its own colour. Press a station to open that step’s editor.',
+    newLine: 'Open a new line', mapAria: 'Map of campaign lines',
+    lgThick: 'Line weight: audience size', lgX: 'Interchange: A/B split', lgPlan: 'Dashed: not travelled yet', lgTrain: 'Dot: delivered messages',
+    lines: 'Lines', linesCount: '{n} lines ⋅ {m} registered users', edit: 'Edit', dup: 'Duplicate', del: 'Delete', cancelSched: 'Cancel schedule',
+    delOnly: 'Only draft and finished lines can be deleted', delQ: 'Delete this line?', delText: 'The line "{name}" and all its stations will be deleted. This cannot be undone.',
+    yesDel: 'Yes, delete', no: 'Keep it', people: 'people', sms: 'SMS', email: 'Email', copySuffix: ' (copy)', newName: 'New campaign',
+    departs: 'Departs {time}', delivered: 'delivered', ctr: 'CTR', none: 'None yet',
+    name: 'Campaign name', prev: 'Previous station', next: 'Next station',
+    lockSched: 'This line is scheduled to depart {time}. Cancel the schedule to change it.', lockRun: 'This run has left the station; audience and copy are locked. Duplicate the line to change it.',
+    briefH: 'Brief', briefSub: 'Describe the campaign in plain Turkish or English.', briefLabel: 'Campaign brief', sample: 'Load the sample brief',
+    generate: 'Generate rule and copy with Claude', thinking: 'Claude is drawing the line', briefHint: 'Claude returns an audience rule plus TR and EN SMS / email copy. The rule is validated in code and never becomes SQL directly.',
+    ruleH: 'Returned rule', ruleEmpty: 'No rule yet. Send the brief, or build one by hand at the Audience station.',
+    chk1: 'Fields only from the allowed list: city, age, language, event', chk2: 'Consent (SMS / email) is filtered in code, not by the prompt', chk3: 'Every value travels as a parameter',
+    audH: 'Audience line', audSub: 'Each condition is a station: people who get off leave the audience, the rest stay on board.',
+    allRiders: 'All users', boarded: 'registered users board', gotOff: 'got off', onboard: 'Still on board', remove: 'Remove station',
+    addStop: 'Add a station', add_city: 'City', add_age: 'Age', add_lang: 'Language', add_event: 'Behaviour',
+    terminus: 'Terminus: target audience', perChannel: 'Opted in per channel', sampleH: 'Sample of riders', sampleSub: 'First {n} matching people', noRiders: 'Nobody matches this rule. Loosen a station.',
+    cities: 'Cities', allCities: 'City: any', city: 'City', age: 'Age', op: 'Condition', gte: 'at least', lte: 'at most', between: 'between', min: 'Min', max: 'Max',
+    lang: 'Language', l_tr: 'Turkish', l_en: 'English', did: 'did', didnt: 'did not', event: 'Event', days: 'Last N days', doneQ: 'Status',
+    ev_cart_add: 'add to cart', ev_purchase: 'purchase', ev_product_view: 'product view',
+    draftH: 'Copy', draftSub: 'Each recipient gets the copy in their own language. Length is measured with the longest real name and city in the audience.',
+    copyLang: 'Copy language', smsBody: 'SMS text', subject: 'Email subject', body: 'Email body', parts: '{n} parts', insert: 'Insert:',
+    measured: 'Measured with the longest values: {a}, {b}',
+    e_empty: 'This field cannot be empty.', e_long: '{n} characters too long with the longest real name.', e_ph: 'Placeholders can only be {{first_name}} or {{city}}.',
+    pvH: 'Preview', pvFor: 'Sample recipient', variant: 'Variant', today: 'Today', to: 'To', from: 'From',
+    abH: 'A/B interchange', abSub: 'Variant B changes exactly one element. The audience splits 50/50.', abOn: 'Turn on variant B', abEl: 'Element that changes',
+    el_sms: 'SMS text', el_subject: 'Email subject', el_body: 'Email body', abSame: 'B cannot match A ({lang}).',
+    apH: 'Approve and depart', apSub: 'Final check. Once approved, messages enter the queue.', ticket: 'Run card',
+    tLine: 'Line', tAud: 'Audience', tLangs: 'Languages', tAb: 'A/B', tOff: 'Off', tChecks: 'Checks',
+    c_aud: 'At least one person in the audience', c_copy: 'All copy within limits (TR + EN)', c_ab: 'A/B variant is valid', c_when: 'Departure time is valid',
+    whenH: 'Departure time', now: 'Depart now', nowD: 'Enters the queue right after approval', later: 'Timed departure', laterD: 'Istanbul time, 1 minute to 30 days ahead',
+    dt: 'Date and time (Istanbul)', e_soon: 'Must be at least 1 minute from now.', e_far: 'Can be at most 30 days ahead.',
+    board: 'Departures board', thTime: 'Time', thLine: 'Line', thDir: 'Destination', thPlat: 'Platform', thisOne: 'this line', noDeps: 'No other scheduled runs.',
+    approveNow: 'Approve and depart', approveLater: 'Approve and schedule', fixFirst: 'Fix the checks marked in red first.',
+    liveH: 'Live run', doneH: 'Terminus: results',
+    k_total: 'Total messages', k_deliv: 'Delivered', k_queue: 'Queued', k_retry: 'Retrying', k_429: 'HTTP 429', k_fail: 'Failed',
+    rateH: 'Rate (limit 100/s per channel)', perSec: '/s', arrH: 'Arrivals feed', phoneH: 'Latest SMS on a phone', inboxH: 'Inbox',
+    f_ok: 'delivered', f_retry: 'retry', f_429: '429, waiting', f_fail: 'failed', noFeed: 'The feed fills during a run.',
+    dedup: 'Each person–channel pair is sent once (unique key). Errors retry with growing backoff.',
+    resH: 'A/B result', ctrFull: 'Click-through rate', sentN: '{n} delivered ⋅ {c} clicks',
+    winB: 'Variant B wins', winA: 'Variant A wins', tie: 'No clear winner yet', zNote: 'Two-proportion z-test, 95% confidence.',
+    overall: 'Overall click-through rate', finishedAt: 'Finished {time}', progress: '{n}% delivered',
+    notFound: 'This line was not found.', backMap: 'Back to the network map',
+    credit: 'Icon paths from Lucide (ISC). Line drawings and pictograms drawn by hand. Data generated with a seeded random function.',
+  },
+}
+
+/* ───────────────────────── icons ───────────────────────── */
+const ICONS = {
+  logo: '<circle cx="12" cy="12" r="8.5" stroke-width="3"/><path d="M1 12h22" stroke-width="4"/>',
+  brief: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  audience: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  draft: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M7 8h10"/><path d="M7 12h6"/>',
+  approve: '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
+  sending: '<path d="M8 3.1V7a4 4 0 0 0 8 0V3.1"/><path d="m9 15-1-1"/><path d="m15 15 1-1"/><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z"/><path d="m8 19-2 3"/><path d="m16 19 2 3"/>',
+  done: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+  sms: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
+  email: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  split: '<circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  city: '<path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+  age: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+  lang: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  event: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+  exit: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  left: '<path d="m15 18-6-6 6-6"/>',
+  right: '<path d="m9 18 6-6-6-6"/>',
+  retry: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  map: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15"/><path d="M15 6v15"/>',
+}
+
+/* ───────────────────────── seeded data ───────────────────────── */
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+const CITIES = ['İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Antalya', 'Adana', 'Konya', 'Gaziantep', 'Kayseri', 'Eskişehir', 'Trabzon', 'Samsun']
+const CITY_W = [30, 13, 10, 7, 7, 5, 5, 5, 4, 4, 5, 5]
+const F_TR = ['Ayşe', 'Fatma', 'Zeynep', 'Elif', 'Emine', 'Hatice', 'Merve', 'Büşra', 'Selin', 'Ece', 'Deniz', 'Gizem', 'Esra', 'Derya', 'Sevgi', 'Özlem', 'Gülşen', 'İrem', 'Nur', 'Damla', 'Şeyma', 'Tuğba', 'Cansu', 'Ebru', 'Melike', 'Gülizar', 'Nesrin']
+const M_TR = ['Mehmet', 'Mustafa', 'Ahmet', 'Ali', 'Hüseyin', 'Hasan', 'İbrahim', 'Murat', 'Emre', 'Burak', 'Can', 'Kerem', 'Onur', 'Serkan', 'Oğuz', 'Barış', 'Uğur', 'Çağlar', 'Tolga', 'Yusuf', 'Ömer', 'Furkan', 'Selim', 'Kaan', 'Gökhan', 'Abdullah']
+const SUR_TR = ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Yıldırım', 'Öztürk', 'Aydın', 'Özdemir', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç', 'Kurt', 'Özkan', 'Şimşek', 'Polat', 'Korkmaz', 'Erdem', 'Güneş', 'Aksoy', 'Tekin', 'Bulut', 'Ünal', 'Karaca', 'Bozkurt']
+const F_EN = ['Emma', 'Olivia', 'Sophie', 'Anna', 'Laura', 'Hannah', 'Chloe', 'Mia', 'Katarina']
+const M_EN = ['Daniel', 'James', 'Lukas', 'Thomas', 'Oliver', 'Max', 'Ryan', 'Leo', 'Nikolai']
+const SUR_EN = ['Smith', 'Müller', 'Brown', 'Taylor', 'Novak', 'Petrov', 'Wilson', 'Fischer', 'Andersen']
+const EVENTS = ['cart_add', 'purchase', 'product_view']
+
+function makeUsers() {
+  const r = mulberry32(20261202)
+  const pick = a => a[Math.floor(r() * a.length)]
+  const cw = CITY_W.reduce((a, b) => a + b)
+  const out = []
+  for (let i = 0; i < 5000; i++) {
+    const lang = r() < 0.18 ? 'en' : 'tr'
+    const fem = r() < 0.5
+    const foreign = lang === 'en' && r() < 0.55
+    const first = foreign ? pick(fem ? F_EN : M_EN) : pick(fem ? F_TR : M_TR)
+    const last = foreign ? pick(SUR_EN) : pick(SUR_TR)
+    let x = r() * cw, ci = 0
+    while ((x -= CITY_W[ci]) > 0) ci++
+    const ev = { cart_add: Infinity, purchase: Infinity, product_view: Infinity }
+    const n = Math.floor(r() * 9)
+    for (let k = 0; k < n; k++) {
+      const q = r(), e = q < 0.42 ? 'cart_add' : q < 0.85 ? 'product_view' : 'purchase'
+      const d = 1 + Math.floor(Math.pow(r(), 1.6) * 400)
+      if (d < ev[e]) ev[e] = d
+    }
+    const ph = String(Math.floor(r() * 1e9)).padStart(9, '0')
+    out.push(Object.freeze({ id: i + 1, first, last, city: CITIES[ci], age: 18 + Math.floor(Math.pow(r(), 1.25) * 53), lang,
+      sms: r() < 0.72, email: r() < 0.8, ev, phone: '+90 5' + ph.slice(0, 2) + ' ' + ph.slice(2, 5) + ' ' + ph.slice(5, 7) + ' ' + ph.slice(7) }))
+  }
+  return out
+}
+const USERS = markRaw(makeUsers())
+
+/* ───────────────────────── audience ───────────────────────── */
+function passes(u, c) {
+  switch (c.type) {
+    case 'city': return !c.cities.length || c.cities.includes(u.city)
+    case 'age': return c.op === 'gte' ? u.age >= c.min : c.op === 'lte' ? u.age <= c.max : u.age >= c.min && u.age <= c.max
+    case 'lang': return u.lang === c.lang
+    case 'event': { const hit = u.ev[c.event] <= c.days; return c.did ? hit : !hit }
+  }
+  return true
+}
+const memo = new Map()
+// shortcut: memo keyed by the rule's JSON, cleared at 300 entries; fine for 5k users in a prototype.
+function funnel(rule) {
+  const key = JSON.stringify(rule)
+  if (memo.has(key)) return memo.get(key)
+  let pool = USERS
+  const steps = []
+  for (const c of rule) {
+    const before = pool.length
+    pool = pool.filter(u => passes(u, c))
+    steps.push({ before, after: pool.length, off: before - pool.length })
+  }
+  const res = markRaw({ pool, steps, n: pool.length, sms: pool.filter(u => u.sms).length, email: pool.filter(u => u.email).length,
+    tr: pool.filter(u => u.lang === 'tr').length })
+  if (memo.size > 300) memo.clear()
+  memo.set(key, res)
+  return res
+}
+function longestOf(pool) {
+  const src = pool.length ? pool : USERS
+  let f = '', c = ''
+  for (const u of src) { if ([...u.first].length > [...f].length) f = u.first; if ([...u.city].length > [...c].length) c = u.city }
+  return { first_name: f, city: c }
+}
+
+/* ───────────────────────── content limits (mirrors web/src/lib/sms.js) ───────────────────────── */
+const GSM_BASIC = '@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà'
+const GSM_EXT = '^{}\\[~]|€\f'
+const MAX = { sms: 160, subject: 80, body: 5000 }
+const segs = (n, single, multi) => (n === 0 ? 0 : n <= single ? 1 : Math.ceil(n / multi))
+function encoding(text) {
+  let septets = 0
+  for (const ch of text) {
+    if (GSM_BASIC.includes(ch)) septets += 1
+    else if (GSM_EXT.includes(ch)) septets += 2
+    else return { enc: 'UCS-2', segments: segs(text.length, 70, 67) }
+  }
+  return { enc: 'GSM-7', segments: segs(septets, 160, 153) }
+}
+const TOKEN = /\{\{([a-z_]+)\}\}/g
+const render = (text, vals) => (text || '').replace(TOKEN, (_, k) => vals[k] ?? '')
+function copyErrors(text, max, longest) {
+  const errs = []
+  text = text || ''
+  if (!text.trim()) errs.push(['e_empty'])
+  const bad = /[{}]/.test(text.replace(TOKEN, '')) || [...text.matchAll(TOKEN)].some(m => !['first_name', 'city'].includes(m[1]))
+  if (bad) errs.push(['e_ph'])
+  const len = [...render(text, longest)].length
+  if (len > max) errs.push(['e_long', { n: len - max }])
+  return errs
+}
+
+/* ───────────────────────── fake Claude ───────────────────────── */
+const SAMPLE = 'Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul’daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun.'
+let keySeq = 1
+const k = () => 'k' + (keySeq++)
+function draftFromBrief(brief) {
+  const s = brief.toLocaleLowerCase('tr')
+  const cities = CITIES.filter(c => s.includes(c.toLocaleLowerCase('tr')))
+  const dm = s.match(/(\d{1,3})\s*(gün|day)/)
+  const days = dm ? Math.min(365, Math.max(1, +dm[1])) : 30
+  const pm = s.match(/%\s?(\d{1,2})|(\d{1,2})\s?%/)
+  const pct = pm ? (pm[1] || pm[2]) : '20'
+  const rule = []
+  if (cities.length) rule.push({ key: k(), type: 'city', cities })
+  const am = s.match(/(\d{2})\s*(yaş|years?)\s*(üstü|üzeri|ve üzeri|and over|or older|\+)/)
+  if (am) rule.push({ key: k(), type: 'age', op: 'gte', min: +am[1], max: 70 })
+  if (/ingilizce|english/.test(s)) rule.push({ key: k(), type: 'lang', lang: 'en' })
+  const cart = /sepet|cart|basket/.test(s)
+  if (cart) rule.push({ key: k(), type: 'event', event: 'cart_add', did: true, days })
+  if (/yapmayan|almayan|not (purchase|buy|bought)|haven.t (bought|purchased)|without (a )?purchase/.test(s)) rule.push({ key: k(), type: 'event', event: 'purchase', did: false, days })
+  if (!rule.some(c => c.type === 'event')) rule.push({ key: k(), type: 'event', event: 'product_view', did: true, days })
+  const content = cart ? {
+    tr: { sms: `{{first_name}}, sepetindekiler seni bekliyor. {{city}} için %${pct} indirim 3 gün geçerli: lale.co/sepet`,
+      subject: `{{first_name}}, sepetine %${pct} indirim tanımladık`,
+      body: `Merhaba {{first_name}},\n\nSepetine eklediğin ürünler hâlâ orada duruyor. {{city}} için tanımladığımız %${pct} indirim üç gün boyunca geçerli.\n\nKod gerekmiyor: sepete döndüğünde indirim kendiliğinden uygulanır.\n\nKeyifli alışverişler,\nLale Market` },
+    en: { sms: `{{first_name}}, your cart is still waiting. ${pct}% off in {{city}} for 3 days: lale.co/cart`,
+      subject: `{{first_name}}, we took ${pct}% off your cart`,
+      body: `Hi {{first_name}},\n\nThe items you added are still in your cart. We set up ${pct}% off for {{city}}, valid for three days.\n\nNo code needed: the discount applies when you return to your cart.\n\nHappy shopping,\nLale Market` },
+  } : {
+    tr: { sms: `{{first_name}}, {{city}} mağazamızda yeni sezon başladı. %${pct} indirim bu hafta: lale.co/yeni`,
+      subject: `{{first_name}}, yeni sezon {{city}} rafında`,
+      body: `Merhaba {{first_name}},\n\nBaktığın ürünlerin yeni sezon renkleri geldi. Bu hafta {{city}} için %${pct} indirim var.\n\nLale Market` },
+    en: { sms: `{{first_name}}, the new season is in at our {{city}} store. ${pct}% off this week: lale.co/new`,
+      subject: `{{first_name}}, the new season just landed in {{city}}`,
+      body: `Hi {{first_name}},\n\nThe things you looked at now come in new-season colours. ${pct}% off this week in {{city}}.\n\nLale Market` },
+  }
+  return { rule, content }
+}
+function abSeed(c, el) {
+  const tr = c.content.tr[el] || '', en = c.content.en[el] || ''
+  if (el === 'subject') return { tr: 'Son 3 gün: ' + tr, en: 'Last 3 days: ' + en }
+  if (el === 'sms') return { tr: tr.replace(/^\{\{first_name\}\}, /, 'Son 3 gün {{first_name}}! '), en: en.replace(/^\{\{first_name\}\}, /, 'Last 3 days {{first_name}}! ') }
+  return { tr: tr.replace('Merhaba', 'Selam'), en: en.replace('Hi ', 'Hello ') }
+}
+
+/* ───────────────────────── store ───────────────────────── */
+const LINES = [
+  { color: '#DA291C', ink: '#fff' }, { color: '#0057B8', ink: '#fff' }, { color: '#007A3D', ink: '#fff' },
+  { color: '#F28C00', ink: '#141414' }, { color: '#7D3C98', ink: '#fff' }, { color: '#00788A', ink: '#fff' },
+  { color: '#C8336A', ink: '#fff' }, { color: '#8B5A2B', ink: '#fff' }, { color: '#F2C500', ink: '#141414' },
+]
+const STEPS = ['brief', 'audience', 'draft', 'approve', 'sending', 'done']
+const mq = q => window.matchMedia(q)
+const store = reactive({
+  ui: 'tr', campaigns: [], seq: 0, confirm: null,
+  narrow: mq('(max-width: 720px)').matches, reduce: mq('(prefers-reduced-motion: reduce)').matches,
+})
+mq('(max-width: 720px)').addEventListener('change', e => { store.narrow = e.matches })
+mq('(prefers-reduced-motion: reduce)').addEventListener('change', e => { store.reduce = e.matches })
+
+function t(key, vars) {
+  let s = I18N[store.ui][key] ?? I18N.tr[key] ?? key
+  if (vars) for (const v in vars) s = s.replaceAll('{' + v + '}', vars[v])
+  return s
+}
+const fmt = n => Number(n).toLocaleString(store.ui === 'tr' ? 'tr-TR' : 'en-GB')
+const pctFmt = (x, d = 1) => (store.ui === 'tr' ? '%' : '') + (x * 100).toLocaleString(store.ui === 'tr' ? 'tr-TR' : 'en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }) + (store.ui === 'tr' ? '' : '%')
+const IST = 3 * 3600e3 // Türkiye has stayed on UTC+3 all year since 2016
+const timeFmt = ms => new Intl.DateTimeFormat(store.ui === 'tr' ? 'tr-TR' : 'en-GB', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms)
+const toLocalInput = ms => new Date(ms + IST).toISOString().slice(0, 16)
+const fromLocalInput = s => Date.parse(s + ':00Z') - IST
+
+function freshStats(total = 0) {
+  return { total, delivered: 0, failed: 0, retrying: 0, queued: total, r429: 0, errs: 0, rate: { sms: 0, email: 0 },
+    sent: { A: 0, B: 0 }, clicks: { A: 0, B: 0 }, finishedAt: 0 }
+}
+function newCampaign(over = {}) {
+  const i = store.seq++
+  const line = LINES[i % LINES.length]
+  return reactive({
+    id: i + 1, code: 'K' + (i + 1), color: line.color, ink: line.ink, name: t('newName'), brief: '', rule: [],
+    content: { tr: { sms: '', subject: '', body: '' }, en: { sms: '', subject: '', body: '' } },
+    ab: { on: false, element: 'subject', b: { tr: '', en: '' } },
+    schedule: { mode: 'now', at: Date.now() + 3600e3 }, status: 'draft', reached: 0,
+    stats: freshStats(), feed: [], trains: [], lastSms: null, inbox: [], generated: false, ...over,
+  })
+}
+const sims = new Map()
+const CTR = { A: 0.064, B: 0.088 }
+function startSend(c, preDone = 0) {
+  const f = funnel(c.rule)
+  const q = { sms: [], email: [] }
+  f.pool.forEach((u, i) => {
+    const v = c.ab.on ? (i % 2 ? 'B' : 'A') : 'A'
+    if (u.sms) q.sms.push({ u, ch: 'sms', v, att: 0 })
+    if (u.email) q.email.push({ u, ch: 'email', v, att: 0 })
+  })
+  const st = freshStats(q.sms.length + q.email.length)
+  const s = { q, h: { sms: 0, email: 0 }, retry: [] }
+  for (const ch of ['sms', 'email']) {
+    const pre = Math.floor(q[ch].length * preDone)
+    for (let j = 0; j < pre; j++) { const m = q[ch][j]; st.delivered++; st.sent[m.v]++; if (Math.random() < CTR[m.v]) st.clicks[m.v]++ }
+    s.h[ch] = pre
+  }
+  st.r429 = Math.round(st.delivered * 0.045); st.errs = Math.round(st.delivered * 0.03)
+  st.queued = st.total - st.delivered
+  Object.assign(c, { stats: st, status: 'sending', reached: 4, feed: [], trains: [], inbox: [], lastSms: null })
+  sims.set(c.id, markRaw(s))
+}
+let feedSeq = 0
+function pushFeed(c, m, kind) {
+  c.feed.unshift({ id: ++feedSeq, name: m.u.first + ' ' + m.u.last, city: m.u.city, ch: m.ch, v: m.v, kind, at: Date.now() })
+  if (c.feed.length > 8) c.feed.length = 8
+}
+function tick() {
+  const now = Date.now()
+  for (const c of store.campaigns) {
+    if (c.status === 'scheduled' && c.schedule.at <= now) startSend(c)
+    const s = sims.get(c.id)
+    if (!s || c.status !== 'sending') continue
+    const st = c.stats
+    s.retry = s.retry.filter(m => (m.ready <= now ? (s.q[m.ch].push(m), false) : true))
+    const lang = u => (u.lang === 'en' ? 'en' : 'tr')
+    for (const ch of ['sms', 'email']) {
+      const cap = 3 + Math.floor(Math.random() * 4) // per 250 ms tick: 12–24/s with mock latency, under the 100/s provider cap
+      let ok = 0, shown = 0
+      for (let j = 0; j < cap && s.h[ch] < s.q[ch].length; j++) {
+        const m = s.q[ch][s.h[ch]++]
+        const r = Math.random()
+        if (r < 0.045 || r < 0.075) {
+          if (r < 0.045) st.r429++; else st.errs++
+          m.att++
+          if (m.att >= 4) { st.failed++; pushFeed(c, m, 'fail') }
+          else { m.ready = now + 250 * 2 ** m.att; s.retry.push(m); if (shown++ < 1) pushFeed(c, m, r < 0.045 ? '429' : 'retry') }
+        } else if (r < 0.081) { st.failed++; pushFeed(c, m, 'fail') }
+        else {
+          ok++; st.delivered++; st.sent[m.v]++
+          if (Math.random() < CTR[m.v]) st.clicks[m.v]++
+          if (j === 0) {
+            pushFeed(c, m, 'ok')
+            const vals = { first_name: m.u.first, city: m.u.city }, L = lang(m.u)
+            const useB = c.ab.on && m.v === 'B'
+            if (ch === 'sms') c.lastSms = { name: m.u.first + ' ' + m.u.last, phone: m.u.phone, text: render(useB && c.ab.element === 'sms' ? c.ab.b[L] : c.content[L].sms, vals) }
+            else { c.inbox.unshift({ id: feedSeq, to: m.u.first + ' ' + m.u.last, subj: render(useB && c.ab.element === 'subject' ? c.ab.b[L] : c.content[L].subject, vals) }); if (c.inbox.length > 4) c.inbox.length = 4 }
+          }
+        }
+      }
+      st.rate[ch] = ok * 4
+      if (!store.reduce && ok) for (let n = 0; n < Math.min(2, Math.ceil(ok / 3)); n++) c.trains.push({ id: ++feedSeq, ch, t: now, delay: n * 90 })
+    }
+    st.retrying = s.retry.length
+    st.queued = (s.q.sms.length - s.h.sms) + (s.q.email.length - s.h.email)
+    if (c.trains.length) c.trains = c.trains.filter(tr => now - tr.t < 2300)
+    if (!st.queued && !st.retrying) { c.status = 'finished'; c.reached = 5; st.finishedAt = now; st.rate = { sms: 0, email: 0 }; sims.delete(c.id) }
+  }
+}
+
+function abVerdict(st) {
+  const nA = st.sent.A, nB = st.sent.B, cA = st.clicks.A, cB = st.clicks.B
+  if (!nA || !nB) return { key: 'tie', z: 0 }
+  const pA = cA / nA, pB = cB / nB, p = (cA + cB) / (nA + nB)
+  const se = Math.sqrt(p * (1 - p) * (1 / nA + 1 / nB)) || 1
+  const z = (pB - pA) / se
+  return { key: z >= 1.96 ? 'winB' : z <= -1.96 ? 'winA' : 'tie', z, pA, pB }
+}
+function fabricateFinished(c, seedN) {
+  const r = mulberry32(seedN)
+  const f = funnel(c.rule)
+  const st = freshStats(f.sms + f.email)
+  st.failed = Math.round(st.total * (0.008 + r() * 0.01)); st.delivered = st.total - st.failed; st.queued = 0
+  st.r429 = Math.round(st.total * 0.05); st.errs = Math.round(st.total * 0.028)
+  st.sent.A = c.ab.on ? Math.ceil(st.delivered / 2) : st.delivered; st.sent.B = c.ab.on ? st.delivered - st.sent.A : 0
+  st.clicks.A = Math.round(st.sent.A * (0.058 + r() * 0.01)); st.clicks.B = Math.round(st.sent.B * (0.09 + r() * 0.01))
+  st.finishedAt = Date.now() - (2 + r() * 8) * 86400e3
+  c.stats = st; c.status = 'finished'; c.reached = 5
+}
+function seed() {
+  const g1 = draftFromBrief(SAMPLE)
+  const c1 = newCampaign({ name: 'Sepet hatırlatma ⋅ İstanbul %30', brief: SAMPLE, rule: g1.rule, content: g1.content, generated: true })
+  c1.ab = { on: true, element: 'subject', b: abSeed(c1, 'subject') }
+  fabricateFinished(c1, 11)
+
+  const b2 = 'Son 30 günde ürün görüntüleyen İstanbul ve Ankara’daki kullanıcılara yeni sezonu duyur, %15 indirim.'
+  const g2 = draftFromBrief(b2)
+  const c2 = newCampaign({ name: 'Yeni sezon ⋅ İstanbul + Ankara', brief: b2, rule: g2.rule, content: g2.content, generated: true, reached: 3 })
+
+  const b3 = 'İzmir’de 25 yaş üstü kullanıcılara doğum günü haftası için %20 kupon gönder.'
+  const g3 = draftFromBrief(b3)
+  const c3 = newCampaign({ name: 'Doğum günü kuponu ⋅ İzmir 25+', brief: b3, rule: g3.rule, generated: true, reached: 3, status: 'scheduled',
+    content: { tr: { sms: '{{first_name}}, doğum günün kutlu olsun! {{city}} için %20 kupon bu hafta seninle: lale.co/dg', subject: 'İyi ki doğdun {{first_name}}, %20 hediyemiz var', body: 'Merhaba {{first_name}},\n\nDoğum günü haftan boyunca {{city}} mağazamızda ve sitemizde %20 indirim senin.\n\nLale Market' },
+      en: { sms: 'Happy birthday {{first_name}}! A 20% coupon for {{city}} is yours this week: lale.co/bday', subject: 'Happy birthday {{first_name}}, here is 20% off', body: 'Hi {{first_name}},\n\nFor your birthday week, enjoy 20% off in {{city}} and online.\n\nLale Market' } } })
+  const d = new Date(Date.now() + IST + 2 * 86400e3); d.setUTCHours(10, 0, 0, 0)
+  c3.schedule = { mode: 'later', at: d.getTime() - IST }
+
+  const b4 = 'Spring offer for English speakers who added to cart in the last 60 days, 25% off.'
+  const g4 = draftFromBrief(b4)
+  const c4 = newCampaign({ name: 'Spring offer ⋅ English speakers', brief: b4, rule: g4.rule, content: g4.content, generated: true, reached: 2 })
+
+  const b5 = 'Son 180 günde alışveriş yapan Antalya’daki müşterilere yaz koleksiyonu için %10 indirim.'
+  const g5 = draftFromBrief(b5)
+  g5.rule = g5.rule.filter(c => c.type !== 'event').concat({ key: k(), type: 'event', event: 'purchase', did: true, days: 180 })
+  const c5 = newCampaign({ name: 'Antalya yaz koleksiyonu', brief: b5, rule: g5.rule, content: g5.content, generated: true })
+  fabricateFinished(c5, 55)
+
+  store.campaigns.push(c1, c2, c3, c4, c5)
+  startSend(c2, 0.32)
+}
+
+function duplicate(c) {
+  const copy = newCampaign({ name: c.name + t('copySuffix'), brief: c.brief, generated: c.generated,
+    rule: JSON.parse(JSON.stringify(c.rule)).map(x => ({ ...x, key: k() })), content: JSON.parse(JSON.stringify(c.content)),
+    ab: JSON.parse(JSON.stringify(c.ab)), reached: 3 })
+  store.campaigns.push(copy)
+  return copy
+}
+function askDelete(c) {
+  store.confirm = { title: t('delQ'), text: t('delText', { name: c.name }), yes: t('yesDel'),
+    run: () => { const i = store.campaigns.indexOf(c); if (i >= 0) store.campaigns.splice(i, 1) } }
+}
+function cancelSchedule(c) { c.status = 'draft'; c.reached = 3 }
+const canDelete = c => c.status === 'draft' || c.status === 'finished'
+const go = h => { location.hash = h }
+
+/* ───────────────────────── app + components ───────────────────────── */
+const app = createApp({
+  setup() {
+    const hash = ref(location.hash || '#/map')
+    const onHash = () => { hash.value = location.hash || '#/map'; window.scrollTo(0, 0) }
+    let timer
+    onMounted(() => { window.addEventListener('hashchange', onHash); timer = setInterval(tick, 250) })
+    onBeforeUnmount(() => { window.removeEventListener('hashchange', onHash); clearInterval(timer) })
+    const route = computed(() => {
+      const p = hash.value.replace(/^#\/?/, '').split('/')
+      if (p[0] === 'new') return { name: 'new' }
+      if (p[0] === 'line') return { name: 'line', id: +p[1], step: STEPS.includes(p[2]) ? p[2] : 'brief' }
+      return { name: 'map' }
+    })
+    watch(route, r => {
+      if (r.name === 'new') { const c = newCampaign(); store.campaigns.push(c); location.replace('#/line/' + c.id + '/brief') }
+    }, { immediate: true })
+    const current = computed(() => route.value.name === 'line' ? store.campaigns.find(c => c.id === route.value.id) : null)
+    watch(() => store.ui, v => { document.documentElement.lang = v })
+    return { route, current }
+  },
+  template: `
+  <a class="skip" href="#main">{{ t('skip') }}</a>
+  <header class="sign">
+    <a class="brand" href="#/map"><pictogram name="logo"/><span>{{ t('brand') }}</span></a>
+    <nav class="topnav" :aria-label="t('nav')">
+      <a href="#/map" :aria-current="route.name === 'map' ? 'page' : null"><pictogram name="map"/>{{ t('navMap') }}</a>
+      <a href="#/new"><pictogram name="plus"/>{{ t('navNew') }}</a>
+    </nav>
+    <lang-switch v-model="store.ui" :label="t('uiLang')"/>
+  </header>
+  <main id="main" tabindex="-1">
+    <Transition name="view" mode="out-in">
+      <network-view v-if="route.name === 'map'" key="map"/>
+      <composer v-else-if="current" :key="'c' + current.id" :c="current" :step="route.step"/>
+      <div v-else key="nf" class="empty"><h1>{{ t('notFound') }}</h1><p style="margin-top:14px"><a class="btn" href="#/map">{{ t('backMap') }}</a></p></div>
+    </Transition>
+  </main>
+  <footer>{{ t('credit') }}</footer>
+  <confirm-dialog/>`,
+})
+app.config.globalProperties.t = t
+app.config.globalProperties.fmt = fmt
+app.config.globalProperties.store = store
+app.config.globalProperties.STEPS = STEPS
+app.config.globalProperties.pctFmt = pctFmt
+app.config.globalProperties.timeFmt = timeFmt
+
+app.component('Pictogram', {
+  props: { name: String },
+  setup(p) { return { html: computed(() => ICONS[p.name] || '') } },
+  template: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" v-html="html"></svg>`,
+})
+
+app.component('LangSwitch', {
+  props: { modelValue: String, label: String },
+  emits: ['update:modelValue'],
+  template: `<div class="langsw" role="group" :aria-label="label">
+    <button v-for="l in ['tr','en']" :key="l" type="button" :aria-pressed="modelValue === l" :lang="l" @click="$emit('update:modelValue', l)">{{ l.toUpperCase() }}</button>
+  </div>`,
+})
+
+app.component('LineBullet', {
+  props: { c: Object, size: String },
+  template: `<span class="bullet" :class="size" :style="{ background: c.color, color: c.ink }" aria-hidden="true">{{ c.code }}</span>`,
+})
+
+app.component('StatusPill', {
+  props: { c: Object },
+  setup(p) {
+    const icon = computed(() => ({ draft: 'brief', scheduled: 'clock', queued: 'clock', sending: 'sending', finished: 'done' }[p.c.status]))
+    return { icon }
+  },
+  template: `<span class="pill" :class="'s-' + c.status"><pictogram :name="icon"/>{{ t('s_' + c.status) }}</span>`,
+})
+
+/* trains: dots that run from one station to another, one per batch of deliveries */
+app.component('TrainRun', {
+  props: { a: Array, b: Array, trains: Array, color: String, off: { type: Number, default: 4 }, r: { type: Number, default: 5 } },
+  setup(p) {
+    const perp = computed(() => {
+      const dx = p.b[0] - p.a[0], dy = p.b[1] - p.a[1], L = Math.hypot(dx, dy) || 1
+      return [-dy / L, dx / L]
+    })
+    return { perp }
+  },
+  template: `<g aria-hidden="true">
+    <circle v-for="tr in trains" :key="tr.id" class="train" :r="r"
+      :cx="a[0] + perp[0] * (tr.ch === 'sms' ? -off : off)" :cy="a[1] + perp[1] * (tr.ch === 'sms' ? -off : off)"
+      :fill="tr.ch === 'sms' ? '#fff' : '#141414'" stroke="#141414" stroke-width="2"
+      :style="{ '--dx': (b[0] - a[0]) + 'px', '--dy': (b[1] - a[1]) + 'px', animationDelay: tr.delay + 'ms' }"/>
+  </g>`,
+})
+
+/* ── dashboard ── */
+app.component('NetworkView', {
+  setup() {
+    const running = computed(() => store.campaigns.filter(c => c.status === 'sending').length)
+    return { running, askDelete, duplicate, cancelSchedule, go }
+  },
+  template: `<section>
+    <div class="net-head">
+      <div><h1>{{ t('netTitle') }}</h1><p>{{ t('netSub') }}</p></div>
+      <a class="btn primary" href="#/new"><pictogram name="plus"/>{{ t('newLine') }}</a>
+    </div>
+    <div class="netmap-wrap"><network-map :campaigns="store.campaigns"/></div>
+    <div class="legend" aria-hidden="false">
+      <span><svg width="44" height="16"><path d="M2 8h40" stroke="#141414" stroke-width="3"/><path d="M2 8h40" stroke="#141414" stroke-width="10" opacity=".25"/></svg>{{ t('lgThick') }}</span>
+      <span><svg width="30" height="22"><rect x="9" y="2" width="12" height="18" rx="6" fill="#fff" stroke="#141414" stroke-width="3"/></svg>{{ t('lgX') }}</span>
+      <span><svg width="44" height="16"><path d="M2 8h40" stroke="#141414" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/></svg>{{ t('lgPlan') }}</span>
+      <span><svg width="44" height="16"><path d="M2 8h40" stroke="#d6d8d3" stroke-width="6"/><circle cx="14" cy="8" r="4.5" fill="#fff" stroke="#141414" stroke-width="2"/><circle cx="30" cy="8" r="4.5" fill="#141414"/></svg>{{ t('lgTrain') }}</span>
+    </div>
+    <div class="lines-h"><h2>{{ t('lines') }}</h2><span class="hint">{{ t('linesCount', { n: store.campaigns.length, m: fmt(5000) }) }}</span></div>
+    <campaign-list :campaigns="store.campaigns" @dup="c => go('#/line/' + duplicate(c).id + '/brief')" @del="askDelete" @cancel="cancelSchedule"/>
+  </section>`,
+})
+
+app.component('NetworkMap', {
+  props: { campaigns: Array },
+  setup(p) {
+    const g = computed(() => {
+      const n = Math.max(p.campaigns.length, 1)
+      if (!store.narrow) {
+        const W = 1000, left = 250, right = 50, top = 104, gap = 76
+        const colX = i => left + i * (W - left - right) / 5
+        return { W, H: top + (n - 1) * gap + 52, horiz: true, colX, P: (i, k) => [colX(i), top + k * gap] }
+      }
+      const W = 400, left = 150, top = 92, rowH = 84
+      const gap = Math.min(54, (W - left - 30) / Math.max(n - 1, 1))
+      const rowY = i => top + i * rowH
+      return { W, H: top + 5 * rowH + 30, horiz: false, rowY, left, P: (i, k) => [left + 10 + k * gap, rowY(i)] }
+    })
+    const maxN = computed(() => Math.max(1, ...p.campaigns.map(c => funnel(c.rule).n)))
+    const thick = c => 4 + 10 * Math.sqrt(funnel(c.rule).n / maxN.value)
+    const seg = (a, b) => 'M' + a[0] + ' ' + a[1] + 'L' + b[0] + ' ' + b[1]
+    const shift = (pt, d) => g.value.horiz ? [pt[0], pt[1] + d] : [pt[0] + d, pt[1]]
+    const tag = c => {
+      const st = c.stats
+      if (c.status === 'sending') return t('s_sending') + ' ⋅ ' + pctFmt(st.delivered / Math.max(st.total, 1), 0)
+      if (c.status === 'finished') return t('ctr') + ' ' + pctFmt((st.clicks.A + st.clicks.B) / Math.max(st.delivered, 1))
+      if (c.status === 'scheduled') return timeFmt(c.schedule.at)
+      return t('s_draft')
+    }
+    const short = s => s.length > 21 ? s.slice(0, 20) + '…' : s
+    const open = (c, i) => { if (i <= c.reached) go('#/line/' + c.id + '/' + STEPS[i]) }
+    return { g, thick, seg, shift, tag, short, open }
+  },
+  template: `<svg class="netmap" :viewBox="'0 0 ' + g.W + ' ' + g.H" role="group" :aria-label="t('mapAria')">
+    <template v-if="g.horiz">
+      <g v-for="(s, i) in STEPS" :key="s">
+        <line class="col-guide" :x1="g.colX(i)" :x2="g.colX(i)" y1="66" :y2="g.H - 10"/>
+        <g :transform="'translate(' + (g.colX(i) - 15) + ',8)'" color="#141414"><rect width="30" height="30" rx="4" fill="#141414"/><g transform="translate(5,5) scale(.8333)" color="#fff"><pictogram :name="s" width="24" height="24"/></g></g>
+        <text class="col-lbl" :x="g.colX(i)" y="58" text-anchor="middle">{{ t('st_' + s) }}</text>
+      </g>
+    </template>
+    <template v-else>
+      <g v-for="(s, i) in STEPS" :key="s">
+        <line class="col-guide" x1="8" :x2="g.W - 8" :y1="g.rowY(i)" :y2="g.rowY(i)"/>
+        <g :transform="'translate(8,' + (g.rowY(i) - 15) + ')'"><rect width="30" height="30" rx="4" fill="#141414"/><g transform="translate(5,5) scale(.8333)" color="#fff"><pictogram :name="s" width="24" height="24"/></g></g>
+        <text class="col-lbl" x="46" :y="g.rowY(i) + 6" style="font-size:17px">{{ t('st_' + s) }}</text>
+      </g>
+    </template>
+
+    <g v-for="(c, k) in campaigns" :key="c.id">
+      <!-- planned stretch -->
+      <path v-if="c.reached < 5" :d="seg(g.P(c.reached, k), g.P(5, k))" :stroke="c.color" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" fill="none"/>
+      <!-- travelled stretch; parallel tracks after an A/B interchange -->
+      <template v-if="c.ab.on && c.reached > 3">
+        <path :d="seg(g.P(0, k), g.P(3, k))" :stroke="c.color" :stroke-width="thick(c)" stroke-linecap="round" fill="none"/>
+        <path :d="seg(shift(g.P(3, k), -thick(c) / 4 - 1.5), shift(g.P(c.reached, k), -thick(c) / 4 - 1.5))" :stroke="c.color" :stroke-width="thick(c) / 2" stroke-linecap="round" fill="none"/>
+        <path :d="seg(shift(g.P(3, k), thick(c) / 4 + 1.5), shift(g.P(c.reached, k), thick(c) / 4 + 1.5))" :stroke="c.color" :stroke-width="thick(c) / 2" stroke-linecap="round" fill="none"/>
+      </template>
+      <path v-else-if="c.reached > 0" :d="seg(g.P(0, k), g.P(c.reached, k))" :stroke="c.color" :stroke-width="thick(c)" stroke-linecap="round" fill="none"/>
+      <train-run v-if="c.status === 'sending'" :a="g.P(3, k)" :b="g.P(5, k)" :trains="c.trains" :off="thick(c) / 2 + 5" :r="5"/>
+      <!-- stations -->
+      <g v-for="(s, i) in STEPS" :key="s" class="stn" :role="i <= c.reached ? 'button' : null" :tabindex="i <= c.reached ? 0 : null"
+         :aria-label="i <= c.reached ? c.code + ' ' + c.name + ': ' + t('st_' + s) : null"
+         @click="open(c, i)" @keydown.enter.prevent="open(c, i)" @keydown.space.prevent="open(c, i)">
+        <rect v-if="c.ab.on && i === 3" class="hit" :x="g.P(i, k)[0] - (g.horiz ? 9 : thick(c) / 2 + 9)" :y="g.P(i, k)[1] - (g.horiz ? thick(c) / 2 + 9 : 9)"
+          :width="g.horiz ? 18 : thick(c) + 18" :height="g.horiz ? thick(c) + 18 : 18" rx="9" fill="#fff" stroke="#141414" stroke-width="3.5"/>
+        <template v-else-if="i === c.reached">
+          <circle class="hit ring" :cx="g.P(i, k)[0]" :cy="g.P(i, k)[1]" :r="thick(c) / 2 + 9" fill="#fff" :stroke="c.color" stroke-width="4"/>
+          <circle :cx="g.P(i, k)[0]" :cy="g.P(i, k)[1]" :r="thick(c) / 2 + 3" fill="#141414"/>
+        </template>
+        <circle v-else-if="i < c.reached" class="hit" :cx="g.P(i, k)[0]" :cy="g.P(i, k)[1]" :r="Math.max(6, thick(c) / 2 + 1)" fill="#fff" stroke="#141414" stroke-width="3"/>
+        <circle v-else :cx="g.P(i, k)[0]" :cy="g.P(i, k)[1]" r="4" fill="#fff" :stroke="c.color" stroke-width="2.5"/>
+      </g>
+      <!-- label -->
+      <template v-if="g.horiz">
+        <g style="cursor:pointer" @click="open(c, c.reached)">
+          <circle cx="26" :cy="g.P(0, k)[1]" r="17" :fill="c.color"/>
+          <text x="26" :y="g.P(0, k)[1] + 5" text-anchor="middle" :fill="c.ink" style="font-size:14px;font-weight:900">{{ c.code }}</text>
+          <text class="name" x="52" :y="g.P(0, k)[1] + 5">{{ short(c.name) }}</text>
+        </g>
+        <text class="tag" :x="g.P(c.reached, k)[0]" :y="g.P(c.reached, k)[1] - thick(c) / 2 - 16" text-anchor="middle">{{ tag(c) }}</text>
+      </template>
+      <template v-else>
+        <circle :cx="g.P(0, k)[0]" cy="30" r="17" :fill="c.color"/>
+        <text :x="g.P(0, k)[0]" y="35" text-anchor="middle" :fill="c.ink" style="font-size:14px;font-weight:900">{{ c.code }}</text>
+        <path :d="seg([g.P(0, k)[0], 47], g.P(0, k))" :stroke="c.color" stroke-width="2" stroke-dasharray="2 4"/>
+      </template>
+    </g>
+  </svg>`,
+})
+
+app.component('CampaignList', {
+  props: { campaigns: Array },
+  emits: ['dup', 'del', 'cancel'],
+  setup() {
+    const aud = c => funnel(c.rule)
+    const result = c => {
+      const st = c.stats
+      if (c.status === 'finished') return fmt(st.delivered) + ' ' + t('delivered') + ' ⋅ ' + t('ctr') + ' ' + pctFmt((st.clicks.A + st.clicks.B) / Math.max(st.delivered, 1))
+      if (c.status === 'sending') return t('progress', { n: Math.round(100 * st.delivered / Math.max(st.total, 1)) })
+      if (c.status === 'scheduled') return t('departs', { time: timeFmt(c.schedule.at) })
+      return t('st_' + STEPS[c.reached])
+    }
+    return { aud, result, canDelete, STEPS }
+  },
+  template: `<TransitionGroup name="lst" tag="ul" class="lines">
+    <li v-for="c in campaigns" :key="c.id" class="line-row">
+      <line-bullet :c="c"/>
+      <div style="min-width:0">
+        <h3><a :href="'#/line/' + c.id + '/' + STEPS[c.reached]">{{ c.name }}</a></h3>
+        <p class="sub">{{ c.brief || t('none') }}</p>
+      </div>
+      <div class="c-st"><status-pill :c="c"/></div>
+      <p class="num c-aud"><b>{{ fmt(aud(c).n) }}</b> {{ t('people') }} ⋅ {{ t('sms') }} {{ fmt(aud(c).sms) }} ⋅ {{ t('email') }} {{ fmt(aud(c).email) }}</p>
+      <p class="num c-res">{{ result(c) }}</p>
+      <div class="acts">
+        <a class="iconbtn" :href="'#/line/' + c.id + '/' + STEPS[c.reached]" :aria-label="t('edit') + ': ' + c.name" :title="t('edit')"><pictogram name="brief"/></a>
+        <button class="iconbtn" type="button" @click="$emit('dup', c)" :aria-label="t('dup') + ': ' + c.name" :title="t('dup')"><pictogram name="copy"/></button>
+        <button v-if="c.status === 'scheduled'" class="iconbtn" type="button" @click="$emit('cancel', c)" :aria-label="t('cancelSched') + ': ' + c.name" :title="t('cancelSched')"><pictogram name="x"/></button>
+        <button class="iconbtn danger" type="button" :disabled="!canDelete(c)" @click="$emit('del', c)" :aria-label="t('del') + ': ' + c.name" :title="canDelete(c) ? t('del') : t('delOnly')"><pictogram name="trash"/></button>
+      </div>
+    </li>
+  </TransitionGroup>`,
+})
+
+app.component('ConfirmDialog', {
+  setup() {
+    const no = ref(null)
+    watch(() => store.confirm, v => { if (v) nextTick(() => no.value && no.value.focus()) })
+    const close = () => { store.confirm = null }
+    const yes = () => { store.confirm.run(); close() }
+    return { no, close, yes }
+  },
+  template: `<Transition name="view"><div v-if="store.confirm" class="scrim" @click.self="close" @keydown.esc="close">
+    <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-h" aria-describedby="dlg-p">
+      <h2 id="dlg-h">{{ store.confirm.title }}</h2><p id="dlg-p">{{ store.confirm.text }}</p>
+      <div class="row"><button ref="no" class="btn" type="button" @click="close">{{ t('no') }}</button><button class="btn primary" type="button" @click="yes">{{ store.confirm.yes }}</button></div>
+    </div></div></Transition>`,
+})
+
+/* ── composer ── */
+app.component('Composer', {
+  props: { c: Object, step: String },
+  setup(p) {
+    const idx = computed(() => STEPS.indexOf(p.step))
+    const canGo = i => i <= p.c.reached || (p.c.status === 'draft' && i === p.c.reached + 1 && i <= 3)
+    const goStep = s => go('#/line/' + p.c.id + '/' + s)
+    const locked = computed(() => p.c.status !== 'draft')
+    const f = computed(() => funnel(p.c.rule))
+    watch(() => p.step, s => {
+      const i = STEPS.indexOf(s)
+      if (!canGo(i)) { location.replace('#/line/' + p.c.id + '/' + STEPS[p.c.reached]); return }
+      if (p.c.status === 'draft' && i > p.c.reached) p.c.reached = i
+    }, { immediate: true })
+    watch(() => p.c.status, (s, old) => { if (s === 'finished' && old === 'sending' && p.step === 'sending') location.replace('#/line/' + p.c.id + '/done') })
+    const dup = () => go('#/line/' + duplicate(p.c).id + '/brief')
+    return { idx, canGo, goStep, locked, f, dup, cancelSchedule }
+  },
+  template: `<section :style="{ '--line': c.color }">
+    <div class="c-head">
+      <line-bullet :c="c" size="lg"/>
+      <div class="nm">
+        <input class="line-name" type="text" v-model="c.name" :aria-label="t('name')" :disabled="locked">
+        <div class="meta"><status-pill :c="c"/><span><b>{{ fmt(f.n) }}</b> {{ t('people') }} ⋅ {{ t('sms') }} {{ fmt(f.sms) }} ⋅ {{ t('email') }} {{ fmt(f.email) }}</span></div>
+      </div>
+    </div>
+    <nav :aria-label="t('stations')">
+      <ol class="stepline">
+        <div class="rail" aria-hidden="true"><i :style="{ width: (c.reached / 5 * 100) + '%' }"></i></div>
+        <li v-for="(s, i) in STEPS" :key="s" :class="{ reached: i <= c.reached, here: i === idx }">
+          <button type="button" :disabled="!canGo(i)" :aria-current="i === idx ? 'step' : null" @click="goStep(s)">
+            <span class="dot"><pictogram :name="s"/></span>
+            <span class="lbl">{{ t('st_' + s) }}</span>
+            <span v-if="i === idx" class="you">{{ t('youAreHere') }}</span>
+          </button>
+        </li>
+      </ol>
+    </nav>
+    <div v-if="c.status === 'scheduled'" class="notice" :style="{ borderLeftColor: c.color }" role="status">
+      <pictogram name="clock" style="width:22px;height:22px"/><p>{{ t('lockSched', { time: timeFmt(c.schedule.at) }) }}</p>
+      <button class="btn small" type="button" @click="cancelSchedule(c)">{{ t('cancelSched') }}</button>
+    </div>
+    <div v-else-if="locked && idx < 4" class="notice" :style="{ borderLeftColor: c.color }" role="status">
+      <pictogram name="alert" style="width:22px;height:22px"/><p>{{ t('lockRun') }}</p>
+      <button class="btn small" type="button" @click="dup"><pictogram name="copy"/>{{ t('dup') }}</button>
+    </div>
+    <Transition name="step" mode="out-in">
+      <brief-step v-if="step === 'brief'" key="b" :c="c" :locked="locked" @generated="goStep('audience')"/>
+      <div v-else-if="step === 'audience'" key="a">
+        <audience-filter v-model="c.rule" :color="c.color" :locked="locked"/>
+      </div>
+      <draft-step v-else-if="step === 'draft'" key="d" :c="c" :locked="locked"/>
+      <approve-step v-else-if="step === 'approve'" key="ap" :c="c" :locked="locked" @departed="goStep('sending')"/>
+      <live-send v-else key="l" :c="c" :step="step"/>
+    </Transition>
+    <div class="stepnav">
+      <button v-if="idx > 0" class="btn" type="button" :disabled="!canGo(idx - 1)" @click="goStep(STEPS[idx - 1])"><pictogram name="left"/>{{ t('prev') }}: {{ t('st_' + STEPS[idx - 1]) }}</button><span v-else></span>
+      <button v-if="idx < 5 && canGo(idx + 1)" class="btn primary" type="button" @click="goStep(STEPS[idx + 1])">{{ t('next') }}: {{ t('st_' + STEPS[idx + 1]) }}<pictogram name="right"/></button>
+    </div>
+  </section>`,
+})
+
+function describe(c) {
+  const tr = store.ui === 'tr'
+  if (c.type === 'city') return c.cities.length ? t('city') + ': ' + c.cities.join(', ') : t('allCities')
+  if (c.type === 'age') return t('age') + ' ' + (c.op === 'gte' ? '≥ ' + c.min : c.op === 'lte' ? '≤ ' + c.max : c.min + '–' + c.max)
+  if (c.type === 'lang') return t('lang') + ': ' + t('l_' + c.lang)
+  const verbs = tr
+    ? { cart_add: ['sepete ürün ekledi', 'sepete ürün eklemedi'], purchase: ['alışveriş yaptı', 'alışveriş yapmadı'], product_view: ['ürün görüntüledi', 'ürün görüntülemedi'] }
+    : { cart_add: ['Added to cart', 'Did not add to cart'], purchase: ['Purchased', 'Did not purchase'], product_view: ['Viewed a product', 'Did not view a product'] }
+  const v = verbs[c.event][c.did ? 0 : 1]
+  return tr ? 'Son ' + c.days + ' günde ' + v : v + ' in the last ' + c.days + ' days'
+}
+const TYPE_ICON = { city: 'city', age: 'age', lang: 'lang', event: 'event' }
+
+app.component('BriefStep', {
+  props: { c: Object, locked: Boolean },
+  emits: ['generated'],
+  setup(p, { emit }) {
+    const busy = ref(false)
+    let timer
+    const gen = () => {
+      busy.value = true
+      timer = setTimeout(() => {
+        const g = draftFromBrief(p.c.brief)
+        p.c.rule = g.rule; p.c.content = g.content; p.c.generated = true
+        if (p.c.name === I18N.tr.newName || p.c.name === I18N.en.newName) p.c.name = p.c.brief.split(/[.,]/)[0].slice(0, 40)
+        busy.value = false
+        emit('generated')
+      }, store.reduce ? 200 : 1200)
+    }
+    onBeforeUnmount(() => clearTimeout(timer))
+    return { busy, gen, SAMPLE, describe, TYPE_ICON }
+  },
+  template: `<div class="grid2">
+    <div class="platform">
+      <div class="ph"><span class="tile"><pictogram name="brief"/></span><div><h2>{{ t('briefH') }}</h2><p>{{ t('briefSub') }}</p></div></div>
+      <label for="brief">{{ t('briefLabel') }}</label>
+      <textarea id="brief" v-model="c.brief" rows="6" :disabled="locked" style="margin-top:6px"></textarea>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" type="button" :disabled="locked" @click="c.brief = SAMPLE">{{ t('sample') }}</button>
+        <button class="btn primary" type="button" :disabled="busy || locked || !c.brief.trim()" @click="gen">
+          <span v-if="busy" class="thinking" role="status">{{ t('thinking') }} <i></i><i></i><i></i></span>
+          <template v-else>{{ t('generate') }}</template>
+        </button>
+      </div>
+      <p class="hint" style="margin-top:12px">{{ t('briefHint') }}</p>
+    </div>
+    <aside class="platform">
+      <div class="ph"><span class="tile"><pictogram name="audience"/></span><h2>{{ t('ruleH') }}</h2></div>
+      <ul v-if="c.rule.length" class="rule-list" :style="{ '--line': c.color }">
+        <li v-for="r in c.rule" :key="r.key">{{ describe(r) }}</li>
+      </ul>
+      <p v-else class="hint">{{ t('ruleEmpty') }}</p>
+      <ul class="checks">
+        <li class="ok"><pictogram name="check"/>{{ t('chk1') }}</li>
+        <li class="ok"><pictogram name="check"/>{{ t('chk2') }}</li>
+        <li class="ok"><pictogram name="check"/>{{ t('chk3') }}</li>
+      </ul>
+    </aside>
+  </div>`,
+})
+
+/* ── audience filter as a branch diagram ── */
+app.component('AudienceFilter', {
+  props: { modelValue: Array, color: String, locked: Boolean },
+  emits: ['update:modelValue'],
+  setup(p, { emit }) {
+    const f = computed(() => funnel(p.modelValue))
+    const w = n => (4 + 26 * Math.sqrt(n / 5000)) + 'px'
+    const update = (i, v) => { const a = p.modelValue.slice(); a[i] = v; emit('update:modelValue', a) }
+    const remove = i => emit('update:modelValue', p.modelValue.filter((_, j) => j !== i))
+    const DEF = {
+      city: () => ({ type: 'city', cities: ['İstanbul'] }), age: () => ({ type: 'age', op: 'between', min: 25, max: 45 }),
+      lang: () => ({ type: 'lang', lang: 'tr' }), event: () => ({ type: 'event', event: 'cart_add', did: true, days: 30 }),
+    }
+    const add = type => emit('update:modelValue', [...p.modelValue, { key: k(), ...DEF[type]() }])
+    const sample = computed(() => f.value.pool.slice(0, 8))
+    return { f, w, update, remove, add, sample, describe, TYPE_ICON }
+  },
+  template: `<div class="aud" :style="{ '--line': color }">
+    <div class="platform">
+      <div class="ph"><span class="tile"><pictogram name="audience"/></span><div><h2>{{ t('audH') }}</h2><p>{{ t('audSub') }}</p></div></div>
+      <div class="stop origin">
+        <div class="track" aria-hidden="true"><span class="down" :style="{ width: w(5000) }"></span><span class="stn"></span></div>
+        <div class="stop-body"><div class="stop-head"><h3>{{ t('allRiders') }}</h3></div><p class="onboard"><b>{{ fmt(5000) }}</b> {{ t('boarded') }}</p></div>
+      </div>
+      <TransitionGroup name="stop" tag="ol" class="branch">
+        <li v-for="(c, i) in modelValue" :key="c.key" class="stop">
+          <div class="track" aria-hidden="true">
+            <span class="up" :style="{ width: w(f.steps[i].before) }"></span>
+            <span class="down" :style="{ width: w(f.steps[i].after) }"></span>
+            <span v-if="f.steps[i].off" class="exit"></span>
+            <span class="stn"></span>
+          </div>
+          <div class="stop-body">
+            <div class="stop-head">
+              <h3>{{ describe(c) }}</h3>
+              <span class="off"><pictogram name="exit"/>−{{ fmt(f.steps[i].off) }} {{ t('gotOff') }}</span>
+              <button v-if="!locked" class="iconbtn" type="button" @click="remove(i)" :aria-label="t('remove') + ': ' + describe(c)" :title="t('remove')"><pictogram name="x"/></button>
+            </div>
+            <condition-editor :model-value="c" @update:model-value="v => update(i, v)" :disabled="locked"/>
+            <p class="onboard" aria-live="polite">{{ t('onboard') }}: <b>{{ fmt(f.steps[i].after) }}</b></p>
+          </div>
+        </li>
+      </TransitionGroup>
+      <div v-if="!locked" class="stop add">
+        <div class="track" aria-hidden="true"><span class="up" :style="{ width: w(f.n) }"></span></div>
+        <div class="addbar" role="group" :aria-label="t('addStop')">
+          <button v-for="ty in ['city', 'age', 'lang', 'event']" :key="ty" class="btn small" type="button" @click="add(ty)"><pictogram name="plus"/>{{ t('add_' + ty) }}</button>
+        </div>
+      </div>
+      <div class="stop terminus">
+        <div class="track" aria-hidden="true"><span class="up" :style="{ width: w(f.n) }"></span><span class="stn"></span></div>
+        <div class="stop-body" aria-live="polite">
+          <h3 style="font-size:15px;font-weight:800;color:var(--ink-2)">{{ t('terminus') }}</h3>
+          <p class="big-count">{{ fmt(f.n) }} <span style="font-size:18px;font-weight:700">{{ t('people') }}</span></p>
+          <p class="hint" style="margin-top:8px">{{ t('perChannel') }}</p>
+          <div class="platforms">
+            <div><pictogram name="sms"/><span>{{ t('sms') }}</span><b>{{ fmt(f.sms) }}</b></div>
+            <div><pictogram name="email"/><span>{{ t('email') }}</span><b>{{ fmt(f.email) }}</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="platform">
+      <div class="ph"><span class="tile"><pictogram name="audience"/></span><div><h2>{{ t('sampleH') }}</h2><p>{{ t('sampleSub', { n: sample.length }) }}</p></div></div>
+      <TransitionGroup v-if="sample.length" name="lst" tag="ul" class="riders">
+        <li v-for="u in sample" :key="u.id">
+          <span class="who">{{ u.first }} {{ u.last }}</span>
+          <span class="where">{{ u.city }} ⋅ {{ u.age }} ⋅ {{ u.lang.toUpperCase() }}</span>
+          <span class="consent">
+            <span class="cbadge" :class="{ no: !u.sms }"><pictogram name="sms"/>{{ t('sms') }}</span>
+            <span class="cbadge" :class="{ no: !u.email }"><pictogram name="email"/>{{ t('email') }}</span>
+          </span>
+        </li>
+      </TransitionGroup>
+      <p v-else class="hint">{{ t('noRiders') }}</p>
+    </aside>
+  </div>`,
+})
+
+app.component('ConditionEditor', {
+  props: { modelValue: Object, disabled: Boolean },
+  emits: ['update:modelValue'],
+  setup(p, { emit }) {
+    const set = patch => emit('update:modelValue', { ...p.modelValue, ...patch })
+    const toggle = city => {
+      const cs = p.modelValue.cities
+      set({ cities: cs.includes(city) ? cs.filter(x => x !== city) : [...cs, city] })
+    }
+    const num = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(+v || lo)))
+    const id = 'c' + Math.random().toString(36).slice(2, 7)
+    return { set, toggle, num, id, CITIES, EVENTS }
+  },
+  template: `<div class="cond">
+    <fieldset v-if="modelValue.type === 'city'" style="border:0;padding:0;margin:0">
+      <legend class="sr">{{ t('cities') }}</legend>
+      <div class="chips"><button v-for="ct in CITIES" :key="ct" type="button" class="chip" :disabled="disabled" :aria-pressed="modelValue.cities.includes(ct)" @click="toggle(ct)">{{ ct }}</button></div>
+    </fieldset>
+    <template v-else-if="modelValue.type === 'age'">
+      <div class="f s"><label :for="id + 'o'">{{ t('op') }}</label>
+        <select :id="id + 'o'" :value="modelValue.op" :disabled="disabled" @change="set({ op: $event.target.value })">
+          <option value="gte">{{ t('gte') }}</option><option value="lte">{{ t('lte') }}</option><option value="between">{{ t('between') }}</option>
+        </select></div>
+      <div v-if="modelValue.op !== 'lte'" class="f n"><label :for="id + 'a'">{{ t('min') }}</label>
+        <input :id="id + 'a'" type="number" min="18" max="70" :value="modelValue.min" :disabled="disabled" @change="set({ min: num($event.target.value, 18, 70) })"></div>
+      <div v-if="modelValue.op !== 'gte'" class="f n"><label :for="id + 'b'">{{ t('max') }}</label>
+        <input :id="id + 'b'" type="number" min="18" max="70" :value="modelValue.max" :disabled="disabled" @change="set({ max: num($event.target.value, 18, 70) })"></div>
+    </template>
+    <div v-else-if="modelValue.type === 'lang'" class="seg" role="group" :aria-label="t('lang')">
+      <button v-for="l in ['tr', 'en']" :key="l" type="button" :disabled="disabled" :aria-pressed="modelValue.lang === l" @click="set({ lang: l })">{{ t('l_' + l) }}</button>
+    </div>
+    <template v-else>
+      <div class="f s" style="width:130px"><label :for="id + 'd'">{{ t('doneQ') }}</label>
+        <select :id="id + 'd'" :value="modelValue.did ? '1' : '0'" :disabled="disabled" @change="set({ did: $event.target.value === '1' })">
+          <option value="1">{{ t('did') }}</option><option value="0">{{ t('didnt') }}</option></select></div>
+      <div class="f s"><label :for="id + 'e'">{{ t('event') }}</label>
+        <select :id="id + 'e'" :value="modelValue.event" :disabled="disabled" @change="set({ event: $event.target.value })">
+          <option v-for="e in EVENTS" :key="e" :value="e">{{ t('ev_' + e) }}</option></select></div>
+      <div class="f n"><label :for="id + 'n'">{{ t('days') }}</label>
+        <input :id="id + 'n'" type="number" min="1" max="365" :value="modelValue.days" :disabled="disabled" @change="set({ days: num($event.target.value, 1, 365) })"></div>
+    </template>
+  </div>`,
+})
+
+/* ── copy ── */
+app.component('CopyField', {
+  props: { modelValue: String, label: String, max: Number, sms: Boolean, rows: { type: Number, default: 1 }, longest: Object, disabled: Boolean, id: String },
+  emits: ['update:modelValue'],
+  setup(p, { emit }) {
+    const el = ref(null)
+    const filled = computed(() => render(p.modelValue, p.longest))
+    const len = computed(() => [...filled.value].length)
+    const enc = computed(() => p.sms ? encoding(filled.value) : null)
+    const errors = computed(() => copyErrors(p.modelValue, p.max, p.longest))
+    const insert = tok => {
+      const ta = el.value, v = p.modelValue || ''
+      const s = ta ? ta.selectionStart : v.length, e = ta ? ta.selectionEnd : v.length
+      emit('update:modelValue', v.slice(0, s) + tok + v.slice(e))
+      nextTick(() => { if (ta) { ta.focus(); ta.setSelectionRange(s + tok.length, s + tok.length) } })
+    }
+    return { el, len, enc, errors, insert }
+  },
+  template: `<div class="field" :class="{ bad: errors.length }">
+    <div class="field-top"><label :for="id">{{ label }}</label>
+      <span class="meter" :id="id + '-m'">{{ len }} / {{ max }}<template v-if="sms"> ⋅ {{ enc.enc }} ⋅ {{ t('parts', { n: enc.segments }) }}</template></span></div>
+    <textarea v-if="rows > 1" :id="id" ref="el" :rows="rows" :value="modelValue" :disabled="disabled" :aria-describedby="id + '-m'" @input="$emit('update:modelValue', $event.target.value)"></textarea>
+    <input v-else :id="id" ref="el" type="text" :value="modelValue" :disabled="disabled" :aria-describedby="id + '-m'" @input="$emit('update:modelValue', $event.target.value)">
+    <div class="bar" aria-hidden="true"><i :style="{ width: Math.min(100, len / max * 100) + '%' }"></i></div>
+    <div v-if="!disabled" class="tok"><span>{{ t('insert') }}</span>
+      <button type="button" @click="insert('{' + '{first_name}' + '}')" v-pre>{{first_name}}</button>
+      <button type="button" @click="insert('{' + '{city}' + '}')" v-pre>{{city}}</button>
+    </div>
+    <p v-for="(e, i) in errors" :key="i" class="err" role="alert">{{ t(e[0], e[1]) }}</p>
+  </div>`,
+})
+
+app.component('SmsPreview', {
+  props: { text: String, enc: Object, who: String },
+  template: `<div class="phone" role="img" :aria-label="t('sms') + ': ' + text">
+    <div class="notch"></div><p class="from">LALE MARKET</p><p class="when">{{ t('today') }} 14:02 ⋅ {{ who }}</p>
+    <div class="bubble">{{ text }}</div>
+    <p class="foot">{{ enc.enc }} ⋅ {{ t('parts', { n: enc.segments }) }}</p>
+  </div>`,
+})
+app.component('EmailPreview', {
+  props: { subject: String, body: String, who: String },
+  template: `<article class="mail">
+    <div class="mh"><span>{{ t('from') }}: <b>Lale Market</b> &lt;kampanya@lalemarket.example&gt;</span><span>{{ t('to') }}: <b>{{ who }}</b></span></div>
+    <h3 class="subj">{{ subject }}</h3><div class="body">{{ body }}</div>
+  </article>`,
+})
+
+app.component('AbPanel', {
+  props: { c: Object, longest: Object, locked: Boolean },
+  setup(p) {
+    const setOn = v => { p.c.ab.on = v; if (v && !p.c.ab.b.tr && !p.c.ab.b.en) p.c.ab.b = abSeed(p.c, p.c.ab.element) }
+    const setEl = el => { p.c.ab.element = el; p.c.ab.b = abSeed(p.c, el) }
+    const same = computed(() => ['tr', 'en'].filter(l => (p.c.ab.b[l] || '').trim() === (p.c.content[l][p.c.ab.element] || '').trim()))
+    return { setOn, setEl, same, MAX }
+  },
+  template: `<section class="ab">
+    <div class="ab-head"><span class="tile"><pictogram name="split"/></span><h3>{{ t('abH') }}</h3>
+      <label class="switch"><input type="checkbox" :checked="c.ab.on" :disabled="locked" @change="setOn($event.target.checked)">{{ t('abOn') }}</label></div>
+    <p class="hint" style="margin-top:6px">{{ t('abSub') }}</p>
+    <template v-if="c.ab.on">
+      <fieldset class="radios"><legend>{{ t('abEl') }}</legend>
+        <label v-for="el in ['sms', 'subject', 'body']" :key="el"><input type="radio" name="abel" :value="el" :checked="c.ab.element === el" :disabled="locked" @change="setEl(el)">{{ t('el_' + el) }}</label>
+      </fieldset>
+      <copy-field v-for="l in ['tr', 'en']" :key="l + c.ab.element" :id="'ab-' + l" :label="'B ⋅ ' + l.toUpperCase() + ' ⋅ ' + t('el_' + c.ab.element)" v-model="c.ab.b[l]"
+        :max="MAX[c.ab.element]" :sms="c.ab.element === 'sms'" :rows="c.ab.element === 'subject' ? 1 : c.ab.element === 'sms' ? 3 : 6" :longest="longest" :disabled="locked"/>
+      <p v-for="l in same" :key="l" class="err" role="alert">{{ t('abSame', { lang: l.toUpperCase() }) }}</p>
+    </template>
+  </section>`,
+})
+
+app.component('DraftStep', {
+  props: { c: Object, locked: Boolean },
+  setup(p) {
+    const lang = ref('tr')
+    const variant = ref('A')
+    const f = computed(() => funnel(p.c.rule))
+    const longest = computed(() => longestOf(f.value.pool))
+    const person = computed(() => f.value.pool.find(u => u.lang === lang.value) || f.value.pool[0] || { first: 'Ayşe', last: 'Yılmaz', city: 'İstanbul' })
+    const vals = computed(() => ({ first_name: person.value.first, city: person.value.city }))
+    const pick = el => (p.c.ab.on && variant.value === 'B' && p.c.ab.element === el) ? p.c.ab.b[lang.value] : p.c.content[lang.value][el]
+    const sms = computed(() => render(pick('sms'), vals.value))
+    const enc = computed(() => encoding(sms.value))
+    const tabs = ref(null)
+    const keyTab = e => { lang.value = lang.value === 'tr' ? 'en' : 'tr'; nextTick(() => tabs.value.querySelector('[aria-selected="true"]').focus()) }
+    return { lang, variant, longest, person, vals, pick, sms, enc, render, MAX, tabs, keyTab }
+  },
+  template: `<div class="draft">
+    <div class="platform">
+      <div class="ph"><span class="tile"><pictogram name="draft"/></span><div><h2>{{ t('draftH') }}</h2><p>{{ t('draftSub') }}</p></div></div>
+      <div class="tabs" role="tablist" :aria-label="t('copyLang')" ref="tabs" @keydown.left.prevent="keyTab" @keydown.right.prevent="keyTab">
+        <button v-for="l in ['tr', 'en']" :key="l" role="tab" type="button" :id="'tab-' + l" :aria-selected="lang === l" :aria-controls="'pan-' + l" :tabindex="lang === l ? 0 : -1" @click="lang = l">{{ l === 'tr' ? 'Türkçe' : 'English' }}</button>
+      </div>
+      <div role="tabpanel" :id="'pan-' + lang" :aria-labelledby="'tab-' + lang">
+        <p class="hint" style="margin-bottom:12px">{{ t('measured', { a: longest.first_name, b: longest.city }) }}</p>
+        <copy-field :id="'sms-' + lang" :label="t('smsBody')" v-model="c.content[lang].sms" :max="MAX.sms" sms :rows="3" :longest="longest" :disabled="locked"/>
+        <copy-field :id="'subj-' + lang" :label="t('subject')" v-model="c.content[lang].subject" :max="MAX.subject" :longest="longest" :disabled="locked"/>
+        <copy-field :id="'body-' + lang" :label="t('body')" v-model="c.content[lang].body" :max="MAX.body" :rows="8" :longest="longest" :disabled="locked"/>
+      </div>
+      <ab-panel :c="c" :longest="longest" :locked="locked"/>
+    </div>
+    <div class="previews">
+      <div class="pv-head">
+        <div><h2 style="font-size:20px;font-weight:800">{{ t('pvH') }} ⋅ {{ lang.toUpperCase() }}</h2><p class="hint">{{ t('pvFor') }}: {{ person.first }}, {{ person.city }}</p></div>
+        <div v-if="c.ab.on" class="seg" role="group" :aria-label="t('variant')">
+          <button v-for="v in ['A', 'B']" :key="v" type="button" :aria-pressed="variant === v" @click="variant = v">{{ t('variant') }} {{ v }}</button>
+        </div>
+      </div>
+      <sms-preview :text="sms" :enc="enc" :who="person.first + ' ' + person.last"/>
+      <email-preview :subject="render(pick('subject'), vals)" :body="render(pick('body'), vals)" :who="person.first + ' ' + person.last"/>
+    </div>
+  </div>`,
+})
+
+/* ── approve + timetable ── */
+app.component('ScheduleField', {
+  props: { modelValue: Object, disabled: Boolean, c: Object },
+  emits: ['update:modelValue'],
+  setup(p, { emit }) {
+    const now = ref(Date.now())
+    const iv = setInterval(() => { now.value = Date.now() }, 15000)
+    onBeforeUnmount(() => clearInterval(iv))
+    const local = computed({
+      get: () => toLocalInput(p.modelValue.at),
+      set: v => { if (v) emit('update:modelValue', { ...p.modelValue, at: fromLocalInput(v) }) },
+    })
+    const err = computed(() => {
+      if (p.modelValue.mode !== 'later') return ''
+      const d = p.modelValue.at - now.value
+      return d < 60e3 ? 'e_soon' : d > 30 * 86400e3 ? 'e_far' : ''
+    })
+    const deps = computed(() => {
+      const list = store.campaigns.filter(x => x.status === 'scheduled' && x.id !== p.c.id).map(x => ({ c: x, at: x.schedule.at, mine: false }))
+      if (p.modelValue.mode === 'later' && !err.value) list.push({ c: p.c, at: p.modelValue.at, mine: true })
+      return list.sort((a, b) => a.at - b.at)
+    })
+    const set = mode => emit('update:modelValue', { ...p.modelValue, mode })
+    return { local, err, deps, set, min: computed(() => toLocalInput(now.value + 60e3)), max: computed(() => toLocalInput(now.value + 30 * 86400e3)), funnel }
+  },
+  template: `<div>
+    <div class="when-opts" role="radiogroup" :aria-label="t('whenH')">
+      <label class="opt"><input type="radio" name="when" :checked="modelValue.mode === 'now'" :disabled="disabled" @change="set('now')"><span><span class="t">{{ t('now') }}</span><br><span class="d">{{ t('nowD') }}</span></span></label>
+      <label class="opt"><input type="radio" name="when" :checked="modelValue.mode === 'later'" :disabled="disabled" @change="set('later')"><span><span class="t">{{ t('later') }}</span><br><span class="d">{{ t('laterD') }}</span></span></label>
+    </div>
+    <div v-if="modelValue.mode === 'later'" class="field" style="margin-top:12px">
+      <label for="when-at">{{ t('dt') }}</label>
+      <input id="when-at" type="datetime-local" v-model="local" :min="min" :max="max" :disabled="disabled" style="margin-top:5px" :aria-invalid="!!err">
+      <p v-if="err" class="err" role="alert">{{ t(err) }}</p>
+    </div>
+    <h3 style="font-size:16px;font-weight:800;margin-top:18px;display:flex;gap:8px;align-items:center"><pictogram name="clock" style="width:18px;height:18px"/>{{ t('board') }}</h3>
+    <table class="timetable">
+      <thead><tr><th>{{ t('thTime') }}</th><th>{{ t('thLine') }}</th><th class="dir">{{ t('thDir') }}</th><th>{{ t('thPlat') }}</th></tr></thead>
+      <tbody>
+        <tr v-for="d in deps" :key="d.c.id" :class="{ mine: d.mine }">
+          <td class="time">{{ timeFmt(d.at) }}</td>
+          <td><line-bullet :c="d.c"/><span v-if="d.mine" class="sr">{{ t('thisOne') }}</span></td>
+          <td class="dir">{{ d.c.name }}<span v-if="d.mine"> ⋅ {{ t('thisOne') }}</span></td>
+          <td>{{ t('sms') }} {{ fmt(funnel(d.c.rule).sms) }} ⋅ {{ t('email') }} {{ fmt(funnel(d.c.rule).email) }}</td>
+        </tr>
+        <tr v-if="!deps.length"><td colspan="4" class="hint">{{ t('noDeps') }}</td></tr>
+      </tbody>
+    </table>
+  </div>`,
+})
+
+app.component('ApproveStep', {
+  props: { c: Object, locked: Boolean },
+  emits: ['departed'],
+  setup(p, { emit }) {
+    const f = computed(() => funnel(p.c.rule))
+    const longest = computed(() => longestOf(f.value.pool))
+    const copyOk = computed(() => ['tr', 'en'].every(l => ['sms', 'subject', 'body'].every(el => !copyErrors(p.c.content[l][el], MAX[el], longest.value).length)))
+    const abOk = computed(() => !p.c.ab.on || ['tr', 'en'].every(l => !copyErrors(p.c.ab.b[l], MAX[p.c.ab.element], longest.value).length && p.c.ab.b[l].trim() !== p.c.content[l][p.c.ab.element].trim()))
+    const whenOk = computed(() => p.c.schedule.mode === 'now' || (p.c.schedule.at - Date.now() >= 60e3 && p.c.schedule.at - Date.now() <= 30 * 86400e3))
+    const checks = computed(() => [['c_aud', f.value.n > 0], ['c_copy', copyOk.value], ['c_ab', abOk.value], ['c_when', whenOk.value]])
+    const ok = computed(() => checks.value.every(x => x[1]))
+    const approve = () => {
+      if (!ok.value) return
+      if (p.c.schedule.mode === 'later') { p.c.status = 'scheduled'; p.c.reached = 3 }
+      else { p.c.status = 'queued'; startSend(p.c); emit('departed') }
+    }
+    return { f, checks, ok, approve }
+  },
+  template: `<div class="approve">
+    <div class="platform ticket">
+      <div class="ph"><span class="tile"><pictogram name="approve"/></span><div><h2>{{ t('apH') }}</h2><p>{{ t('apSub') }}</p></div></div>
+      <dl>
+        <dt>{{ t('tLine') }}</dt><dd style="display:flex;gap:8px;align-items:center"><line-bullet :c="c"/>{{ c.name }}</dd>
+        <dt>{{ t('tAud') }}</dt><dd>{{ fmt(f.n) }} {{ t('people') }} ⋅ {{ t('sms') }} {{ fmt(f.sms) }} ⋅ {{ t('email') }} {{ fmt(f.email) }}</dd>
+        <dt>{{ t('tLangs') }}</dt><dd>TR {{ fmt(f.tr) }} ⋅ EN {{ fmt(f.n - f.tr) }}</dd>
+        <dt>{{ t('tAb') }}</dt><dd>{{ c.ab.on ? t('el_' + c.ab.element) + ' ⋅ 50/50' : t('tOff') }}</dd>
+      </dl>
+      <h3 style="font-size:16px;font-weight:800;margin-top:18px">{{ t('tChecks') }}</h3>
+      <ul class="checks">
+        <li v-for="ch in checks" :key="ch[0]" :class="ch[1] ? 'ok' : 'no'"><pictogram :name="ch[1] ? 'check' : 'alert'"/>{{ t(ch[0]) }}</li>
+      </ul>
+    </div>
+    <div class="platform">
+      <div class="ph"><span class="tile"><pictogram name="clock"/></span><h2>{{ t('whenH') }}</h2></div>
+      <schedule-field v-model="c.schedule" :c="c" :disabled="locked"/>
+      <div v-if="!locked" style="margin-top:18px">
+        <button class="btn primary" type="button" style="width:100%;min-height:52px;font-size:17px" :disabled="!ok" @click="approve">
+          <pictogram :name="c.schedule.mode === 'now' ? 'sending' : 'clock'"/>{{ c.schedule.mode === 'now' ? t('approveNow') : t('approveLater') }}</button>
+        <p v-if="!ok" class="err" style="margin-top:8px">{{ t('fixFirst') }}</p>
+      </div>
+    </div>
+  </div>`,
+})
+
+/* ── live send ── */
+app.component('LiveSend', {
+  props: { c: Object, step: String },
+  setup(p) {
+    const W = computed(() => store.narrow ? 400 : 1000)
+    const xs = computed(() => store.narrow ? [40, 200, 360] : [90, 500, 910])
+    const Y = 92
+    const frac = computed(() => p.c.stats.delivered / Math.max(p.c.stats.total, 1))
+    const fillX = computed(() => xs.value[0] + (xs.value[2] - xs.value[0]) * frac.value)
+    const verdict = computed(() => abVerdict(p.c.stats))
+    const ctr = (c, n) => pctFmt(c / Math.max(n, 1))
+    const stLbl = i => [t('st_approve'), t('st_sending'), t('st_done')][i]
+    const fs = computed(() => store.narrow ? 19 : 17)
+    return { W, xs, Y, frac, fillX, verdict, ctr, stLbl, fs }
+  },
+  template: `<div :style="{ '--line': c.color }">
+    <div class="ph"><span class="tile"><pictogram :name="step === 'done' ? 'done' : 'sending'"/></span>
+      <div><h2>{{ step === 'done' ? t('doneH') : t('liveH') }}</h2><p>{{ t('dedup') }}</p></div></div>
+    <div class="live-line">
+      <svg :viewBox="'0 0 ' + W + ' 150'" role="img" :aria-label="t('progress', { n: Math.round(frac * 100) })">
+        <path :d="'M' + xs[0] + ' ' + Y + 'H' + xs[2]" stroke="#eceee9" stroke-width="16" stroke-linecap="round"/>
+        <path :d="'M' + xs[0] + ' ' + Y + 'H' + fillX" :stroke="c.color" stroke-width="16" stroke-linecap="round" style="transition: d .25s"/>
+        <train-run :a="[xs[0], Y]" :b="[xs[2], Y]" :trains="c.trains" :off="0" :r="7"/>
+        <g v-for="(x, i) in xs" :key="i">
+          <circle :cx="x" :cy="Y" :r="i === (c.status === 'finished' ? 2 : 1) ? 17 : 12" fill="#fff" stroke="#141414" :stroke-width="i === (c.status === 'finished' ? 2 : 1) ? 7 : 4"/>
+          <text class="lbl" :x="x" :y="Y - 32" :text-anchor="i === 0 ? 'start' : i === 2 ? 'end' : 'middle'" :dx="i === 0 ? -16 : i === 2 ? 16 : 0" :style="{ fontSize: fs + 'px' }">{{ stLbl(i) }}</text>
+        </g>
+        <text class="sub" :x="xs[1]" :y="Y + 44" text-anchor="middle" :style="{ fontSize: (fs - 2) + 'px' }">{{ t('progress', { n: Math.round(frac * 100) }) }}<tspan v-if="c.stats.finishedAt"> ⋅ {{ t('finishedAt', { time: timeFmt(c.stats.finishedAt) }) }}</tspan></text>
+      </svg>
+      <dl class="counters" aria-live="polite">
+        <div><dt>{{ t('k_total') }}</dt><dd>{{ fmt(c.stats.total) }}</dd></div>
+        <div><dt>{{ t('k_deliv') }}</dt><dd>{{ fmt(c.stats.delivered) }}</dd></div>
+        <div><dt>{{ t('k_queue') }}</dt><dd>{{ fmt(c.stats.queued) }}</dd></div>
+        <div><dt>{{ t('k_retry') }}</dt><dd>{{ fmt(c.stats.retrying) }}</dd></div>
+        <div><dt>{{ t('k_429') }}</dt><dd>{{ fmt(c.stats.r429) }}</dd></div>
+        <div :class="{ warn: c.stats.failed }"><dt>{{ t('k_fail') }}</dt><dd>{{ fmt(c.stats.failed) }}</dd></div>
+      </dl>
+    </div>
+
+    <div v-if="c.status === 'finished'" class="results platform">
+      <template v-if="c.ab.on">
+        <div class="ph"><span class="tile"><pictogram name="split"/></span><div><h2>{{ t('resH') }} ⋅ {{ t('el_' + c.ab.element) }}</h2><p>{{ t('zNote') }}</p></div></div>
+        <div class="abres">
+          <div v-for="v in ['A', 'B']" :key="v" class="v" :class="{ win: verdict.key === 'win' + v }">
+            <p style="font-weight:800">{{ t('variant') }} {{ v }}</p>
+            <p class="ctr">{{ ctr(c.stats.clicks[v], c.stats.sent[v]) }}</p>
+            <p class="hint">{{ t('ctrFull') }} ⋅ {{ t('sentN', { n: fmt(c.stats.sent[v]), c: fmt(c.stats.clicks[v]) }) }}</p>
+          </div>
+        </div>
+        <p class="verdict"><pictogram :name="verdict.key === 'tie' ? 'alert' : 'done'"/>{{ t(verdict.key) }} (z = {{ verdict.z.toFixed(2) }})</p>
+      </template>
+      <template v-else>
+        <div class="ph"><span class="tile"><pictogram name="done"/></span><h2>{{ t('overall') }}</h2></div>
+        <p class="big-count">{{ ctr(c.stats.clicks.A, c.stats.sent.A) }}</p>
+        <p class="hint">{{ t('sentN', { n: fmt(c.stats.sent.A), c: fmt(c.stats.clicks.A) }) }}</p>
+      </template>
+    </div>
+
+    <div class="live-grid">
+      <div>
+        <h3 style="font-size:16px;font-weight:800;margin-bottom:10px">{{ t('phoneH') }}</h3>
+        <sms-preview v-if="c.lastSms" :text="c.lastSms.text" :enc="{ enc: 'SMS', segments: 1 }" :who="c.lastSms.name"/>
+        <p v-else class="hint">{{ t('noFeed') }}</p>
+        <h3 style="font-size:16px;font-weight:800;margin:18px 0 10px">{{ t('rateH') }}</h3>
+        <div class="rate">
+          <div v-for="ch in ['sms', 'email']" :key="ch" class="rr"><span>{{ t(ch) }}</span><span class="tr"><i :style="{ width: c.stats.rate[ch] + '%' }"></i></span><span class="meter">{{ c.stats.rate[ch] }}{{ t('perSec') }}</span></div>
+        </div>
+      </div>
+      <div>
+        <h3 style="font-size:16px;font-weight:800;margin-bottom:10px">{{ t('arrH') }}</h3>
+        <TransitionGroup v-if="c.feed.length" name="fd" tag="ol" class="feed" aria-live="off">
+          <li v-for="e in c.feed" :key="e.id">
+            <span class="ic" :class="{ retry: e.kind === 'retry' || e.kind === '429', fail: e.kind === 'fail' }"><pictogram :name="e.kind === 'ok' ? e.ch : e.kind === 'fail' ? 'x' : 'retry'"/></span>
+            <span style="min-width:0"><span class="nm">{{ e.name }}</span><br><span class="hint" style="font-size:12px">{{ e.city }} ⋅ {{ t(e.ch) }}<template v-if="c.ab.on"> ⋅ {{ e.v }}</template></span></span>
+            <span class="st" :class="{ fail: e.kind === 'fail' }">{{ t(e.kind === 'ok' ? 'f_ok' : e.kind === '429' ? 'f_429' : e.kind === 'fail' ? 'f_fail' : 'f_retry') }}</span>
+          </li>
+        </TransitionGroup>
+        <p v-else class="hint">{{ t('noFeed') }}</p>
+      </div>
+      <div>
+        <h3 style="font-size:16px;font-weight:800;margin-bottom:10px">{{ t('inboxH') }}</h3>
+        <TransitionGroup v-if="c.inbox.length" name="fd" tag="ul" class="inbox">
+          <li v-for="m in c.inbox" :key="m.id"><p class="s">{{ m.subj }}</p><p class="f">{{ t('to') }}: {{ m.to }}</p></li>
+        </TransitionGroup>
+        <p v-else class="hint">{{ t('noFeed') }}</p>
+      </div>
+    </div>
+  </div>`,
+})
+
+seed()
+app.mount('#app')
+</script>
+<script src="notes.js" defer></script>
+</body>
+</html>

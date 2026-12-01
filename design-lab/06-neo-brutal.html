@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kampanya Basımevi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&family=JetBrains+Mono:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#111;
+  --paper:#E4E6DD;
+  --sheet:#FBFBF6;
+  --persimmon:#FF6A3D;
+  --lilac:#C3B1FF;
+  --bottle:#1F6E43;
+  --bottle-ink:#fff;
+  --muted:#3b3d36;
+  --bad:#A3122A;
+  --sh:5px;
+  --b:3px solid var(--ink);
+  --B:5px solid var(--ink);
+  --display:"Archivo Black","Arial Black",sans-serif;
+  --body:"Archivo",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.45 var(--body);overflow-x:hidden;
+  background-image:radial-gradient(var(--ink) .9px,transparent 1.1px);background-size:22px 22px;background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;background:var(--paper);opacity:.88;z-index:-1}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 7px var(--lilac)!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:18px;padding:14px 230px 14px 22px;border-bottom:var(--B);background:var(--sheet);position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font:22px/1 var(--display);letter-spacing:-.01em;white-space:nowrap}
+.brand .mark{width:38px;height:38px;border:var(--b);background:var(--persimmon);display:grid;place-items:center;box-shadow:3px 3px 0 var(--ink)}
+.nav{display:flex;gap:10px;margin-left:auto;align-items:center}
+.nav a{font:800 15px/1 var(--body);text-transform:uppercase;letter-spacing:.04em;color:var(--ink);text-decoration:none;padding:10px 12px;border:var(--b);background:var(--sheet)}
+.nav a[aria-current="page"]{background:var(--ink);color:var(--sheet)}
+.lang{display:flex;border:var(--b)}
+.lang button{border:0;background:var(--sheet);padding:9px 11px;font:800 14px/1 var(--mono);cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--lilac)}
+.lang button+button{border-left:var(--b)}
+
+/* buttons that press */
+.btn{--c:var(--sheet);display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border:var(--b);background:var(--c);
+  font:800 15px/1.1 var(--body);text-transform:uppercase;letter-spacing:.03em;cursor:pointer;box-shadow:var(--sh) var(--sh) 0 var(--ink);
+  transition:transform .07s ease-out,box-shadow .07s ease-out;text-decoration:none;color:var(--ink)}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:calc(var(--sh) + 2px) calc(var(--sh) + 2px) 0 var(--ink)}
+.btn:active{transform:translate(var(--sh),var(--sh));box-shadow:0 0 0 var(--ink)}
+.btn.btn[disabled]{background:repeating-linear-gradient(-45deg,#d6d8cf 0 6px,#c9cbc1 6px 12px);cursor:not-allowed;box-shadow:none;transform:none;color:#2c2e28}
+.btn.o{--c:var(--persimmon)} .btn.l{--c:var(--lilac)} .btn.g{--c:var(--bottle);color:var(--bottle-ink)} .btn.k{--c:var(--ink);color:var(--sheet)}
+.btn.sm{min-height:38px;padding:7px 12px;font-size:13px;--sh:3px}
+.btn svg{width:18px;height:18px;flex:none}
+
+main{max-width:1320px;margin:0 auto;padding:28px 22px 80px}
+.sticker{display:inline-block;font:800 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:6px 8px;border:var(--b);background:var(--sheet);transform:rotate(-3deg)}
+.sticker.draft{background:var(--sheet)} .sticker.scheduled{background:var(--lilac)} .sticker.queued{background:var(--lilac)}
+.sticker.sending{background:var(--persimmon)} .sticker.finished{background:var(--bottle);color:#fff}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;line-height:.95;letter-spacing:-.02em}
+.mega{font-size:clamp(48px,8.4vw,128px);text-transform:uppercase}
+.mega em{font-style:normal;background:var(--persimmon);padding:0 .08em;border:var(--B);display:inline-block;transform:rotate(-1.5deg)}
+.lede{max-width:56ch;font-size:18px;color:var(--muted);margin:14px 0 0}
+.card{background:var(--sheet);border:var(--B);box-shadow:8px 8px 0 var(--ink);padding:22px}
+label.f{display:block;font:800 13px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px}
+input[type=text],input[type=number],input[type=datetime-local],textarea,select{width:100%;border:var(--b);background:#fff;padding:12px;border-radius:0}
+textarea{resize:vertical;min-height:90px;line-height:1.45}
+.hint{font-size:13px;color:var(--muted)}
+.err{color:var(--bad);font-weight:800;font-size:14px;margin:6px 0 0}
+.mono{font-family:var(--mono)}
+
+/* dashboard */
+.dhead{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;margin-bottom:34px}
+.tally{display:flex;gap:0;border:var(--B);background:var(--sheet);margin:0 0 30px;flex-wrap:wrap}
+.tally div{padding:14px 20px;border-right:var(--b);flex:1;min-width:150px}
+.tally div:last-child{border-right:0}
+.tally b{display:block;font:34px/1 var(--display)}
+.tally span{font:800 12px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.05em}
+.posters{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:30px}
+.poster{border:var(--B);box-shadow:9px 9px 0 var(--ink);display:flex;flex-direction:column;min-height:420px;background:var(--sheet);position:relative}
+.poster .ph{padding:18px 18px 16px;border-bottom:var(--B);background:var(--c,var(--lilac));min-height:200px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.poster.c0{--c:var(--persimmon)} .poster.c1{--c:var(--lilac)} .poster.c2{--c:var(--bottle);--t:#fff}
+.poster .ph h3{font-size:34px;text-transform:uppercase;color:var(--t,var(--ink));overflow-wrap:break-word;hyphens:auto}
+.poster .ph .sticker{align-self:flex-start}
+.poster .ph .when{font:800 12px/1.2 var(--mono);color:var(--t,var(--ink));text-transform:uppercase}
+.poster .pb{padding:14px 18px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-bottom:var(--b)}
+.poster .pb b{display:block;font:26px/1 var(--display)}
+.poster .pb span{font:800 11px/1.2 var(--mono);text-transform:uppercase}
+.poster .rule{padding:12px 18px;font-size:14px;color:var(--muted);flex:1}
+.poster .acts{display:flex;flex-wrap:wrap;gap:10px;padding:0 18px 18px}
+.poster.add{background:transparent;border-style:dashed;box-shadow:none;align-items:center;justify-content:center;text-align:center;gap:14px;padding:24px}
+.poster.add .plus{width:96px;height:96px;border:var(--B);background:var(--persimmon);display:grid;place-items:center;box-shadow:6px 6px 0 var(--ink)}
+.poster.add:hover .plus{transform:rotate(-6deg)}
+
+/* composer */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:0 0 28px;padding:0;list-style:none}
+.steps button{width:100%;text-align:left;border:var(--B);background:var(--sheet);padding:12px 14px;cursor:pointer;display:flex;gap:12px;align-items:center;
+  -webkit-mask:radial-gradient(circle 9px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+.steps button .n{font:34px/1 var(--display)}
+.steps button span.t{font:800 14px/1.1 var(--body);text-transform:uppercase}
+.steps button[aria-current="step"]{background:var(--persimmon)}
+.steps button.done{background:var(--lilac)}
+.steps button:disabled{cursor:not-allowed;color:#3f4139}
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:30px;align-items:start}
+.receipt{position:sticky;top:96px;background:var(--sheet);border:var(--B);box-shadow:8px 8px 0 var(--ink)}
+.receipt .big{padding:18px;border-bottom:var(--B);background:var(--bottle);color:#fff}
+.receipt .big b{font:64px/0.9 var(--display);display:block}
+.receipt .ch{display:grid;grid-template-columns:1fr 1fr;border-bottom:var(--B)}
+.receipt .ch div{padding:12px 16px}
+.receipt .ch div+div{border-left:var(--b)}
+.receipt .ch b{font:28px/1 var(--display);display:block}
+.receipt .ch span,.receipt .big span{font:800 12px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.05em}
+.receipt .rl{padding:14px 16px;font-family:var(--mono);font-size:13px;line-height:1.6}
+.receipt .rl code{background:var(--lilac);border:2px solid var(--ink);padding:1px 4px;font-size:12px}
+.receipt .rl .and{display:block;font-weight:800;color:var(--muted)}
+
+/* filter tickets */
+.fsec{margin:0 0 24px}
+.fsec h3{font-size:22px;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.fsec h3 small{font:800 12px var(--mono);letter-spacing:.04em}
+.tickets{display:flex;flex-wrap:wrap;gap:10px}
+.ticket{position:relative;border:var(--b);background:var(--sheet);padding:10px 18px;font:800 15px/1 var(--body);cursor:pointer;box-shadow:4px 4px 0 var(--ink);
+  transition:transform .07s,box-shadow .07s;
+  -webkit-mask:radial-gradient(circle 6px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+.ticket:active{transform:translate(4px,4px);box-shadow:0 0 0}
+.ticket[aria-pressed="true"]{background:var(--persimmon);transform:translate(4px,4px);box-shadow:0 0 0}
+.ticket .k{font:500 12px/1 var(--mono);margin-left:6px}
+.evrow{display:grid;grid-template-columns:150px 1fr 160px;gap:12px;align-items:center;padding:10px 0;border-top:2px dashed var(--ink)}
+.evrow:first-of-type{border-top:0}
+.evrow .tri{display:flex;flex-wrap:wrap;gap:8px}
+.evrow .tri .ticket{padding:9px 12px;font-size:13px}
+.evrow .tri .ticket[data-m="not"][aria-pressed="true"]{background:var(--lilac)}
+.evrow .days{display:flex;align-items:center;gap:8px;font:800 13px var(--mono)}
+.evrow .days input{width:80px;padding:8px}
+.agebox{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.agebox>div{width:120px}
+.people{width:100%;border-collapse:collapse;border:var(--B);background:var(--sheet)}
+.people th,.people td{border-bottom:2px solid var(--ink);padding:9px 12px;text-align:left;font-size:15px}
+.people th{font:800 12px var(--mono);text-transform:uppercase;background:var(--ink);color:var(--sheet)}
+.yes,.no{display:inline-block;font:800 11px/1 var(--mono);padding:4px 6px;border:2px solid var(--ink);margin-right:4px}
+.yes{background:var(--bottle);color:#fff} .no{background:var(--sheet);text-decoration:line-through}
+
+/* draft */
+.ltabs{display:flex;gap:0;margin:0 0 18px;border:var(--B);width:max-content;max-width:100%}
+.ltabs button{border:0;background:var(--sheet);padding:10px 16px;font:800 15px var(--body);cursor:pointer}
+.ltabs button+button{border-left:var(--B)}
+.ltabs button[aria-selected="true"]{background:var(--ink);color:var(--sheet)}
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start}
+.meter{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.meter span{font:800 12px/1 var(--mono);border:2px solid var(--ink);padding:5px 7px;background:var(--sheet)}
+.meter span.hot{background:var(--persimmon)}
+.meter span.badm{background:var(--bad);color:#fff}
+.phone{width:100%;max-width:300px;aspect-ratio:9/18;border:8px solid var(--ink);border-radius:46px;background:var(--lilac);box-shadow:12px 12px 0 var(--ink);position:relative;padding:44px 14px 18px;display:flex;flex-direction:column;gap:10px;overflow:hidden;margin:0 auto}
+.phone::before{content:"";position:absolute;top:12px;left:50%;width:96px;height:20px;background:var(--ink);border-radius:12px;transform:translateX(-50%)}
+.phone .who{font:800 13px var(--mono);text-align:center;border-bottom:3px solid var(--ink);padding-bottom:8px}
+.bubble{background:#fff;border:3px solid var(--ink);border-radius:18px 18px 18px 4px;padding:10px 12px;font-size:15px;line-height:1.35;box-shadow:4px 4px 0 var(--ink);word-wrap:break-word}
+.bubble small{display:block;font:800 10px var(--mono);margin-top:6px;color:var(--muted)}
+.bubble.in{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:translateY(30px) scale(.9);opacity:0}}
+.mail{border:var(--B);background:#fff;box-shadow:8px 8px 0 var(--ink)}
+.mail .mh{border-bottom:var(--b);padding:12px 14px;background:var(--persimmon)}
+.mail .mh b{font:20px/1.1 var(--display);display:block}
+.mail .mb{padding:14px;white-space:pre-wrap;font-size:15px}
+.ab{border:var(--B);background:var(--sheet);padding:18px;margin-top:26px;position:relative}
+.ab .sticker{position:absolute;top:-16px;left:14px;background:var(--lilac)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.sw{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-weight:800}
+.sw input{appearance:none;width:58px;height:32px;border:var(--b);background:var(--sheet);position:relative;cursor:pointer;margin:0}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;background:var(--ink);transition:left .12s}
+.sw input:checked{background:var(--persimmon)}
+.sw input:checked::after{left:29px}
+
+/* approve + printer */
+.recap{display:grid;grid-template-columns:repeat(3,1fr);border:var(--B);background:var(--sheet);margin-bottom:22px}
+.recap div{padding:16px;border-right:var(--b)} .recap div:last-child{border-right:0}
+.recap b{font:40px/1 var(--display);display:block}
+.recap span{font:800 12px var(--mono);text-transform:uppercase}
+.sched{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 14px}
+.radio{display:flex;align-items:center;gap:10px;border:var(--b);padding:12px 16px;background:var(--sheet);cursor:pointer;font-weight:800}
+.radio input{width:20px;height:20px;accent-color:var(--ink)}
+.radio:has(input:checked){background:var(--lilac)}
+.printer{margin-top:30px}
+.printer .slot{height:30px;background:var(--ink);border-radius:6px 6px 0 0;position:relative;z-index:2;display:flex;align-items:center;padding:0 14px;gap:10px;color:var(--sheet);font:800 12px var(--mono);text-transform:uppercase}
+.printer .slot i{width:10px;height:10px;border-radius:50%;background:var(--persimmon);display:inline-block}
+.printer .slot.busy i{animation:blink .3s steps(2) infinite}
+@keyframes blink{50%{background:#555}}
+.printer .feed{overflow:hidden;padding:0 14px 14px;margin:0 10px}
+.printed{border:var(--B);border-top:0;background:var(--persimmon);box-shadow:8px 8px 0 var(--ink);padding:24px;animation:printout 1.6s steps(14,end) both}
+@keyframes printout{from{transform:translateY(-102%)}}
+.printed h2{font-size:clamp(28px,5vw,72px);text-transform:uppercase;overflow-wrap:break-word;hyphens:auto}
+.printed .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:var(--B);background:var(--sheet);margin:18px 0}
+.printed .nums div{padding:12px 14px;border-right:var(--b)} .printed .nums div:last-child{border-right:0}
+.printed .nums b{font:clamp(30px,4vw,54px)/1 var(--display);display:block}
+.printed .nums span{font:800 12px var(--mono);text-transform:uppercase}
+.printed .meta{font:800 13px var(--mono);text-transform:uppercase}
+
+/* live */
+.lgrid{display:grid;grid-template-columns:320px minmax(0,1fr) 340px;gap:28px;align-items:start}
+.bars{display:grid;gap:18px}
+.bar{border:var(--B);background:var(--sheet);padding:14px}
+.bar .top2{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.bar .top2 b{font:30px/1 var(--display)}
+.track{height:30px;border:var(--b);margin:10px 0;background:repeating-linear-gradient(90deg,#fff 0 10px,#eceee6 10px 20px);position:relative;overflow:hidden}
+.track i{position:absolute;inset:0 auto 0 0;background:var(--bottle);border-right:var(--b);width:0;transition:width .2s linear}
+.bar.email .track i{background:var(--persimmon)}
+.kv{display:flex;gap:8px;flex-wrap:wrap}
+.kv span{font:800 12px/1 var(--mono);border:2px solid var(--ink);padding:5px 7px;background:#fff}
+.kv span.r{background:var(--lilac)} .kv span.x{background:var(--bad);color:#fff}
+.feedlist{list-style:none;margin:0;padding:0;border:var(--B);background:var(--sheet);max-height:430px;overflow:hidden}
+.feedlist li{display:grid;grid-template-columns:62px 1fr auto;gap:10px;padding:9px 12px;border-bottom:2px solid var(--ink);font-size:14px;align-items:center}
+.feedlist li .tg{font:800 11px var(--mono);border:2px solid var(--ink);padding:3px 5px;text-align:center}
+.feedlist li .tg.sms{background:var(--bottle);color:#fff} .feedlist li .tg.email{background:var(--persimmon)}
+.feedlist li .st{font:800 11px var(--mono)}
+.inbox{border:var(--B);background:#fff;box-shadow:8px 8px 0 var(--ink)}
+.inbox h3{font-size:20px;padding:12px 14px;border-bottom:var(--B);background:var(--persimmon);text-transform:uppercase}
+.inbox ul{list-style:none;margin:0;padding:0}
+.inbox li{padding:10px 14px;border-bottom:2px solid var(--ink);font-size:14px}
+.inbox li b{display:block}
+.inbox li.in{animation:pop .3s ease-out}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:0;border:var(--B);background:var(--sheet);margin-top:22px}
+.results div{padding:16px}
+.results div+div{border-left:var(--B)}
+.results b{font:48px/1 var(--display);display:block}
+.verdict{margin-top:14px;border:var(--B);background:var(--bottle);color:#fff;padding:14px 18px;font:22px/1.15 var(--display);text-transform:uppercase}
+.verdict.tie{background:var(--lilac);color:var(--ink)}
+
+dialog{border:var(--B);box-shadow:12px 12px 0 var(--ink);padding:24px;max-width:min(440px,calc(100vw - 32px));background:var(--sheet)}
+dialog::backdrop{background:rgba(17,17,17,.55)}
+dialog h2{font-size:30px;text-transform:uppercase;margin-bottom:10px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--sheet);padding:12px 18px;font:800 14px var(--mono);border:3px solid var(--sheet);z-index:40;max-width:calc(100vw - 32px)}
+footer{padding:20px 22px;font:500 12px var(--mono);border-top:var(--B);background:var(--sheet);text-align:center}
+.claude-busy{display:inline-flex;gap:6px;align-items:center;font:800 13px var(--mono)}
+.claude-busy i{width:12px;height:12px;background:var(--ink);animation:blink .4s steps(2) infinite}
+
+@media (max-width:1180px){
+  .cgrid{grid-template-columns:1fr} .receipt{position:static}
+  .lgrid{grid-template-columns:1fr 1fr} .lgrid .phonecol{grid-row:span 2}
+}
+@media (max-width:860px){
+  .dgrid{grid-template-columns:1fr}
+  .lgrid{grid-template-columns:1fr}
+  .dhead{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .top{flex-wrap:wrap;padding:12px 16px;gap:10px}
+  .brand{font-size:17px;min-height:44px;max-width:calc(100% - 190px)}
+  .brand .mark{width:32px;height:32px}
+  .nav{margin-left:0;width:100%;justify-content:space-between}
+  .nav a{padding:9px 8px;font-size:13px}
+  main{padding:22px 16px 70px}
+  .steps{grid-template-columns:1fr 1fr;gap:10px}
+  .steps button .n{font-size:26px}
+  .evrow{grid-template-columns:1fr}
+  .recap,.printed .nums{grid-template-columns:1fr}
+  .recap div,.printed .nums div{border-right:0;border-bottom:var(--b)}
+  .recap div:last-child,.printed .nums div:last-child{border-bottom:0}
+  .people .hide-s{display:none}
+  .card{padding:16px;box-shadow:6px 6px 0 var(--ink)}
+  .tally div{min-width:50%;border-bottom:var(--b)}
+  .results b{font-size:36px}
+  .poster .ph h3{font-size:28px}
+  .printer .feed{padding:0 6px 10px;margin:0 4px}.printed{padding:18px}
+  .phone{max-width:260px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .btn:hover{transform:none}
+}
+</style>
+</head>
+<body>
+<a class="sr" href="#main">İçeriğe geç</a>
+<header class="top">
+  <a class="brand" href="#/dash"><span class="mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="square"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8"/><path d="M7 14h10v7H7z"/></svg></span><span data-t="brand">Kampanya Basımevi</span></a>
+  <nav class="nav" aria-label="Ana menü">
+    <a href="#/dash" data-nav="dash" data-t="navDash">Afişler</a>
+    <a href="#/compose/new/1" data-nav="compose" data-t="navNew">Yeni</a>
+    <a href="#/live" data-nav="live" data-t="navLive">Canlı</a>
+    <div class="lang" role="group" aria-label="Arayüz dili">
+      <button type="button" data-ui="tr" aria-pressed="true">TR</button><button type="button" data-ui="en" aria-pressed="false">EN</button>
+    </div>
+  </nav>
+</header>
+<main id="main" tabindex="-1"></main>
+<footer><span data-t="foot">Prova baskısı: 5.000 sahte kullanıcı, sahte sağlayıcı. İkonlar elle çizilmiş SVG.</span></footer>
+<dialog id="dlg"><h2 id="dlgT"></h2><p id="dlgB"></p><div class="row"><button class="btn k" id="dlgOk" type="button"></button><button class="btn" id="dlgNo" type="button"></button></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+/* ---------- i18n ---------- */
+const STR={
+tr:{brand:'Kampanya Basımevi',navDash:'Afişler',navNew:'Yeni',navLive:'Canlı',foot:'Prova baskısı: 5.000 sahte kullanıcı, sahte sağlayıcı. İkonlar elle çizilmiş SVG.',
+ dashT:'Bu hafta ne <em>basıyoruz</em>?',dashL:'Her kampanya bir afiş. Brief yaz, Claude kitleyi ve metni dizsin, sen onayla, makine bassın.',
+ newPoster:'Yeni afiş',newSub:'Brief yaz, gerisini dizelim',campaigns:'kampanya',sentTotal:'gönderilen mesaj',avgCtr:'ort. tıklama',scheduledN:'zamanlanmış',
+ edit:'Düzenle',dup:'Çoğalt',del:'Sil',open:'Canlı',cancel:'İptal et',people:'kişi',sent:'gönderildi',ctr:'tıklama',failed:'başarısız',
+ st_draft:'Taslak',st_scheduled:'Zamanlandı',st_queued:'Kuyrukta',st_sending:'Gönderiliyor',st_finished:'Bitti',
+ delOnly:'Yalnızca taslak ve bitmiş kampanyalar silinir',editNo:'Gönderilen kampanya düzenlenemez, çoğaltın',
+ s1:'Brief',s2:'Kitle',s3:'Taslak',s4:'Onay',name:'Kampanya adı',brief:'Brief',briefHint:'Türkçe ya da İngilizce, düz cümleyle yaz.',useSample:'Örnek brief',
+ toClaude:'Claude dizsin',claudeBusy:'Claude diziyor',briefEmpty:'Önce bir brief yaz.',
+ audience:'Kitle',live:'Canlı sayım',sms:'SMS',email:'E-posta',rule:'Kural',noCond:'Koşul yok: herkes',
+ city:'Şehir',all:'Tümü',lang:'Dil',age:'Yaş',min:'En az',max:'En çok',events:'Davranış',ev_cart_add:'Sepete ekledi',ev_purchase:'Satın aldı',ev_product_view:'Ürün baktı',
+ m_any:'Fark etmez',m_did:'Yaptı',m_not:'Yapmadı',lastN:'son',days:'gün',sample:'Örnek kişiler',name2:'Ad',consent:'İzin',noMatch:'Bu filtreyle kimse kalmadı. Bir bileti kaldır.',
+ next:'Devam',back:'Geri',smsText:'SMS metni',subject:'E-posta konusu',body:'E-posta gövdesi',chars:'karakter',parts:'parça',filled:'en uzun adla',
+ abT:'A/B testi',abOn:'B varyantı ekle',abEl:'Değişecek tek öğe',abSplit:'Kitle 50/50 bölünür.',abSame:'B, A ile her dilde farklı olmalı.',
+ el_sms_body:'SMS metni',el_email_subject:'E-posta konusu',el_email_body:'E-posta gövdesi',variantB:'B varyantı',
+ approveT:'Onayla ve bas',when:'Ne zaman',now:'Şimdi gönder',at:'Zamanla',istTime:'İstanbul saati, 1 dakika ile 30 gün arası.',
+ badTime:'Saat 1 dakika ile 30 gün sonrası arasında olmalı.',fixFirst:'Önce taslaktaki hataları düzelt.',
+ print:'Onayla, afişi bas',printing:'Basılıyor',ready:'Hazır',goLive:'Gönderimi izle',toDash:'Afişlere dön',
+ printedFor:'kişiye gidiyor',scheduledFor:'Zamanlandı',queuedNow:'Kuyruğa alındı',
+ liveT:'Canlı gönderim',rate:'kanal başına en çok 100/sn',retrying:'yeniden deneniyor',delivered:'teslim',feed:'Teslim akışı',inbox:'Gelen kutusu',
+ noLive:'İzlenecek gönderim yok. Bir afiş onayla.',countdown:'Gönderime kalan',resultsT:'Sonuçlar',variant:'Varyant',
+ winB:'B kazandı',winA:'A kazandı',tie:'Fark anlamlı değil',confDel:'Afiş silinsin mi?',confDelB:'Bu geri alınmaz.',yesDel:'Sil',no:'Vazgeç',
+ deleted:'Silindi',duped:'Kopya taslak olarak basıldı',cancelled:'Zamanlama iptal edildi, taslağa döndü',copyLang:'Metin dili',
+ sampleP:'Örnek kişi',retryNote:'429 ve hata dönüşleri geri çekilmeyle yeniden denenir. Kimse aynı mesajı iki kez almaz.',err_empty:'Bir şey yaz.',err_ph:'Yer tutucu yalnızca {{first_name}} veya {{city}} olabilir.',err_long:'karakter fazla (en uzun gerçek adla).',
+ untitled:'Adsız kampanya',enc:'kodlama',noSms:'SMS izni olan yok',status:'Durum'},
+en:{brand:'Campaign Press',navDash:'Posters',navNew:'New',navLive:'Live',foot:'Proof print: 5,000 fake users, mock provider. Icons are hand-drawn SVG.',
+ dashT:'What are we <em>printing</em> this week?',dashL:'Every campaign is a poster. Write a brief, Claude sets the audience and the copy, you approve, the press prints.',
+ newPoster:'New poster',newSub:'Write a brief, we set the type',campaigns:'campaigns',sentTotal:'messages sent',avgCtr:'avg. click-through',scheduledN:'scheduled',
+ edit:'Edit',dup:'Duplicate',del:'Delete',open:'Live',cancel:'Cancel',people:'people',sent:'sent',ctr:'clicks',failed:'failed',
+ st_draft:'Draft',st_scheduled:'Scheduled',st_queued:'Queued',st_sending:'Sending',st_finished:'Finished',
+ delOnly:'Only drafts and finished campaigns can be deleted',editNo:'A sent campaign cannot be edited, duplicate it',
+ s1:'Brief',s2:'Audience',s3:'Draft',s4:'Approve',name:'Campaign name',brief:'Brief',briefHint:'Write it in plain Turkish or English.',useSample:'Sample brief',
+ toClaude:'Let Claude set it',claudeBusy:'Claude is setting type',briefEmpty:'Write a brief first.',
+ audience:'Audience',live:'Live count',sms:'SMS',email:'Email',rule:'Rule',noCond:'No conditions: everyone',
+ city:'City',all:'All',lang:'Language',age:'Age',min:'Min',max:'Max',events:'Behaviour',ev_cart_add:'Added to cart',ev_purchase:'Purchased',ev_product_view:'Viewed product',
+ m_any:'Any',m_did:'Did',m_not:'Did not',lastN:'last',days:'days',sample:'Sample people',name2:'Name',consent:'Consent',noMatch:'Nobody is left with this filter. Remove a ticket.',
+ next:'Next',back:'Back',smsText:'SMS text',subject:'Email subject',body:'Email body',chars:'chars',parts:'parts',filled:'with longest name',
+ abT:'A/B test',abOn:'Add variant B',abEl:'The one element that changes',abSplit:'The audience splits 50/50.',abSame:'B must differ from A in every language.',
+ el_sms_body:'SMS text',el_email_subject:'Email subject',el_email_body:'Email body',variantB:'Variant B',
+ approveT:'Approve and print',when:'When',now:'Send now',at:'Schedule',istTime:'Istanbul time, 1 minute to 30 days ahead.',
+ badTime:'Pick a time between 1 minute and 30 days from now.',fixFirst:'Fix the errors in the draft first.',
+ print:'Approve, print the poster',printing:'Printing',ready:'Ready',goLive:'Watch the send',toDash:'Back to posters',
+ printedFor:'people on the list',scheduledFor:'Scheduled',queuedNow:'Queued',
+ liveT:'Live send',rate:'at most 100/s per channel',retrying:'retrying',delivered:'delivered',feed:'Delivery feed',inbox:'Inbox',
+ noLive:'Nothing to watch yet. Approve a poster.',countdown:'Send starts in',resultsT:'Results',variant:'Variant',
+ winB:'B wins',winA:'A wins',tie:'No significant difference',confDel:'Delete this poster?',confDelB:'This cannot be undone.',yesDel:'Delete',no:'Keep it',
+ deleted:'Deleted',duped:'Copy printed as a draft',cancelled:'Schedule cancelled, back to draft',copyLang:'Copy language',
+ sampleP:'Sample person',retryNote:'429s and errors are retried with backoff. Nobody gets the same message twice.',err_empty:'Write something here.',err_ph:'Placeholders can only be {{first_name}} or {{city}}.',err_long:'chars too long (with the longest real name).',
+ untitled:'Untitled campaign',enc:'encoding',noSms:'Nobody has SMS consent',status:'Status'}};
+let UI='tr';
+try{UI=localStorage.getItem('nb-ui')||'tr'}catch(e){}
+const t=k=>STR[UI][k]??k;
+
+/* ---------- seeded users ---------- */
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let x=Math.imul(seed^seed>>>15,1|seed);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
+const R=rng(20261130);
+const FN=['Ayşe','Fatma','Zeynep','Elif','Merve','Büşra','Selin','Ece','Gülşah','Özge','Şeyma','Derya','İrem','Cansu','Dilara','Nur','Tuğçe','Melike','Mehmet','Mustafa','Ahmet','Emre','Burak','Can','Oğuz','Serkan','Hakan','Kerem','Barış','Uğur','Çağlar','Yiğit','Onur','Tolga','Volkan','İlker','Gökhan','Doğukan','Alperen','Ömer'];
+const LN=['Yılmaz','Kaya','Demir','Şahin','Çelik','Yıldız','Yıldırım','Öztürk','Aydın','Özdemir','Arslan','Doğan','Kılıç','Aslan','Çetin','Kara','Koç','Kurt','Özkan','Şimşek','Polat','Erdoğan','Güneş','Aktaş','Bulut','Karaca','Uçar','Tekin','Ergün','Sarıkaya'];
+const CITIES=['İstanbul','Ankara','İzmir','Bursa','Antalya','Adana','Konya','Gaziantep','Kayseri','Eskişehir','Trabzon','Samsun'];
+const CW=[30,13,10,7,7,5,5,5,4,4,5,5];
+const EVS=['cart_add','purchase','product_view'];
+const fold=s=>s.replace(/[İIı]/g,'i').toLowerCase();
+function pick(a){return a[Math.floor(R()*a.length)]}
+function wpick(a,w){let s=w.reduce((x,y)=>x+y),r=R()*s;for(let i=0;i<a.length;i++){if((r-=w[i])<0)return a[i]}return a[0]}
+const USERS=[];
+for(let i=0;i<5000;i++){
+  const fn=pick(FN),ln=pick(LN),en=R()<.18;
+  const ev={cart_add:Infinity,purchase:Infinity,product_view:Infinity};
+  const n=Math.floor(R()*7);
+  for(let k=0;k<n;k++){const e=wpick(EVS,[4,2,6]);const d=Math.floor(R()**1.6*365);if(d<ev[e])ev[e]=d}
+  USERS.push({id:i+1,first:fn,last:ln,email:fold(fn).normalize('NFD').replace(/[^a-z]/g,'')+'.'+fold(ln).normalize('NFD').replace(/[^a-z]/g,'')+(i%97)+'@example.com',
+    phone:'+90 5'+(30+Math.floor(R()*25))+' '+String(Math.floor(R()*1e7)).padStart(7,'0').replace(/(\d{3})(\d{2})(\d{2})/,'$1 $2 $3'),
+    city:wpick(CITIES,CW),age:18+Math.floor(R()*53),lang:en?'en':'tr',sms:R()<.72,mail:R()<.81,ev});
+}
+
+/* ---------- rule ---------- */
+const blankRule=()=>({city:null,lang:null,ageMin:null,ageMax:null,ev:{cart_add:{m:null,d:30},purchase:{m:null,d:30},product_view:{m:null,d:30}}});
+function match(u,r){
+  if(r.city&&u.city!==r.city)return false;
+  if(r.lang&&u.lang!==r.lang)return false;
+  if(r.ageMin!=null&&u.age<r.ageMin)return false;
+  if(r.ageMax!=null&&u.age>r.ageMax)return false;
+  for(const e of EVS){const c=r.ev[e];if(!c.m)continue;const hit=u.ev[e]<c.d;if(c.m==='did'&&!hit)return false;if(c.m==='not'&&hit)return false}
+  return true;
+}
+function audience(r){const a=USERS.filter(u=>match(u,r));return{all:a,n:a.length,sms:a.filter(u=>u.sms).length,email:a.filter(u=>u.mail).length}}
+function ruleLines(r){
+  const L=[];
+  if(r.city)L.push(`city = <code>${esc(r.city)}</code>`);
+  if(r.lang)L.push(`language = <code>${r.lang}</code>`);
+  if(r.ageMin!=null&&r.ageMax!=null)L.push(`age between <code>${r.ageMin}</code> and <code>${r.ageMax}</code>`);
+  else if(r.ageMin!=null)L.push(`age gte <code>${r.ageMin}</code>`);else if(r.ageMax!=null)L.push(`age lte <code>${r.ageMax}</code>`);
+  for(const e of EVS){const c=r.ev[e];if(c.m)L.push(`${c.m==='did'?'did':'did not'} <code>${e}</code> in last <code>${c.d}</code>d`)}
+  return L;
+}
+
+/* ---------- SMS encoding (mirrors web/src/lib/sms.js) ---------- */
+const GSM_BASIC='@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà';
+const GSM_EXT='^{}\\[~]|€\f';
+const segs=(n,s,m)=>n===0?0:n<=s?1:Math.ceil(n/m);
+function encoding(text){let sp=0;for(const ch of text){if(GSM_BASIC.includes(ch))sp+=1;else if(GSM_EXT.includes(ch))sp+=2;else return{enc:'UCS-2',segments:segs(text.length,70,67)}}return{enc:'GSM-7',segments:segs(sp,160,153)}}
+const TOKEN=/\{\{([a-z_]+)\}\}/g;
+const fill=(s,v)=>s.replace(TOKEN,(_,k)=>v[k]??'');
+function expLen(s,lg){let n=[...s].length;for(const m of s.matchAll(TOKEN))n+=(lg[m[1]]??0)-m[0].length;return n}
+function errs(s,max,lg){const e=[];if(!s.trim())e.push(t('err_empty'));const bad=/[{}]/.test(s.replace(TOKEN,''))||[...s.matchAll(TOKEN)].some(m=>!['first_name','city'].includes(m[1]));if(bad)e.push(t('err_ph'));const n=expLen(s,lg);if(n>max)e.push(`${n-max} ${t('err_long')}`);return e}
+function longest(a){let f='',c='';for(const u of a){if([...u.first].length>[...f].length)f=u.first;if([...u.city].length>[...c].length)c=u.city}return{first_name:[...f].length||8,city:[...c].length||9,fv:f||'Alperen',cv:c||'Eskişehir'}}
+(function selfCheck(){console.assert(encoding('Merhaba').enc==='GSM-7');console.assert(encoding('ş').enc==='UCS-2');console.assert(encoding('ş'.repeat(71)).segments===2);console.assert(expLen('{{city}}!',{city:9})===10)})();
+
+/* ---------- mock Claude ---------- */
+const SAMPLE='Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul\'daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun.';
+function claude(brief){
+  const b=fold(brief),r=blankRule();
+  for(const c of CITIES)if(b.includes(fold(c)))r.city=c;
+  const d=b.match(/(\d{1,3})\s*(gün|gun|day)/);const days=d?Math.min(365,Math.max(1,+d[1])):30;
+  for(const e of EVS)r.ev[e].d=days;
+  if(/sepet|cart|basket/.test(b))r.ev.cart_add.m='did';
+  if(/alişveriş yapmayan|satin almayan|almayan|without (buying|purchas)|did not (buy|purchase)|haven.t (bought|purchased)|not purchas/.test(b))r.ev.purchase.m='not';
+  else if(/satin alan|alişveriş yapan|who (bought|purchased)/.test(b))r.ev.purchase.m='did';
+  if(/bakti|bakan|görüntüle|viewed|looked at/.test(b))r.ev.product_view.m='did';
+  const ab=b.match(/(\d{2})\s*-\s*(\d{2})\s*(yaş|age)/);if(ab){r.ageMin=+ab[1];r.ageMax=+ab[2]}
+  const ov=b.match(/(\d{2})\s*(yaş üstü|yaş ve üstü|\+|and over|or older)/);if(ov&&!ab)r.ageMin=+ov[1];
+  if(/ingilizce konuşan|english.speaking/.test(b))r.lang='en';
+  const p=b.match(/%\s?(\d{1,2})|(\d{1,2})\s?%/);const pct=p?(p[1]||p[2]):'20';
+  const cart=r.ev.cart_add.m==='did';
+  const content={
+    tr:{sms:cart?`{{first_name}}, sepetin seni bekliyor! Bugüne özel %${pct} indirimle tamamla: kmp.ly/s${pct}`:`{{first_name}}, {{city}} için %${pct} indirim başladı. Kaçırma: kmp.ly/s${pct}`,
+        subject:cart?`{{first_name}}, sepetindekiler %${pct} indirimde`:`{{city}}'ye özel %${pct} indirim`,
+        body:cart?`Merhaba {{first_name}},\n\nSepetine eklediğin ürünler hâlâ seni bekliyor. Bugüne özel %${pct} indirimle siparişini tamamlayabilirsin.\n\nKod otomatik uygulanır, sadece sepetine dön.\n\nSevgiler`:`Merhaba {{first_name}},\n\n{{city}}'deki müşterilerimize özel %${pct} indirim başladı.\n\nSevgiler`},
+    en:{sms:cart?`{{first_name}}, your cart is waiting! Finish it today with ${pct}% off: kmp.ly/s${pct}`:`{{first_name}}, ${pct}% off just landed in {{city}}. Grab it: kmp.ly/s${pct}`,
+        subject:cart?`{{first_name}}, your cart is ${pct}% off today`:`${pct}% off, only in {{city}}`,
+        body:cart?`Hi {{first_name}},\n\nThe things you added to your cart are still there. Finish your order today and take ${pct}% off.\n\nThe code applies by itself, just head back to your cart.\n\nSee you soon`:`Hi {{first_name}},\n\n${pct}% off just started for our customers in {{city}}.\n\nSee you soon`}};
+  return{rule:r,content};
+}
+
+/* ---------- state ---------- */
+const DAY=864e5;let NOW=Date.now();
+const mk=(o)=>Object.assign({id:Math.random().toString(36).slice(2,8),name:'',brief:'',rule:blankRule(),content:claude(SAMPLE).content,ab:{on:false,el:'sms_body',tr:'',en:''},sched:{mode:'now',at:''},status:'draft',created:NOW,stats:null,results:null,startAt:null},o);
+function seedCampaigns(){
+  const a=mk({id:'k1',name:'Sepet hatırlatma · Ekim',brief:SAMPLE,status:'finished',created:NOW-21*DAY});Object.assign(a,claude(SAMPLE));
+  const b=mk({id:'k2',name:'Ankara yeni sezon',brief:'Ankara\'da son 60 günde ürün bakan 25-40 yaş kullanıcılara yeni sezon duyurusu.',status:'finished',created:NOW-9*DAY});Object.assign(b,claude(b.brief));b.ab={on:true,el:'email_subject',tr:'Yeni sezon Ankara\'da, {{first_name}}',en:'New season lands in Ankara, {{first_name}}'};
+  const c=mk({id:'k3',name:'İzmir hafta sonu',brief:'İzmir\'deki tüm kullanıcılara hafta sonu %15 indirim.',status:'scheduled',created:NOW-1*DAY});Object.assign(c,claude(c.brief));c.sched={mode:'at',at:istStr(NOW+2*DAY+5*3600e3)};
+  const d=mk({id:'k4',name:'Sadakat teşekkürü',brief:'Son 90 günde satın alan kullanıcılara teşekkür mesajı ve %10 indirim.',status:'draft',created:NOW-3600e3});Object.assign(d,claude(d.brief));
+  for(const k of [a,b]){const au=audience(k.rule);k.stats=fakeStats(au,k.id);k.results=fakeResults(k)}
+  return[b,c,d,a];
+}
+function fakeStats(au,id){const r=rng(id.charCodeAt(1)*31);const fs=Math.floor(au.sms*.012*r()),fe=Math.floor(au.email*.01*r());return{sms:{total:au.sms,sent:au.sms-fs,failed:fs,retry:0,retried:Math.floor(au.sms*.06)},email:{total:au.email,sent:au.email-fe,failed:fe,retry:0,retried:Math.floor(au.email*.05)}}}
+function fakeResults(k){const r=rng(k.id.charCodeAt(1)*97+7),sent=k.stats.sms.sent+k.stats.email.sent;
+  if(!k.ab.on){return{a:{sent,clicks:Math.round(sent*(.05+r()*.04))}}}
+  const ha=Math.ceil(sent/2),hb=sent-ha;return{a:{sent:ha,clicks:Math.round(ha*.052)},b:{sent:hb,clicks:Math.round(hb*.081)}}}
+function istStr(ms){return new Date(ms+3*3600e3).toISOString().slice(0,16)}
+function istParse(s){return Date.parse(s+':00Z')-3*3600e3}
+let CAMPS=seedCampaigns();
+let draft=null; // campaign being composed
+let tab='tr';let busy=false;let printedId=null;
+const SIMS={};
+
+/* ---------- helpers ---------- */
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const fmt=n=>n.toLocaleString(UI==='tr'?'tr-TR':'en-GB');
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+function toast(m){const el=$('#toast');el.textContent=m;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)}
+function confirmBox(title,body,ok){return new Promise(res=>{const d=$('#dlg');$('#dlgT').textContent=title;$('#dlgB').textContent=body;$('#dlgOk').textContent=ok;$('#dlgNo').textContent=t('no');
+  const done=v=>{d.close();res(v)};$('#dlgOk').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false);d.oncancel=()=>res(false);d.showModal();$('#dlgNo').focus()})}
+const ICON={
+ edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+ dup:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="8" y="8" width="12" height="12"/><path d="M4 16V4h12"/></svg>',
+ del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+ live:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
+ plus:'<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3.4"><path d="M12 4v16M4 12h16"/></svg>',
+ arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M4 12h15M13 6l6 6-6 6"/></svg>',
+ x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
+
+/* ---------- router ---------- */
+function route(){const h=(location.hash||'#/dash').slice(2).split('/');return{v:h[0]||'dash',id:h[1],step:+h[2]||1}}
+function render(){
+  const r=route();document.documentElement.lang=UI;
+  $$('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
+  $$('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ui===UI));
+  $$('[data-nav]').forEach(a=>{if(a.dataset.nav===r.v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  document.title=t('brand');
+  if(r.v==='compose')viewCompose(r);else if(r.v==='live')viewLive(r);else viewDash();
+}
+addEventListener('hashchange',()=>{render();$('#main').focus({preventScroll:true});scrollTo(0,0)});
+$$('.lang button').forEach(b=>b.onclick=()=>{UI=b.dataset.ui;try{localStorage.setItem('nb-ui',UI)}catch(e){}render()});
+
+/* ---------- dashboard ---------- */
+function totals(k){if(!k.stats)return null;return{sent:k.stats.sms.sent+k.stats.email.sent,failed:k.stats.sms.failed+k.stats.email.failed}}
+function ctrOf(k){if(!k.results)return null;const a=k.results.a,b=k.results.b;const s=a.sent+(b?b.sent:0),c=a.clicks+(b?b.clicks:0);return s?c/s:0}
+function viewDash(){
+  const fin=CAMPS.filter(k=>k.results);const sent=CAMPS.reduce((s,k)=>s+(totals(k)?.sent||0),0);
+  const avg=fin.length?fin.reduce((s,k)=>s+ctrOf(k),0)/fin.length:0;
+  $('#main').innerHTML=`
+  <div class="dhead"><div><h1 class="mega">${t('dashT')}</h1><p class="lede">${t('dashL')}</p></div>
+   <a class="btn o" href="#/compose/new/1">${ICON.plus.replace('width="54" height="54"','width="20" height="20"')}${t('newPoster')}</a></div>
+  <div class="tally"><div><b>${CAMPS.length}</b><span>${t('campaigns')}</span></div><div><b>${fmt(sent)}</b><span>${t('sentTotal')}</span></div>
+   <div><b>${(avg*100).toFixed(1)}%</b><span>${t('avgCtr')}</span></div><div><b>${CAMPS.filter(k=>k.status==='scheduled').length}</b><span>${t('scheduledN')}</span></div></div>
+  <div class="posters">${CAMPS.map((k,i)=>tile(k,i)).join('')}
+   <a class="poster add" href="#/compose/new/1"><span class="plus">${ICON.plus}</span><h3 style="font-size:30px;text-transform:uppercase">${t('newPoster')}</h3><span class="hint">${t('newSub')}</span></a></div>`;
+  $$('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act,b.dataset.id));
+}
+function tile(k,i){
+  const au=audience(k.rule),tt=totals(k),c=ctrOf(k);const canDel=k.status==='draft'||k.status==='finished';const canEdit=k.status==='draft'||k.status==='scheduled';
+  const when=k.status==='scheduled'?`${t('scheduledFor')} · ${k.sched.at.replace('T',' ')} TRT`:new Date(k.created).toLocaleDateString(UI==='tr'?'tr-TR':'en-GB',{day:'numeric',month:'short'});
+  const sim=SIMS[k.id];
+  return `<article class="poster c${i%3}">
+   <div class="ph"><span class="sticker ${k.status}">${t('st_'+k.status)}${k.ab.on?' · A/B':''}</span><h3>${esc(k.name||t('untitled'))}</h3><span class="when">${esc(when)}</span></div>
+   <div class="pb"><div><b>${fmt(au.n)}</b><span>${t('people')}</span></div>
+    <div><b>${tt?fmt(tt.sent):sim?fmt(sim.sms.sent+sim.email.sent):'·'}</b><span>${t('sent')}</span></div>
+    <div><b>${c!=null?(c*100).toFixed(1)+'%':'·'}</b><span>${t('ctr')}</span></div></div>
+   <div class="rule">${ruleLines(k.rule).map(l=>l.replace(/<\/?code>/g,'')).join(' · ')||t('noCond')}</div>
+   <div class="acts">
+    ${canEdit?`<button class="btn sm" data-act="edit" data-id="${k.id}">${ICON.edit}${t('edit')}</button>`:`<button class="btn sm" disabled title="${t('editNo')}">${ICON.edit}${t('edit')}</button>`}
+    <button class="btn sm l" data-act="dup" data-id="${k.id}">${ICON.dup}${t('dup')}</button>
+    ${k.status==='scheduled'?`<button class="btn sm" data-act="cancel" data-id="${k.id}">${ICON.x}${t('cancel')}</button>`:''}
+    ${k.status!=='draft'?`<a class="btn sm g" href="#/live/${k.id}">${ICON.live}${t('open')}</a>`:''}
+    ${canDel?`<button class="btn sm" data-act="del" data-id="${k.id}" aria-label="${t('del')}: ${esc(k.name)}">${ICON.del}${t('del')}</button>`:`<button class="btn sm" disabled title="${t('delOnly')}">${ICON.del}${t('del')}</button>`}
+   </div></article>`;
+}
+async function act(a,id){
+  const k=CAMPS.find(x=>x.id===id);if(!k)return;
+  if(a==='edit')location.hash=`#/compose/${id}/1`;
+  if(a==='dup'){const c=structuredClone(k);Object.assign(c,{id:Math.random().toString(36).slice(2,8),name:k.name+(UI==='tr'?' (kopya)':' (copy)'),status:'draft',stats:null,results:null,created:Date.now(),sched:{mode:'now',at:''}});CAMPS.unshift(c);toast(t('duped'));viewDash()}
+  if(a==='cancel'){k.status='draft';k.sched={mode:'now',at:''};toast(t('cancelled'));render()}
+  if(a==='del'){if(await confirmBox(t('confDel'),`"${k.name}". ${t('confDelB')}`,t('yesDel'))){CAMPS=CAMPS.filter(x=>x.id!==id);toast(t('deleted'));viewDash()}}
+}
+
+/* ---------- composer ---------- */
+function viewCompose(r){
+  if(r.id==='new'){if(!draft||draft._saved){draft=mk({name:''});draft._new=true;history.replaceState(null,'','#/compose/'+draft.id+'/1')}r.id=draft.id}
+  else if(!draft||draft.id!==r.id){const k=CAMPS.find(x=>x.id===r.id);if(k){draft=structuredClone(k)}else if(!draft||draft.id!==r.id){location.hash='#/dash';return}}
+  const reached=draft._step||1;const step=Math.min(r.step,Math.max(reached,draft.brief?4:1));
+  const S=['s1','s2','s3','s4'];
+  $('#main').innerHTML=`
+   <h1 class="mega" style="font-size:clamp(40px,6vw,88px);margin-bottom:22px">${esc(draft.name||t('untitled'))}</h1>
+   <ol class="steps">${S.map((s,i)=>`<li><button type="button" data-step="${i+1}" ${i+1===step?'aria-current="step"':''} class="${i+1<step?'done':''}" ${i+1>1&&!draft.brief?'disabled':''}><span class="n">${i+1}</span><span class="t">${t(s)}</span></button></li>`).join('')}</ol>
+   <div class="cgrid"><section id="stepBody" aria-live="off"></section><aside class="receipt" id="receipt" aria-label="${t('audience')}"></aside></div>`;
+  $$('[data-step]').forEach(b=>b.onclick=()=>go(+b.dataset.step));
+  [step1,step2,step3,step4][step-1]();
+  receipt();
+}
+function go(n){draft._step=Math.max(draft._step||1,n);location.hash=`#/compose/${draft.id}/${n}`}
+function receipt(){
+  const au=audience(draft.rule),L=ruleLines(draft.rule);
+  $('#receipt').innerHTML=`<div class="big"><span>${t('live')}</span><b id="cN">${fmt(au.n)}</b><span>${t('people')}</span></div>
+   <div class="ch"><div><span>${t('sms')}</span><b>${fmt(au.sms)}</b></div><div><span>${t('email')}</span><b>${fmt(au.email)}</b></div></div>
+   <div class="rl"><b style="font-family:var(--display);font-weight:400;font-size:18px">${t('rule')}</b><br>${L.length?L.map((l,i)=>(i?'<span class="and">AND</span>':'')+l).join(''):t('noCond')}</div>`;
+  $('#receipt').setAttribute('aria-label',`${fmt(au.n)} ${t('people')} · SMS ${fmt(au.sms)} · Email ${fmt(au.email)}`);
+}
+function step1(){
+  $('#stepBody').innerHTML=`<div class="card">
+   <label class="f" for="nm">${t('name')}</label><input type="text" id="nm" value="${esc(draft.name)}" placeholder="${t('untitled')}">
+   <div style="height:18px"></div>
+   <label class="f" for="br">${t('brief')}</label><textarea id="br" rows="6" aria-describedby="brh">${esc(draft.brief)}</textarea>
+   <p class="hint" id="brh">${t('briefHint')}</p><p class="err" id="brE" role="alert"></p>
+   <div class="row" style="margin-top:14px"><button class="btn o" id="gen" type="button">${ICON.arrow}${t('toClaude')}</button><button class="btn" id="smp" type="button">${t('useSample')}</button><span id="cb"></span></div></div>`;
+  $('#nm').oninput=e=>{draft.name=e.target.value;$('h1.mega').textContent=draft.name||t('untitled')};
+  $('#smp').onclick=()=>{$('#br').value=SAMPLE;if(!draft.name){draft.name=UI==='tr'?'İstanbul sepet hatırlatma':'Istanbul cart reminder';$('#nm').value=draft.name;$('h1.mega').textContent=draft.name}};
+  $('#gen').onclick=()=>{
+    const v=$('#br').value.trim();if(!v){$('#brE').textContent=t('briefEmpty');return}
+    if(busy)return;busy=true;$('#cb').innerHTML=`<span class="claude-busy"><i></i>${t('claudeBusy')}</span>`;$('#gen').disabled=true;
+    setTimeout(()=>{busy=false;const o=claude(v);draft.brief=v;draft.rule=o.rule;draft.content=o.content;if(!draft.name)draft.name=v.slice(0,32);go(2)},matchMedia('(prefers-reduced-motion:reduce)').matches?150:1100);
+  };
+}
+function step2(){
+  const r=draft.rule;
+  const cityCounts=Object.fromEntries(CITIES.map(c=>[c,0]));USERS.forEach(u=>cityCounts[u.city]++);
+  $('#stepBody').innerHTML=`<div class="card">
+   <div class="fsec"><h3>${t('city')}</h3><div class="tickets" role="group" aria-label="${t('city')}">
+     <button class="ticket" type="button" data-city="" aria-pressed="${!r.city}">${t('all')}</button>
+     ${CITIES.map(c=>`<button class="ticket" type="button" data-city="${c}" aria-pressed="${r.city===c}">${c}<span class="k">${cityCounts[c]}</span></button>`).join('')}</div></div>
+   <div class="fsec"><h3>${t('lang')}</h3><div class="tickets" role="group" aria-label="${t('lang')}">
+     ${[['',t('all')],['tr','Türkçe'],['en','English']].map(([v,l])=>`<button class="ticket" type="button" data-lng="${v}" aria-pressed="${(r.lang||'')===v}">${l}</button>`).join('')}</div></div>
+   <div class="fsec"><h3>${t('age')} <small>18–70</small></h3><div class="agebox">
+     <div><label class="f" for="amin">${t('min')}</label><input type="number" id="amin" min="18" max="70" value="${r.ageMin??''}" placeholder="18"></div>
+     <div><label class="f" for="amax">${t('max')}</label><input type="number" id="amax" min="18" max="70" value="${r.ageMax??''}" placeholder="70"></div></div></div>
+   <div class="fsec"><h3>${t('events')}</h3>${EVS.map(e=>`<div class="evrow"><b>${t('ev_'+e)}</b>
+     <div class="tri" role="group" aria-label="${t('ev_'+e)}">${['','did','not'].map(m=>`<button class="ticket" type="button" data-ev="${e}" data-m="${m}" aria-pressed="${(r.ev[e].m||'')===m}">${t('m_'+(m||'any'))}</button>`).join('')}</div>
+     <label class="days">${t('lastN')} <input type="number" min="1" max="365" value="${r.ev[e].d}" data-days="${e}" aria-label="${t('ev_'+e)}: ${t('days')}"> ${t('days')}</label></div>`).join('')}</div>
+   <div class="fsec"><h3>${t('sample')}</h3><div id="ppl"></div></div>
+   <div class="row"><button class="btn" type="button" onclick="go(1)">${t('back')}</button><button class="btn o" type="button" onclick="go(3)">${ICON.arrow}${t('next')}</button></div></div>`;
+  const upd=()=>{receipt();people()};
+  $$('[data-city]').forEach(b=>b.onclick=()=>{r.city=b.dataset.city||null;$$('[data-city]').forEach(x=>x.setAttribute('aria-pressed',x===b));upd()});
+  $$('[data-lng]').forEach(b=>b.onclick=()=>{r.lang=b.dataset.lng||null;$$('[data-lng]').forEach(x=>x.setAttribute('aria-pressed',x===b));upd()});
+  $$('[data-ev]').forEach(b=>b.onclick=()=>{r.ev[b.dataset.ev].m=b.dataset.m||null;$$(`[data-ev="${b.dataset.ev}"]`).forEach(x=>x.setAttribute('aria-pressed',x===b));upd()});
+  $$('[data-days]').forEach(i=>i.oninput=()=>{const v=+i.value;if(v>=1&&v<=365){r.ev[i.dataset.days].d=Math.round(v);upd()}});
+  const age=()=>{const a=$('#amin').value,b=$('#amax').value;r.ageMin=a===''?null:Math.min(70,Math.max(18,+a));r.ageMax=b===''?null:Math.min(70,Math.max(18,+b));upd()};
+  $('#amin').oninput=age;$('#amax').oninput=age;
+  people();
+}
+function people(){
+  const au=audience(draft.rule);const s=au.all.slice(0,7);
+  $('#ppl').innerHTML=au.n?`<table class="people"><thead><tr><th>${t('name2')}</th><th>${t('city')}</th><th class="hide-s">${t('age')}</th><th>${t('consent')}</th></tr></thead><tbody>
+   ${s.map(u=>`<tr><td>${esc(u.first+' '+u.last)}</td><td>${esc(u.city)}</td><td class="hide-s">${u.age} · ${u.lang.toUpperCase()}</td><td><span class="${u.sms?'yes':'no'}">SMS</span><span class="${u.mail?'yes':'no'}">MAIL</span></td></tr>`).join('')}</tbody></table>`
+   :`<p class="err">${t('noMatch')}</p>`;
+}
+function sampleFor(lang){const au=audience(draft.rule).all;const u=au.find(x=>x.lang===lang)||au[0];return u?{first_name:u.first,city:u.city}:{first_name:'Ayşe',city:'İstanbul'}}
+function draftErrors(){
+  const au=audience(draft.rule),lg=longest(au.all);const out=[];
+  for(const L of ['tr','en']){const c=draft.content[L];out.push(...errs(c.sms,160,lg),...errs(c.subject,80,lg),...errs(c.body,5000,lg))}
+  if(draft.ab.on){const key={sms_body:'sms',email_subject:'subject',email_body:'body'}[draft.ab.el];const max={sms:160,subject:80,body:5000}[key];
+    for(const L of ['tr','en']){out.push(...errs(draft.ab[L],max,lg));if(draft.ab[L].trim()===draft.content[L][key].trim())out.push(t('abSame'))}}
+  return out;
+}
+function step3(){
+  $('#stepBody').innerHTML=`<div class="card">
+   <div class="ltabs" role="tablist" aria-label="${t('copyLang')}">${['tr','en'].map(l=>`<button role="tab" type="button" id="tab-${l}" aria-selected="${tab===l}" aria-controls="tp" data-tab="${l}">${l==='tr'?'Türkçe':'English'}</button>`).join('')}</div>
+   <div id="tp" role="tabpanel" aria-labelledby="tab-${tab}"></div>
+   <div class="ab"><span class="sticker">${t('abT')}</span>
+    <div class="row" style="margin-top:6px"><label class="sw"><input type="checkbox" id="abOn" ${draft.ab.on?'checked':''}>${t('abOn')}</label><span class="hint">${t('abSplit')}</span></div>
+    <div id="abBody"></div></div>
+   <div class="row" style="margin-top:24px"><button class="btn" type="button" onclick="go(2)">${t('back')}</button><button class="btn o" type="button" onclick="go(4)">${ICON.arrow}${t('next')}</button></div></div>`;
+  $$('[data-tab]').forEach(b=>{b.onclick=()=>{tab=b.dataset.tab;$$('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));$('#tp').setAttribute('aria-labelledby','tab-'+tab);panel();abBody()};
+    b.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const o=$$('[data-tab]').find(x=>x!==b);o.focus();o.click()}}});
+  $('#abOn').onchange=e=>{draft.ab.on=e.target.checked;if(draft.ab.on&&!draft.ab.tr){const k={sms_body:'sms',email_subject:'subject',email_body:'body'}[draft.ab.el];draft.ab.tr=draft.content.tr[k];draft.ab.en=draft.content.en[k]}abBody()};
+  panel();abBody();
+}
+function panel(){
+  const c=draft.content[tab];
+  $('#tp').innerHTML=`<div class="dgrid"><div>
+    <label class="f" for="sm">${t('smsText')}</label><textarea id="sm" rows="4">${esc(c.sms)}</textarea><div class="meter" id="smM"></div><div id="smE"></div>
+    <div style="height:18px"></div>
+    <label class="f" for="sj">${t('subject')}</label><input type="text" id="sj" value="${esc(c.subject)}"><div class="meter" id="sjM"></div><div id="sjE"></div>
+    <div style="height:18px"></div>
+    <label class="f" for="bd">${t('body')}</label><textarea id="bd" rows="7">${esc(c.body)}</textarea><div class="meter" id="bdM"></div><div id="bdE"></div>
+    <div style="height:22px"></div><div class="mail" aria-label="${t('email')}"><div class="mh"><span class="mono" style="font-size:12px;font-weight:800">${t('sampleP')}: <span id="mWho"></span></span><b id="mS"></b></div><div class="mb" id="mB"></div></div>
+   </div><div><div class="phone" aria-label="SMS"><div class="who">KMPNYA · SMS</div><div class="bubble" id="pB"></div></div></div></div>`;
+  const bind=(id,key,max)=>{$('#'+id).oninput=e=>{c[key]=e.target.value;meters()}};
+  bind('sm','sms');bind('sj','subject');bind('bd','body');meters();
+}
+function meter(id,text,max,lg,isSms){
+  const n=expLen(text,lg),e=errs(text,max,lg);let h=`<span class="${n>max?'badm':''}">${n}/${max} ${t('chars')} · ${t('filled')}</span>`;
+  if(isSms){const en=encoding(fill(text,{first_name:lg.fv,city:lg.cv}));h+=`<span class="${en.enc==='UCS-2'?'hot':''}">${en.enc}</span><span>${en.segments} ${t('parts')}</span>`}
+  $('#'+id+'M').innerHTML=h;$('#'+id+'E').innerHTML=e.map(x=>`<p class="err">${esc(x)}</p>`).join('');
+}
+function meters(){
+  const c=draft.content[tab],lg=longest(audience(draft.rule).all),sp=sampleFor(tab);
+  meter('sm',c.sms,160,lg,true);meter('sj',c.subject,80,lg);meter('bd',c.body,5000,lg);
+  $('#pB').innerHTML=esc(fill(c.sms,sp))+`<small>${esc(sp.first_name)}, ${esc(sp.city)}</small>`;
+  $('#mS').textContent=fill(c.subject,sp);$('#mB').textContent=fill(c.body,sp);$('#mWho').textContent=`${sp.first_name}, ${sp.city}`;
+}
+function abBody(){
+  if(!draft.ab.on){$('#abBody').innerHTML='';return}
+  const key={sms_body:'sms',email_subject:'subject',email_body:'body'}[draft.ab.el];const max={sms:160,subject:80,body:5000}[key];
+  $('#abBody').innerHTML=`<p class="f" style="margin-top:16px">${t('abEl')}</p><div class="tickets" role="group" aria-label="${t('abEl')}">
+   ${['sms_body','email_subject','email_body'].map(e=>`<button class="ticket" type="button" data-el="${e}" aria-pressed="${draft.ab.el===e}">${t('el_'+e)}</button>`).join('')}</div>
+   <div style="height:14px"></div><label class="f" for="abT">${t('variantB')} · ${tab.toUpperCase()} · ${t('el_'+draft.ab.el)}</label>
+   ${key==='subject'?`<input type="text" id="abT" value="${esc(draft.ab[tab])}">`:`<textarea id="abT" rows="${key==='body'?6:3}">${esc(draft.ab[tab])}</textarea>`}
+   <div class="meter" id="abTM"></div><div id="abTE"></div>`;
+  $$('[data-el]').forEach(b=>b.onclick=()=>{draft.ab.el=b.dataset.el;const k={sms_body:'sms',email_subject:'subject',email_body:'body'}[draft.ab.el];draft.ab.tr=draft.content.tr[k];draft.ab.en=draft.content.en[k];abBody()});
+  const m=()=>{const lg=longest(audience(draft.rule).all);meter('abT',draft.ab[tab],max,lg,key==='sms');if(draft.ab[tab].trim()===draft.content[tab][key].trim())$('#abTE').innerHTML+=`<p class="err">${t('abSame')}</p>`};
+  $('#abT').oninput=e=>{draft.ab[tab]=e.target.value;m()};m();
+}
+function step4(){
+  const au=audience(draft.rule),E=draftErrors();const minS=istStr(Date.now()+60e3),maxS=istStr(Date.now()+30*DAY);
+  if(!draft.sched.at)draft.sched.at=istStr(Date.now()+3600e3);
+  $('#stepBody').innerHTML=`<div class="card">
+   <div class="recap"><div><b>${fmt(au.n)}</b><span>${t('people')}</span></div><div><b>${fmt(au.sms)}</b><span>${t('sms')}</span></div><div><b>${fmt(au.email)}</b><span>${t('email')}</span></div></div>
+   ${draft.ab.on?`<p><span class="sticker scheduled">A/B</span> ${t('el_'+draft.ab.el)} · 50/50 · A ${fmt(Math.ceil(au.n/2))} / B ${fmt(Math.floor(au.n/2))}</p>`:''}
+   <fieldset style="border:0;padding:0;margin:0"><legend class="f">${t('when')}</legend><div class="sched">
+     <label class="radio"><input type="radio" name="sm" value="now" ${draft.sched.mode==='now'?'checked':''}>${t('now')}</label>
+     <label class="radio"><input type="radio" name="sm" value="at" ${draft.sched.mode==='at'?'checked':''}>${t('at')}</label></div></fieldset>
+   <div id="atBox" ${draft.sched.mode==='at'?'':'hidden'}><label class="f" for="at">${t('at')} (TRT)</label><input type="datetime-local" id="at" min="${minS}" max="${maxS}" value="${draft.sched.at}" style="max-width:300px" aria-describedby="atH"><p class="hint" id="atH">${t('istTime')}</p></div>
+   <div id="apE">${E.length?`<p class="err">${t('fixFirst')}</p><ul class="err">${[...new Set(E)].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>
+   <div class="row" style="margin-top:18px"><button class="btn" type="button" onclick="go(3)">${t('back')}</button>
+    <button class="btn g" id="appr" type="button" ${E.length||!au.n?'disabled':''}>${t('print')}</button></div>
+   <div class="printer"><div class="slot" id="slot"><i></i><span id="slotT">${t('ready')}</span></div><div class="feed" id="feed"></div></div></div>`;
+  $$('input[name=sm]').forEach(i=>i.onchange=()=>{draft.sched.mode=i.value;$('#atBox').hidden=i.value!=='at'});
+  $('#at').oninput=e=>draft.sched.at=e.target.value;
+  $('#appr').onclick=approve;
+}
+function approve(){
+  const au=audience(draft.rule);
+  if(draft.sched.mode==='at'){const ms=istParse(draft.sched.at);if(!(ms-Date.now()>=60e3&&ms-Date.now()<=30*DAY)){$('#apE').innerHTML=`<p class="err" role="alert">${t('badTime')}</p>`;return}}
+  draft.status=draft.sched.mode==='at'?'scheduled':'queued';draft._saved=true;
+  const saved=structuredClone(draft);delete saved._step;delete saved._new;
+  const i=CAMPS.findIndex(x=>x.id===draft.id);if(i>=0)CAMPS[i]=saved;else CAMPS.unshift(saved);
+  if(saved.status==='queued')startSim(saved);
+  $('#appr').disabled=true;$('#slot').classList.add('busy');$('#slotT').textContent=t('printing');
+  $('#feed').innerHTML=`<div class="printed" tabindex="-1" id="printed">
+    <p class="meta">${saved.status==='scheduled'?t('scheduledFor')+' · '+esc(saved.sched.at.replace('T',' '))+' TRT':t('queuedNow')} · No. ${saved.id.toUpperCase()}</p>
+    <h2>${esc(saved.name||t('untitled'))}</h2>
+    <div class="nums"><div><b>${fmt(au.n)}</b><span>${t('printedFor')}</span></div><div><b>${fmt(au.sms)}</b><span>${t('sms')}</span></div><div><b>${fmt(au.email)}</b><span>${t('email')}</span></div></div>
+    <p class="meta" lang="en">${ruleLines(saved.rule).map(l=>l.replace(/<\/?code>/g,'')).join(' AND ')||t('noCond')}${saved.ab.on?' · A/B 50/50':''}</p>
+    <div class="row" style="margin-top:16px"><a class="btn k" href="#/live/${saved.id}">${ICON.live}${t('goLive')}</a><a class="btn" href="#/dash">${t('toDash')}</a></div></div>`;
+  const done=()=>{$('#slot')?.classList.remove('busy');if($('#slotT'))$('#slotT').textContent=t('ready');$('#printed')?.focus()};
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)done();else $('#printed').addEventListener('animationend',done,{once:true});
+}
+
+/* ---------- send simulation ---------- */
+function startSim(k){
+  const au=audience(k.rule).all;const r=rng(k.id.split('').reduce((s,c)=>s*31+c.charCodeAt(0),7)|0);
+  const q={sms:[],email:[]};
+  const half=Math.ceil(au.length/2);
+  au.forEach((u,i)=>{const v=k.ab.on&&i>=half?'b':'a';if(u.sms)q.sms.push({u,v,tries:0,at:0});if(u.mail)q.email.push({u,v,tries:0,at:0})});
+  const S={id:k.id,q,seen:new Set(),feed:[],r,sms:{total:q.sms.length,sent:0,failed:0,retry:0,retried:0},email:{total:q.email.length,sent:0,failed:0,retry:0,retried:0},res:{a:{sent:0,clicks:0},b:{sent:0,clicks:0}},lastSms:null,mails:[]};
+  SIMS[k.id]=S;k.status='sending';k.stats={sms:S.sms,email:S.email};
+}
+let lastTick=Date.now();
+setInterval(()=>{
+  const now=Date.now();
+  for(const k of CAMPS){ // scheduled -> queued when time comes
+    if(k.status==='scheduled'&&istParse(k.sched.at)<=now){k.status='queued';startSim(k)}
+  }
+  for(const id in SIMS){const S=SIMS[id],k=CAMPS.find(x=>x.id===id);if(!k||k.status!=='sending')continue;
+    for(const ch of ['sms','email']){
+      let budget=1+Math.floor(S.r()*6); // provider latency keeps it under the cap: at most 10 per 100ms tick = 100/s per channel
+      const Q=S.q[ch],st=S[ch];
+      for(let i=0;i<Q.length&&budget>0;){
+        const m=Q[i];if(m.at>now){i++;continue}
+        budget--;const key=m.u.id+':'+ch;
+        if(S.seen.has(key)){Q.splice(i,1);continue} // dedup guard
+        const x=S.r();
+        if(x<.006){Q.splice(i,1);if(m.tries)st.retry--;st.failed++;S.feed.unshift({u:m.u,ch,s:'fail'});continue} // hard 4xx: not retried
+        if(x<.07&&m.tries<3){ // 429 / 5xx / timeout -> backoff
+          if(!m.tries)st.retry++;m.tries++;st.retried++;m.at=now+200*2**m.tries;i++;
+          S.feed.unshift({u:m.u,ch,s:x<.025?'429':'5xx'});
+        }else{
+          Q.splice(i,1);if(m.tries)st.retry--;
+          if(x<.07){st.failed++;S.feed.unshift({u:m.u,ch,s:'fail'})}
+          else{S.seen.add(key);st.sent++;S.res[m.v].sent++;if(S.r()<(m.v==='b'?.081:.055))S.res[m.v].clicks++;S.feed.unshift({u:m.u,ch,s:'ok',v:m.v});
+            if(ch==='sms')S.lastSms={u:m.u,v:m.v};else S.mails.unshift({u:m.u,v:m.v})}
+        }
+      }
+    }
+    S.feed.length=Math.min(S.feed.length,9);S.mails.length=Math.min(S.mails.length,5);
+    if(!S.q.sms.length&&!S.q.email.length){k.status='finished';k.results=k.ab.on?{a:S.res.a,b:S.res.b}:{a:{sent:S.res.a.sent,clicks:S.res.a.clicks}}}
+  }
+  const r=route();if(r.v==='live')liveTick();
+},100);
+
+/* ---------- live view ---------- */
+function liveTarget(){const r=route();let k=r.id&&CAMPS.find(x=>x.id===r.id);if(!k)k=CAMPS.find(x=>['sending','queued'].includes(x.status))||CAMPS.find(x=>x.status==='scheduled')||CAMPS.find(x=>x.status==='finished');return k}
+let liveFor=null,lastSmsShown=null,lastBubble=0;
+function viewLive(){
+  const k=liveTarget();if(!k){$('#main').innerHTML=`<h1 class="mega">${t('liveT')}</h1><p class="lede">${t('noLive')}</p>`;return}
+  liveFor=k.id;lastSmsShown=null;
+  $('#main').innerHTML=`<div class="dhead"><div><span class="sticker ${k.status}" id="lvSt">${t('st_'+k.status)}</span><h1 class="mega" style="font-size:clamp(40px,6vw,96px);margin-top:12px">${esc(k.name||t('untitled'))}</h1>
+   <p class="lede">${t('rate')}. ${t('retryNote')}</p></div><a class="btn" href="#/dash">${t('toDash')}</a></div>
+   <div id="cd"></div>
+   <div class="lgrid">
+    <div class="phonecol"><div class="phone" aria-label="SMS"><div class="who" id="lvWho">KMPNYA · SMS</div><div id="lvB"></div></div></div>
+    <div><div class="bars">${['sms','email'].map(ch=>`<div class="bar ${ch}"><div class="top2"><span class="f" style="margin:0">${t(ch)}</span><b id="b-${ch}">0 / 0</b></div>
+      <div class="track" role="progressbar" aria-label="${t(ch)}" aria-valuemin="0" aria-valuemax="100" id="pr-${ch}"><i></i></div>
+      <div class="kv"><span id="kd-${ch}"></span><span class="r" id="kr-${ch}"></span><span class="x" id="kf-${ch}"></span></div></div>`).join('')}</div>
+     <div id="res"></div></div>
+    <div><h2 style="font-size:24px;text-transform:uppercase;margin-bottom:10px">${t('feed')}</h2><ul class="feedlist" id="feedL" aria-live="off"></ul>
+     <div class="inbox" style="margin-top:24px"><h3>${t('inbox')}</h3><ul id="inb"></ul></div></div>
+   </div>`;
+  liveTick();
+}
+function liveTick(){
+  const k=CAMPS.find(x=>x.id===liveFor);if(!k||!$('#lvSt'))return;const S=SIMS[k.id];
+  $('#lvSt').className='sticker '+k.status;$('#lvSt').textContent=t('st_'+k.status);
+  if(k.status==='scheduled'){const ms=istParse(k.sched.at)-Date.now();const d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/3600e3),m=Math.floor(ms%3600e3/60e3),s=Math.floor(ms%60e3/1e3);
+    $('#cd').innerHTML=`<div class="card" style="margin-bottom:26px;background:var(--lilac)"><span class="f">${t('countdown')}</span><b style="font:clamp(36px,6vw,72px)/1 var(--display)">${d}d ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}</b>
+     <p class="mono">${esc(k.sched.at.replace('T',' '))} TRT</p><button class="btn" type="button" id="cxl">${ICON.x}${t('cancel')}</button></div>`;
+    $('#cxl').onclick=()=>{k.status='draft';k.sched={mode:'now',at:''};toast(t('cancelled'));location.hash='#/dash'};}
+  else $('#cd').innerHTML='';
+  const st=k.stats||{sms:{total:audience(k.rule).sms,sent:0,failed:0,retry:0},email:{total:audience(k.rule).email,sent:0,failed:0,retry:0}};
+  for(const ch of ['sms','email']){const c=st[ch];const p=c.total?Math.round((c.sent+c.failed)/c.total*100):0;
+    $('#b-'+ch).textContent=`${fmt(c.sent)} / ${fmt(c.total)}`;$(`#pr-${ch} i`).style.width=p+'%';$('#pr-'+ch).setAttribute('aria-valuenow',p);
+    $('#kd-'+ch).textContent=`${fmt(c.sent)} ${t('delivered')}`;$('#kr-'+ch).textContent=`${fmt(c.retry||0)} ${t('retrying')} · ↻ ${fmt(c.retried||0)}`;$('#kf-'+ch).textContent=`${fmt(c.failed)} ${t('failed')}`}
+  const textFor=(u,v,key)=>{const L=u.lang;return(v==='b'&&k.ab.on&&{sms_body:'sms',email_subject:'subject',email_body:'body'}[k.ab.el]===key)?k.ab[L]:k.content[L][key]};
+  // phone: show newest SMS, at most ~2 per second so it is readable
+  if(S&&S.lastSms&&S.lastSms!==lastSmsShown&&Date.now()-lastBubble>500){lastSmsShown=S.lastSms;lastBubble=Date.now();const {u,v}=S.lastSms;
+    $('#lvWho').textContent=`${u.first} ${u.last[0]}. · ${u.phone.slice(0,8)}…`;
+    $('#lvB').insertAdjacentHTML('afterbegin',`<div class="bubble in" style="margin-bottom:10px">${esc(fill(textFor(u,v,'sms'),{first_name:u.first,city:u.city}))}<small>${esc(u.first)} · ${u.lang.toUpperCase()}${k.ab.on?' · '+v.toUpperCase():''} · ${t('delivered')}</small></div>`);
+    while($('#lvB').children.length>3)$('#lvB').lastElementChild.remove()}
+  else if(!S&&!$('#lvB').innerHTML){const sp=USERS.find(u=>match(u,k.rule)&&u.sms)||USERS[0];$('#lvB').innerHTML=`<div class="bubble">${esc(fill(k.content[sp.lang].sms,{first_name:sp.first,city:sp.city}))}<small>${esc(sp.first)}, ${esc(sp.city)}</small></div>`}
+  if(S){$('#feedL').innerHTML=S.feed.map(f=>`<li><span class="tg ${f.ch}">${f.ch==='sms'?'SMS':'MAIL'}</span><span>${esc(f.u.first+' '+f.u.last)} · ${esc(f.u.city)}</span><span class="st">${f.s==='ok'?'200':f.s==='fail'?'FAIL':f.s+' ↻'}</span></li>`).join('');
+    const ib=$('#inb');const top=ib.firstElementChild?.dataset.u;
+    ib.innerHTML=S.mails.map((m,i)=>`<li data-u="${m.u.id}" class="${i===0&&String(m.u.id)!==top?'in':''}"><b>${esc(fill(textFor(m.u,m.v,'subject'),{first_name:m.u.first,city:m.u.city}))}</b><span class="hint">${esc(m.u.email)}</span></li>`).join('')}
+  else if(k.status==='finished'&&!$('#feedL').innerHTML){const who=audience(k.rule).all;
+    $('#feedL').innerHTML=who.slice(-8).reverse().map((u,i)=>`<li><span class="tg ${i%2?'email':'sms'}">${i%2?'MAIL':'SMS'}</span><span>${esc(u.first+' '+u.last)} · ${esc(u.city)}</span><span class="st">200</span></li>`).join('');
+    $('#inb').innerHTML=who.filter(u=>u.mail).slice(-4).reverse().map(u=>`<li><b>${esc(fill(k.content[u.lang].subject,{first_name:u.first,city:u.city}))}</b><span class="hint">${esc(u.email)}</span></li>`).join('')}
+  if(k.status==='finished'&&k.results&&!$('#res').dataset.done){$('#res').dataset.done=1;const R2=k.results;
+    const cA=R2.a.sent?R2.a.clicks/R2.a.sent:0;
+    if(R2.b){const cB=R2.b.sent?R2.b.clicks/R2.b.sent:0,p=(R2.a.clicks+R2.b.clicks)/(R2.a.sent+R2.b.sent),se=Math.sqrt(p*(1-p)*(1/R2.a.sent+1/R2.b.sent)),z=se?(cB-cA)/se:0;
+      const v=Math.abs(z)<1.96?'tie':z>0?'winB':'winA';
+      $('#res').innerHTML=`<h2 style="font-size:24px;text-transform:uppercase;margin-top:26px">${t('resultsT')} · ${t('el_'+k.ab.el)}</h2><div class="results"><div><span class="f">${t('variant')} A</span><b>${(cA*100).toFixed(1)}%</b><span class="mono">${fmt(R2.a.clicks)} / ${fmt(R2.a.sent)}</span></div><div><span class="f">${t('variant')} B</span><b>${(cB*100).toFixed(1)}%</b><span class="mono">${fmt(R2.b.clicks)} / ${fmt(R2.b.sent)}</span></div></div>
+       <div class="verdict ${v==='tie'?'tie':''}">${t(v)} · z = ${z.toFixed(2)}</div>`}
+    else $('#res').innerHTML=`<h2 style="font-size:24px;text-transform:uppercase;margin-top:26px">${t('resultsT')}</h2><div class="results" style="grid-template-columns:1fr"><div><span class="f">CTR</span><b>${(cA*100).toFixed(1)}%</b><span class="mono">${fmt(R2.a.clicks)} / ${fmt(R2.a.sent)}</span></div></div>`;}
+}
+
+render();
+</script>
+<script src="notes.js" defer></script>
+</body>
+</html>

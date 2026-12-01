@@ -1,0 +1,1596 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insight Studio · Smart Campaign Composer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
+<style>
+/*
+  Categorical palette: a five-colour subset of Okabe & Ito (2008), picked because it stays
+  distinguishable under protanopia, deuteranopia and tritanopia. Roles never change:
+    blue  #0072B2  SMS, variant A
+    orange#E69F00  email, variant B
+    green #009E73  delivered / clicked
+    vermillion #D55E00  removed by a condition, failed, retries
+    purple #CC79A7  the current selection
+  Colour never carries meaning alone: every mark also has a text label, a position or a pattern.
+*/
+:root{
+  --blue:#0072B2; --orange:#E69F00; --green:#009E73; --verm:#D55E00; --purple:#CC79A7;
+  --bg:#F4F5F6; --paper:#FFFFFF; --ink:#1A1F24; --ink2:#3E4750; --mute:#5A646E; --line:#E2E5E9; --line2:#C9CFD6;
+  --r:6px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 'Libre Franklin',system-ui,sans-serif;font-variant-numeric:tabular-nums lining-nums;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input,select,textarea{font:inherit;color:inherit;font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+svg :focus-visible, svg:focus-visible{outline:2px solid var(--purple);outline-offset:1px}
+h1,h2,h3,h4{margin:0;font-weight:600;letter-spacing:-.01em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ic{width:16px;height:16px;flex:none}
+
+/* top bar: right 220px kept free for the shared feedback button */
+.top{display:flex;align-items:center;gap:28px;padding:12px 230px 12px 28px;background:var(--paper);border-bottom:1px solid var(--line);min-height:64px}
+.brand{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+.brand b{font-size:17px;letter-spacing:-.02em}
+.brand span{color:var(--mute);font-size:13px}
+.brand i{display:inline-flex;gap:2px;align-self:center}
+.brand i em{display:block;width:4px;border-radius:1px}
+nav.main{display:flex;gap:4px}
+nav.main a{padding:8px 12px;border-radius:var(--r);text-decoration:none;color:var(--ink2);font-weight:500}
+nav.main a:hover{background:var(--bg)}
+nav.main a[aria-current=page]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
+.top .spacer{flex:1}
+
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:var(--r);padding:2px;background:var(--paper)}
+.seg button{border:0;background:none;padding:5px 11px;border-radius:4px;cursor:pointer;color:var(--ink2);font-weight:500;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.seg .sw{width:8px;height:8px}
+
+main{padding:24px 28px 64px;max-width:1440px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);background:var(--paper);padding:8px 14px;border-radius:var(--r);cursor:pointer;font-weight:500;color:var(--ink);text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--ink2)}
+.btn.pri{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.pri:hover{background:#000}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:5px 9px;font-size:13px}
+.iconbtn{border:0;background:none;padding:6px;border-radius:var(--r);cursor:pointer;color:var(--ink2);display:inline-flex}
+.iconbtn:hover{background:var(--bg);color:var(--ink)}
+.iconbtn:disabled{opacity:.3;cursor:not-allowed}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:18px 20px;min-width:0}
+.card h3{font-size:14px;font-weight:600;margin-bottom:2px}
+.card .sub{color:var(--mute);font-size:13px;margin:0 0 12px}
+.kicker{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.mute{color:var(--mute)}
+.num{font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.story{font-family:'Newsreader',Georgia,serif;font-style:italic;font-weight:400;font-size:22px;line-height:1.35;color:var(--ink);max-width:62ch;margin:6px 0 0}
+.story b{font-family:'Libre Franklin',sans-serif;font-style:normal;font-weight:600;font-size:.86em}
+.verdict{font-family:'Newsreader',Georgia,serif;font-style:italic;font-size:17px;line-height:1.4;margin:12px 0 0}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid var(--line2);color:var(--ink2);white-space:nowrap}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:var(--line2)}
+.pill.sending .dot,.pill.queued .dot{background:var(--blue);animation:pulse 1.2s infinite}
+.pill.finished .dot{background:var(--green)}
+.pill.scheduled .dot{background:var(--orange)}
+@keyframes pulse{50%{opacity:.25}}
+
+/* dashboard */
+.dash{display:grid;grid-template-columns:400px minmax(0,1fr);gap:24px;align-items:start}
+.list-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px}
+.list-head h1{font-size:22px}
+.clist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line2)}
+.crow{border-bottom:1px solid var(--line);border-left:3px solid transparent;padding:0 10px 8px 0}
+.crow:hover{background:#FAFBFB}
+.crow.sel{background:var(--paper);border-left-color:var(--purple)}
+.crow .pick{display:grid;grid-template-columns:1fr auto;gap:4px 12px;width:100%;text-align:left;background:none;border:0;padding:12px 0 4px 12px;cursor:pointer}
+.crow .nm{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow .meta{grid-column:1/-1;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.crow .out{display:grid;grid-template-columns:minmax(0,1fr) 96px 72px;gap:12px;align-items:center;padding:6px 0 0 12px}
+.crow .ctr{text-align:right;font-weight:600}
+.crow .ctr small{display:block;font-weight:400;color:var(--mute);font-size:11px}
+.minifunnel{display:block;width:100%;height:20px}
+.crow .acts{display:flex;gap:2px;padding:4px 0 0 6px;align-items:center}
+.crow .acts .iconbtn{padding:5px}
+.empty-note{font-size:13px;color:var(--mute)}
+
+.ins-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.ins-head h2{font-size:26px;letter-spacing:-.02em}
+.ins-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;margin-top:18px;align-items:start}
+.col{display:grid;gap:16px;min-width:0}
+.chart{display:block;overflow:visible}
+.chart text{font-family:'Libre Franklin',sans-serif;font-variant-numeric:tabular-nums;fill:var(--ink2)}
+.chart .lab{font-size:12px;fill:var(--mute)}
+.chart .val{font-size:13px;font-weight:600;fill:var(--ink)}
+.chart [tabindex]{cursor:pointer;outline:none}
+.chart [tabindex]:focus-visible .hit{stroke:var(--purple);stroke-width:2}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin-top:6px}
+.legend span{display:inline-flex;align-items:center}
+.legend .dash{width:16px;border-top:2px dashed var(--ink2);margin-right:6px;display:inline-block}
+
+.tbl-wrap{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line2);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.r,th.r{text-align:right}
+.filter-note{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin-top:8px}
+.filter-note .pill{border-color:var(--purple)}
+
+/* live */
+.live{display:grid;grid-template-columns:200px 1fr 1fr;gap:16px;margin-top:16px}
+.phone{background:#1A1F24;border-radius:26px;padding:12px 10px 18px;min-height:300px;color:#fff}
+.phone .notch{width:60px;height:6px;border-radius:3px;background:#3A424A;margin:0 auto 10px}
+.phone .from{font-size:11px;text-align:center;color:#B8C0C8;margin-bottom:8px}
+.bubble{background:#2C343C;border-radius:14px 14px 14px 4px;padding:8px 10px;font-size:12.5px;line-height:1.35;margin-bottom:8px}
+.bubble small{display:block;color:#B8C0C8;font-size:10.5px;margin-top:3px}
+.inbox{list-style:none;margin:0;padding:0}
+.inbox li{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.inbox li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inbox li span{grid-column:1/-1;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.counters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 12px;margin-bottom:12px}
+.counters div{font-size:12px;color:var(--mute)}
+.counters b{display:block;font-size:20px;color:var(--ink);font-weight:600}
+.feed{list-style:none;margin:0;padding:0;font-size:13px}
+.feed li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.feed li .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.feed-enter-active,.feed-leave-active{transition:all .35s ease}
+.feed-enter-from{opacity:0;transform:translateY(-8px)}
+.feed-leave-to{opacity:0}
+.feed-leave-active{display:none}
+
+/* composer */
+.steps{display:flex;gap:0;margin:0 0 20px;padding:0;list-style:none;border-bottom:1px solid var(--line2);overflow-x:auto;overflow-y:hidden}
+.steps button{background:none;border:0;padding:10px 18px 10px 0;margin-right:18px;cursor:pointer;display:flex;align-items:baseline;gap:8px;color:var(--mute);font-weight:500;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
+.steps button b{font-weight:600;font-size:12px}
+.steps button[aria-current=step]{color:var(--ink);border-bottom-color:var(--ink)}
+.steps button:disabled{cursor:not-allowed;opacity:.5}
+.comp-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.comp-head h1{font-size:22px}
+.field{display:grid;gap:5px;margin-bottom:14px}
+.field label,.lbl{font-size:13px;font-weight:600;color:var(--ink2)}
+.field .hint{font-size:12px;color:var(--mute)}
+input[type=text],input[type=number],input[type=datetime-local],select,textarea{border:1px solid var(--line2);border-radius:var(--r);background:var(--paper);padding:8px 10px;width:100%;min-width:0}
+textarea{resize:vertical;line-height:1.45}
+.err{color:#A63D00;font-size:12.5px;margin:2px 0 0;padding:0;list-style:none}
+.err li::before{content:"! ";font-weight:700}
+.counter{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);gap:8px;flex-wrap:wrap}
+.counter.bad{color:#A63D00}
+.brief-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+.mapping{list-style:none;margin:0;padding:0;font-size:14px}
+.mapping li{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.mapping q{font-family:'Newsreader',serif;font-style:italic;quotes:"“" "”"}
+.skel{height:12px;border-radius:3px;background:linear-gradient(90deg,var(--line) 0,#EEF0F2 50%,var(--line) 100%);background-size:200% 100%;animation:sk 1.2s linear infinite;margin:10px 0}
+@keyframes sk{to{background-position:-200% 0}}
+
+.aud-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;border:1px solid var(--line2);border-radius:99px;background:var(--paper);overflow:hidden}
+.chip .tg{border:0;background:none;padding:6px 6px 6px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:500}
+.chip .tg .box{width:14px;height:14px;border:1.5px solid var(--ink2);border-radius:3px;display:inline-flex;align-items:center;justify-content:center}
+.chip .tg[aria-pressed=true] .box{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip .tg[aria-pressed=false]{color:var(--mute);text-decoration:line-through}
+.chip.editing{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple)}
+.chip .iconbtn{padding:6px 5px}
+.addrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.editor{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:var(--r);background:#FAFBFB;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;align-items:end}
+.editor .field{margin:0}
+.countline{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap;margin:14px 0 2px}
+.countline .big{font-size:34px;font-weight:600;letter-spacing:-.02em}
+.people{list-style:none;margin:0;padding:0;font-size:13px}
+.people li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.ok{color:#006B4F;display:inline-flex;align-items:center;gap:3px;font-size:12px}
+.no{color:var(--mute);display:inline-flex;align-items:center;gap:3px;font-size:12px}
+.ok .ic,.no .ic{width:13px;height:13px}
+.multiples{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 14px}
+.mult h4{font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;gap:6px;margin-bottom:2px}
+.mult h4 span{color:var(--mute);font-weight:500}
+.mult svg{width:100%;height:54px;display:block;border-bottom:1px solid var(--line2)}
+.mult .ax{display:flex;justify-content:space-between;font-size:10px;color:var(--mute);margin-top:2px}
+
+.draft-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px 290px;gap:16px;align-items:start}
+.ph-btns{display:flex;gap:6px;flex-wrap:wrap}
+.phone.pre{min-height:0}
+.mail{border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13.5px}
+.mail .mh{padding:10px 12px;background:#FAFBFB;border-bottom:1px solid var(--line)}
+.mail .mh div{color:var(--mute);font-size:12px}
+.mail .mh b{display:block;margin-top:2px;font-size:14px}
+.mail .mb{padding:12px;white-space:pre-wrap;line-height:1.5;max-height:240px;overflow:auto}
+.stat{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.stat b{font-weight:600}
+.insight{font-size:13px;line-height:1.45;color:var(--ink2);border-left:3px solid var(--verm);padding:2px 0 2px 10px;margin-top:12px}
+.approve-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+.checks{list-style:none;margin:10px 0 0;padding:0;font-size:14px}
+.checks li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.radio{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px}
+.radio label{display:inline-flex;gap:6px;align-items:center;font-weight:500;cursor:pointer}
+.ab-toggle{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
+.ab-toggle input,.radio input{width:16px;height:16px;accent-color:var(--ink)}
+.navrow{display:flex;justify-content:space-between;gap:12px;margin-top:20px;flex-wrap:wrap}
+
+.tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:#fff;border-radius:6px;padding:8px 10px;font-size:12.5px;min-width:150px;max-width:260px;box-shadow:0 6px 18px rgba(20,25,30,.22)}
+.tip-t{font-weight:600;margin-bottom:4px}
+.tip-r{display:flex;justify-content:space-between;gap:14px;color:#D9DEE3}
+.tip-r b{color:#fff;font-weight:600}
+dialog{border:1px solid var(--line2);border-radius:8px;padding:20px;max-width:380px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(20,25,30,.35)}
+dialog h2{font-size:18px;margin-bottom:6px}
+dialog .row{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+footer{font-size:12px;color:var(--mute);padding:0 28px 28px;max-width:1440px;margin:0 auto}
+
+.view-enter-active,.view-leave-active{transition:opacity .18s ease}
+.view-enter-from,.view-leave-to{opacity:0}
+
+@media (max-width:1200px){
+  .draft-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .draft-grid>.ed{grid-column:1/-1}
+  .dash{grid-template-columns:340px minmax(0,1fr)}
+  .live{grid-template-columns:180px 1fr}
+  .live .feedcard{grid-column:1/-1}
+}
+@media (max-width:900px){
+  .top{flex-wrap:wrap;padding:10px 16px;gap:8px 16px}
+  .brand{width:calc(100% - 210px);min-height:40px;align-items:center}
+  .brand span{display:none}
+  nav.main{order:3}
+  .top .spacer{display:none}
+  .top .seg{order:4;margin-left:auto}
+  main{padding:16px 16px 48px}
+  .dash,.ins-grid,.brief-grid,.aud-grid,.draft-grid,.approve-grid{grid-template-columns:minmax(0,1fr)}
+  .live{grid-template-columns:minmax(0,1fr)}
+  .phone{min-height:0}
+  .story{font-size:19px}
+  .ins-head h2{font-size:22px}
+  .hide-sm{display:none}
+  footer{padding:0 16px 24px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* Icons: inline SVG paths copied from Lucide (ISC licence, lucide.dev). */
+const { createApp, reactive, ref, computed, watch, onMounted, onBeforeUnmount, markRaw, nextTick } = Vue
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches
+const PALETTE = { blue: '#0072B2', orange: '#E69F00', green: '#009E73', verm: '#D55E00', purple: '#CC79A7', ink: '#3E4750', line: '#C9CFD6' }
+const CH_COLOR = { sms: PALETTE.blue, email: PALETTE.orange }
+const PH = { fn: '{{first_name}}', city: '{{city}}' }
+
+// ---------- seeded data ----------
+function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+function hashStr(s) { let h = 2166136261; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) } return h >>> 0 }
+const CITIES = [['İstanbul', 30], ['Ankara', 12], ['İzmir', 10], ['Bursa', 7], ['Antalya', 6], ['Adana', 5], ['Konya', 5], ['Gaziantep', 4.5], ['Kayseri', 3.5], ['Eskişehir', 3], ['Trabzon', 3], ['Samsun', 3]]
+const CITY_NAMES = CITIES.map(c => c[0])
+const FEM = ['Ayşe', 'Fatma', 'Zeynep', 'Elif', 'Emine', 'Merve', 'Büşra', 'Esra', 'Hatice', 'Selin', 'Gizem', 'Derya', 'Özlem', 'Tuğba', 'Ebru', 'Şeyma', 'Gülşen', 'Nur', 'İrem', 'Damla', 'Ceren', 'Yasemin', 'Sevgi', 'Ece', 'Pınar', 'Aslı']
+const MAL = ['Mehmet', 'Mustafa', 'Ahmet', 'Ali', 'Hüseyin', 'Hasan', 'İbrahim', 'Murat', 'Emre', 'Burak', 'Oğuz', 'Serkan', 'Kaan', 'Cem', 'Barış', 'Onur', 'Uğur', 'Volkan', 'Tolga', 'Eren', 'Çağrı', 'Yusuf', 'Gökhan', 'Selim', 'Kerem', 'Arda']
+const INTL = ['Daniel', 'Sophie', 'Lucas', 'Mia', 'Anna', 'David', 'Laura', 'Elena']
+const LAST = ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Yıldırım', 'Öztürk', 'Aydın', 'Özdemir', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç', 'Kurt', 'Özkan', 'Şimşek', 'Polat', 'Korkmaz', 'Erdem', 'Güneş', 'Aktaş', 'Bulut', 'Ünal', 'Tekin']
+const TRMAP = { ç: 'c', Ç: 'C', ğ: 'g', Ğ: 'G', ı: 'i', İ: 'I', ö: 'o', Ö: 'O', ş: 's', Ş: 'S', ü: 'u', Ü: 'U' }
+const ascii = s => s.replace(/[çÇğĞıİöÖşŞüÜ]/g, c => TRMAP[c])
+const EVENTS = ['cart_add', 'purchase', 'product_view']
+const BANDS = [[18, 24], [25, 34], [35, 44], [45, 54], [55, 70]]
+const bandOf = age => BANDS.findIndex(b => age >= b[0] && age <= b[1])
+
+function makeUsers() {
+  const r = rng(20261202), out = [], tot = CITIES.reduce((a, c) => a + c[1], 0)
+  const pick = a => a[Math.floor(r() * a.length)]
+  const days = (p, k) => r() < p ? Math.floor(Math.pow(r(), k) * 365) + 1 : null
+  for (let i = 0; i < 5000; i++) {
+    let x = r() * tot, city = CITY_NAMES[0]
+    for (const [c, w] of CITIES) { if ((x -= w) < 0) { city = c; break } }
+    const lang = r() < 0.84 ? 'tr' : 'en'
+    const first = lang === 'en' && r() < 0.35 ? pick(INTL) : pick(r() < 0.5 ? FEM : MAL)
+    const last = pick(LAST)
+    const d = () => Math.floor(r() * 10)
+    out.push({
+      id: i + 1, first, last, city, lang,
+      age: 18 + Math.floor(Math.pow(r(), 1.3) * 53),
+      email: ascii(first).toLowerCase() + '.' + ascii(last).toLowerCase() + (i % 89) + '@' + pick(['gmail.com', 'hotmail.com', 'outlook.com', 'yandex.com']),
+      phone: '+90 5' + (30 + Math.floor(r() * 26)) + ' ' + d() + d() + d() + ' ' + d() + d() + ' ' + d() + d(),
+      sms: r() < 0.71, em: r() < 0.82,
+      ev: { cart_add: days(0.7, 2.2), purchase: days(0.62, 1.7), product_view: days(0.86, 2.6) },
+    })
+  }
+  return Object.freeze(out)
+}
+const USERS = makeUsers()
+const POP = (() => { const m = {}; for (const c of CITY_NAMES) m[c] = [0, 0, 0, 0, 0]; for (const u of USERS) m[u.city][bandOf(u.age)]++; return m })()
+
+// ---------- audience rule ----------
+let condSeq = 0
+const newCond = (o) => ({ id: 'k' + (++condSeq), on: true, ...o })
+function condMatch(c, u) {
+  switch (c.kind) {
+    case 'city': return u.city === c.value
+    case 'age': return c.op === 'gte' ? u.age >= c.a : c.op === 'lte' ? u.age <= c.b : u.age >= c.a && u.age <= c.b
+    case 'lang': return u.lang === c.value
+    case 'event': { const d = u.ev[c.event]; const hit = d !== null && d <= c.days; return c.did ? hit : !hit }
+  }
+  return true
+}
+const MATCH_CACHE = new Map()
+function matchUsers(conds) {
+  const on = conds.filter(c => c.on), key = JSON.stringify(on.map(({ id, ...r }) => r))
+  if (MATCH_CACHE.has(key)) return MATCH_CACHE.get(key)
+  const out = USERS.filter(u => on.every(c => condMatch(c, u)))
+  if (MATCH_CACHE.size > 60) MATCH_CACHE.clear()
+  MATCH_CACHE.set(key, out)
+  return out
+}
+const clone = o => JSON.parse(JSON.stringify(o))
+
+// ---------- content limits (mirrors web/src/lib/sms.js) ----------
+const GSM_BASIC = '@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà'
+const GSM_EXT = '^{}\\[~]|€\f'
+const MAX = { sms: 160, subject: 80, body: 5000 }
+const segs = (n, single, multi) => (n === 0 ? 0 : n <= single ? 1 : Math.ceil(n / multi))
+function encoding(text) {
+  let septets = 0
+  for (const ch of text) {
+    if (GSM_BASIC.includes(ch)) septets += 1
+    else if (GSM_EXT.includes(ch)) septets += 2
+    else return { enc: 'UCS-2', segments: segs(text.length, 70, 67) }
+  }
+  return { enc: 'GSM-7', segments: segs(septets, 160, 153) }
+}
+const TOKEN = /\{\{([a-z_]+)\}\}/g
+const renderText = (text, u) => (text || '').replace(TOKEN, (_, k) => k === 'first_name' ? u.first : k === 'city' ? u.city : '')
+function expandedLength(text, longest) { let n = [...text].length; for (const m of text.matchAll(TOKEN)) n += (longest[m[1]] ?? 0) - m[0].length; return n }
+function fieldErrors(text, max, longest) {
+  const errs = []
+  if (!text || !text.trim()) { errs.push(t('errEmpty')); return errs }
+  const names = [...new Set([...text.matchAll(TOKEN)].map(m => m[1]))]
+  if (/[{}]/.test(text.replace(TOKEN, ''))) errs.push(t('errPh'))
+  for (const n of names) if (n !== 'first_name' && n !== 'city') errs.push(t('errUnknown', n))
+  const len = expandedLength(text, longest)
+  if (len > max) errs.push(t('errLong', len - max))
+  return errs
+}
+const ELEMENTS = { sms_body: ['tr', 'sms'], email_subject: ['tr', 'subject'], email_body: ['tr', 'body'] }
+const ELEMENT_FIELD = { sms_body: 'sms', email_subject: 'subject', email_body: 'body' }
+const ELEMENT_CH = { sms_body: 'sms', email_subject: 'email', email_body: 'email' }
+function longestOf(users) {
+  const src = users.length ? users : USERS
+  let f = 0, c = 0
+  for (const u of src) { if (u.first.length > f) f = u.first.length; if (u.city.length > c) c = u.city.length }
+  return { first_name: f, city: c }
+}
+function contentText(c, lang, field, variant) {
+  if (variant === 'B' && c.ab.on && ELEMENT_FIELD[c.ab.element] === field) return c.ab.b[lang]
+  return c.content[lang][field]
+}
+function draftErrors(d, users) {
+  const longest = longestOf(users), out = {}
+  for (const lang of ['tr', 'en']) {
+    for (const f of ['sms', 'subject', 'body']) out[lang + '.' + f] = fieldErrors(d.content[lang][f], MAX[f], longest)
+    if (d.ab.on) {
+      const f = ELEMENT_FIELD[d.ab.element], e = fieldErrors(d.ab.b[lang], MAX[f], longest)
+      if (!e.length && d.ab.b[lang].trim() === d.content[lang][f].trim()) e.push(t('errSame'))
+      out['b.' + lang] = e
+    }
+  }
+  return out
+}
+
+// ---------- time: Istanbul is UTC+3 all year ----------
+const IST = 3 * 3600e3
+const istLocal = ms => new Date(ms + IST).toISOString().slice(0, 16)
+const istEpoch = s => Date.parse(s + ':00Z') - IST
+function schedError(s, now) {
+  if (s.mode !== 'at') return ''
+  const at = istEpoch(s.at)
+  if (!s.at || isNaN(at)) return t('errDate')
+  if (at < now + 60e3) return t('errSoon')
+  if (at > now + 30 * 864e5) return t('errFar')
+  return ''
+}
+
+// ---------- i18n ----------
+const I18N = {
+  tr: {
+    tagline: 'Insight Studio', navCampaigns: 'Kampanyalar', navCompose: 'Oluştur',
+    campaigns: 'Kampanyalar', newCampaign: 'Yeni kampanya', edit: 'Düzenle', duplicate: 'Çoğalt', del: 'Sil', cancelSched: 'Zamanlamayı iptal et',
+    editLocked: 'Gönderilen kampanya düzenlenemez; çoğaltıp yeniden kullan.', delLocked: 'Yalnızca taslak ve biten kampanyalar silinir.',
+    st_draft: 'Taslak', st_scheduled: 'Zamanlandı', st_queued: 'Kuyrukta', st_sending: 'Gönderiliyor', st_finished: 'Bitti',
+    ctr: 'tıklama oranı', notSent: 'gönderilmedi', clicks14: '14 günlük tıklama',
+    confirmTitle: 'Kampanya silinsin mi?', confirmBody: n => `"${n}" ve sonuçları kalıcı olarak silinir.`, cancel: 'Vazgeç',
+    sms: 'SMS', email: 'E-posta', channel: 'Kanal',
+    f_matched: 'Eşleşti', f_opt: 'İzinli', f_sent: 'Gönderildi', f_del: 'Teslim', f_clk: 'Tıkladı',
+    funnel: 'Huni', funnelSub: 'Bir aşamaya tıkla: aşağıdaki alıcı tablosu o aşamaya kadar gelenlere süzülür.',
+    ofPrev: 'öncekinin', dropped: 'kayıp', projected: 'Gönderim sonrası dolacak',
+    recipients: 'Alıcılar', showing: (a, b) => `${b} kişiden ${a} gösteriliyor`, showMore: 'Daha fazla göster', clearFilter: 'Süzgeci kaldır',
+    filteredTo: s => `Süzgeç: ${s}`, person: 'Kişi', city: 'Şehir', lang: 'Dil', variant: 'Varyant', status: 'Durum', attempts: 'Deneme', age: 'Yaş',
+    s_none: 'İzin yok', s_wait: 'Bekliyor', s_queued: 'Kuyrukta', s_retry: 'Yeniden deneniyor', s_sent: 'Gönderildi', s_delivered: 'Teslim edildi', s_clicked: 'Tıkladı', s_failed: 'Başarısız',
+    ab: 'A/B tıklama oranı', abSub: 'Nokta oran, çizgi %95 güven aralığı (Wilson).', noAb: 'Bu kampanyada A/B testi yok.', abWaiting: 'Sonuç gönderimden sonra gelecek.', abLive: n => `Gönderim sürüyor: şimdiye kadar ${n} teslimat. Karar gönderim bitince verilecek.`,
+    vWin: (w, pw, pl, d, p) => `${w} kazanıyor: ${pw} karşısında ${pl}, fark ${d} puan. Bu farkın şans eseri çıkma olasılığı düşük (p = ${p}).`,
+    vTie: (pa, pb, n) => `Henüz kazanan yok: A ${pa}, B ${pb}; aralıklar üst üste biniyor. Bu büyüklükte bir farkı netleştirmek için varyant başına yaklaşık ${n} teslimat daha gerekir.`,
+    vEqual: 'Henüz kazanan yok: iki varyant aynı oranda tıklanıyor.',
+    delivered: 'teslim', clicksW: 'tıklama', ci: '%95 aralık',
+    history: 'Tıklama geçmişi', historySub: 'Gönderimden sonraki 14 gün, günlük tıklama.', day: n => `${n + 1}. gün`,
+    rate: 'Gönderim hızı', rateSub: 'Saniyede sağlayıcıya giden deneme, kanal başına 100/sn sınırına karşı.', cap: '100/sn sınırı', retries: 'yeniden deneme', second: n => `${n}. saniye`, perSec: '/sn',
+    rateEmpty: 'Gönderim başlayınca eğri burada çizilecek.',
+    story: (m, ch, o, d, k, r) => `<b>${m}</b> kişi kurala uydu; ${ch} izni olan <b>${o}</b> kişiye gönderildi. <b>${d}</b> mesaj teslim edildi, <b>${k}</b> kişi tıkladı: teslim edilenlerin <b>${r}</b>'i.`,
+    storyDraft: (m, s, e) => `Bu kural bugün <b>${m}</b> kişiyle eşleşiyor: SMS izni <b>${s}</b>, e-posta izni <b>${e}</b>. Henüz hiçbir şey gönderilmedi.`,
+    storySched: when => ` Gönderim ${when} (İstanbul saati) için zamanlandı.`,
+    liveTitle: 'Canlı gönderim', queued: 'Kuyrukta', sentC: 'Gönderildi', deliveredC: 'Teslim', retrying: 'Yeniden deneniyor', failed: 'Başarısız', clickedC: 'Tıkladı',
+    phoneFrom: 'Kampanya · şimdi', inbox: 'Gelen kutuları', feed: 'Teslimat akışı', attemptN: n => `${n}. deneme`, dedup: 'Her kişi bir kanal için en fazla bir mesaj alır.',
+    // composer
+    composer: 'Kampanya oluştur', editing: 'Kampanyayı düzenle',
+    step_brief: 'Brif', step_audience: 'Kitle', step_draft: 'Taslak', step_approve: 'Onay',
+    briefLabel: 'Kampanya brifi', briefHint: 'Türkçe ya da İngilizce, düz cümleyle yaz.', generate: 'Claude ile kural ve metin üret', generating: 'Claude brifi okuyor…',
+    mapping: 'Claude brifi böyle okudu', mappingSub: 'Her koşul brifteki bir ifadeden geliyor. İzin süzgeci kodda uygulanır, modelde değil.', mappingEmpty: 'Üretince eşleşmeler burada görünür.',
+    campaignName: 'Kampanya adı', next: 'İleri', back: 'Geri',
+    conditions: 'Koşullar', conditionsSub: 'Koşullar VE ile bağlanır. Bir çipe tıklayıp aç/kapa; kalem simgesiyle değiştir.',
+    addCity: 'Şehir', addAge: 'Yaş', addLang: 'Dil', addEvent: 'Etkinlik', add: 'Ekle', remove: 'Kaldır', editCond: 'Koşulu düzenle',
+    people: 'kişi', waterfall: 'Her koşul kitleyi ne kadar daraltıyor', waterfallSub: '5.000 kullanıcıdan başlayıp her koşulun elediği kısım kırmızı taralı.',
+    allUsers: 'Tüm kullanıcılar', smsConsent: 'SMS izni olanlar', emailConsent: 'E-posta izni olanlar', off: 'kapalı',
+    before: 'Önce', after: 'Sonra', removed: 'Elenen',
+    multiples: 'Şehir ve yaş grubuna göre eşleşenler', multiplesSub: 'Her panel bir şehir; sütunlar yaş grupları. Tüm paneller aynı ölçekte.',
+    ofCity: 'kentin bu grubunun', sample: 'Örnek eşleşenler', none: 'Bu kurala uyan kimse yok. Bir koşulu kapat.',
+    op_between: 'arasında', op_gte: 've üstü', op_lte: 've altı', did: 'yaptı', didnot: 'yapmadı', lastDays: 'son gün',
+    ev_cart_add: ['sepete ekledi', 'sepete eklemedi'], ev_purchase: ['satın aldı', 'satın almadı'], ev_product_view: ['ürün gördü', 'ürün görmedi'],
+    evName_cart_add: 'Sepete ekleme', evName_purchase: 'Satın alma', evName_product_view: 'Ürün görüntüleme',
+    lastN: n => `Son ${n} günde`, eventL: 'Etkinlik', daysL: 'Gün (1–365)', fromL: 'En az', toL: 'En çok', opL: 'Koşul', valueL: 'Değer',
+    copy: 'Metin', copySub: 'Her alıcı kendi dilindeki metni alır.', smsBody: 'SMS metni', subject: 'E-posta konusu', body: 'E-posta gövdesi',
+    insert: 'Ekle:', chars: n => `${n} karakter (en uzun gerçek isimle)`, parts: n => `${n} parça`,
+    smsPreview: 'SMS önizleme', emailPreview: 'E-posta önizleme', sampleP: (n, c) => `Örnek alıcı: ${n}, ${c}`, nextSample: 'Başka bir alıcı',
+    reach: 'Tahmini erişim ve SMS parçası', reachSub: 'Her alıcının metni kendi adıyla doldurularak sayıldı.',
+    smsReach: 'SMS alacak', emailReach: 'E-posta alacak', totalParts: 'Toplam SMS parçası', estCost: 'Tahmini maliyet', rateNote: 'örnek tarife: parça başı ₺0,28',
+    partsDist: 'Kişi başına parça', recipientsW: 'alıcı', byLang: (tr, en) => `TR ${tr} · EN ${en}`,
+    ucsInsight: (saved, money) => `TR metindeki ş, ğ, ı, ç, İ harfleri mesajı UCS-2'ye çeviriyor (tek parça 70 karakter). Bu harfler olmasaydı ${saved} parça (${money}) daha az olurdu.`,
+    nameInsight: n => `${n} alıcının adı ya da şehri bu harfleri içeriyor; onlarda metin ne olursa olsun UCS-2 kullanılır.`,
+    gsmInsight: 'Tüm metinler GSM-7 ile gidiyor: tek parça 160 karakter.',
+    abTitle: 'A/B testi', abOn: 'Bir B varyantı dene', abSub: 'B yalnızca bir öğeyi değiştirir. Kitle %50 / %50 bölünür.', abElement: 'Değişen öğe',
+    el_sms_body: 'SMS metni', el_email_subject: 'E-posta konusu', el_email_body: 'E-posta gövdesi', variantB: l => `B varyantı · ${l}`,
+    schedule: 'Zamanlama', sendNow: 'Hemen gönder', scheduleAt: 'İleri bir tarihe zamanla', when: 'Tarih ve saat (İstanbul)', schedHint: 'En erken 1 dakika, en geç 30 gün sonrası.',
+    errDate: 'Geçerli bir tarih ve saat seç.', errSoon: 'En az 1 dakika sonrasını seç.', errFar: 'En fazla 30 gün sonrasını seç.',
+    approveTitle: 'Onaylamadan önce', approve: 'Onayla ve gönder', approveSched: 'Onayla ve zamanla', saveDraft: 'Taslak olarak kaydet',
+    recap: (m, s, e, p) => `Bu kampanya <b>${m}</b> kişiye gidecek: SMS <b>${s}</b> · e-posta <b>${e}</b>. Toplam yaklaşık <b>${p}</b> SMS parçası.`,
+    chkAudience: 'Kitle boş değil', chkCopy: 'Metinler sınırların içinde (iki dil)', chkAb: 'B varyantı her dilde A’dan farklı', chkSched: 'Zamanlama geçerli', chkConsent: 'İzin süzgeci gönderim anında yeniden uygulanır',
+    errEmpty: 'Bu alan boş olamaz.', errPh: 'Yer tutucuyu düzelt: yalnızca {{first_name}} ya da {{city}}.', errUnknown: n => `{{${n}}} kullanılamaz. {{first_name}} ya da {{city}} kullan.`,
+    errLong: n => `En uzun gerçek isimle ${n} karakter fazla.`, errSame: 'B, bu dilde A ile aynı; değiştirilen öğe farklı olmalı.',
+    untitled: 'Adsız kampanya', copySuffix: ' (kopya)', footer: 'Simgeler: Lucide (ISC). Renkler: Okabe–Ito, renk körlüğüne dayanıklı. 5.000 kullanıcı tohumlu rastgele üretildi.',
+  },
+  en: {
+    tagline: 'Insight Studio', navCampaigns: 'Campaigns', navCompose: 'Compose',
+    campaigns: 'Campaigns', newCampaign: 'New campaign', edit: 'Edit', duplicate: 'Duplicate', del: 'Delete', cancelSched: 'Cancel schedule',
+    editLocked: 'A sent campaign cannot be edited; duplicate it to reuse.', delLocked: 'Only drafts and finished campaigns can be deleted.',
+    st_draft: 'Draft', st_scheduled: 'Scheduled', st_queued: 'Queued', st_sending: 'Sending', st_finished: 'Finished',
+    ctr: 'click-through', notSent: 'not sent', clicks14: '14-day clicks',
+    confirmTitle: 'Delete this campaign?', confirmBody: n => `"${n}" and its results are deleted for good.`, cancel: 'Cancel',
+    sms: 'SMS', email: 'Email', channel: 'Channel',
+    f_matched: 'Matched', f_opt: 'Opted in', f_sent: 'Sent', f_del: 'Delivered', f_clk: 'Clicked',
+    funnel: 'Funnel', funnelSub: 'Click a stage: the recipient table below filters to people who reached it.',
+    ofPrev: 'of previous', dropped: 'lost', projected: 'Fills in after sending',
+    recipients: 'Recipients', showing: (a, b) => `Showing ${a} of ${b}`, showMore: 'Show more', clearFilter: 'Clear filter',
+    filteredTo: s => `Filter: ${s}`, person: 'Person', city: 'City', lang: 'Lang', variant: 'Variant', status: 'Status', attempts: 'Tries', age: 'Age',
+    s_none: 'No consent', s_wait: 'Waiting', s_queued: 'Queued', s_retry: 'Retrying', s_sent: 'Sent', s_delivered: 'Delivered', s_clicked: 'Clicked', s_failed: 'Failed',
+    ab: 'A/B click-through', abSub: 'Dot is the rate, line the 95% confidence interval (Wilson).', noAb: 'This campaign has no A/B test.', abWaiting: 'Results arrive after sending.', abLive: n => `Still sending: ${n} deliveries so far. The verdict comes when sending finishes.`,
+    vWin: (w, pw, pl, d, p) => `${w} wins: ${pw} against ${pl}, a ${d}-point gap. A gap this size is unlikely to be chance (p = ${p}).`,
+    vTie: (pa, pb, n) => `No winner yet: A ${pa}, B ${pb}, and the intervals overlap. Settling a gap this size needs about ${n} more deliveries per variant.`,
+    vEqual: 'No winner yet: both variants are clicked at the same rate.',
+    delivered: 'delivered', clicksW: 'clicks', ci: '95% interval',
+    history: 'Click history', historySub: 'Daily clicks in the 14 days after sending.', day: n => `Day ${n + 1}`,
+    rate: 'Send rate', rateSub: 'Attempts per second to the provider, against the 100/s cap per channel.', cap: '100/s cap', retries: 'retries', second: n => `Second ${n}`, perSec: '/s',
+    rateEmpty: 'The curve is drawn here once sending starts.',
+    story: (m, ch, o, d, k, r) => `<b>${m}</b> people matched the rule; <b>${o}</b> of them had ${ch} consent and were sent to. <b>${d}</b> messages were delivered and <b>${k}</b> people clicked: <b>${r}</b> of those delivered.`,
+    storyDraft: (m, s, e) => `This rule matches <b>${m}</b> people today: <b>${s}</b> with SMS consent, <b>${e}</b> with email consent. Nothing has been sent yet.`,
+    storySched: when => ` Sending is scheduled for ${when} (Istanbul time).`,
+    liveTitle: 'Live send', queued: 'Queued', sentC: 'Sent', deliveredC: 'Delivered', retrying: 'Retrying', failed: 'Failed', clickedC: 'Clicked',
+    phoneFrom: 'Campaign · now', inbox: 'Inboxes', feed: 'Delivery feed', attemptN: n => `try ${n}`, dedup: 'Each person gets at most one message per channel.',
+    composer: 'Compose a campaign', editing: 'Edit campaign',
+    step_brief: 'Brief', step_audience: 'Audience', step_draft: 'Draft', step_approve: 'Approve',
+    briefLabel: 'Campaign brief', briefHint: 'Plain Turkish or English.', generate: 'Generate rule and copy with Claude', generating: 'Claude is reading the brief…',
+    mapping: 'How Claude read the brief', mappingSub: 'Each condition comes from a phrase in the brief. Consent is filtered in code, not by the model.', mappingEmpty: 'Matches appear here after generating.',
+    campaignName: 'Campaign name', next: 'Next', back: 'Back',
+    conditions: 'Conditions', conditionsSub: 'Conditions are AND-joined. Click a chip to switch it on or off; use the pencil to change it.',
+    addCity: 'City', addAge: 'Age', addLang: 'Language', addEvent: 'Event', add: 'Add', remove: 'Remove', editCond: 'Edit condition',
+    people: 'people', waterfall: 'How much each condition narrows the audience', waterfallSub: 'Starting from 5,000 users; the part each condition removes is hatched red.',
+    allUsers: 'All users', smsConsent: 'With SMS consent', emailConsent: 'With email consent', off: 'off',
+    before: 'Before', after: 'After', removed: 'Removed',
+    multiples: 'Matches by city and age band', multiplesSub: 'One panel per city; columns are age bands. All panels share one scale.',
+    ofCity: 'of this city band', sample: 'Sample matches', none: 'Nobody matches this rule. Switch a condition off.',
+    op_between: 'between', op_gte: 'and over', op_lte: 'and under', did: 'did', didnot: 'did not', lastDays: 'last days',
+    ev_cart_add: ['added to cart', 'did not add to cart'], ev_purchase: ['purchased', 'did not purchase'], ev_product_view: ['viewed a product', 'did not view a product'],
+    evName_cart_add: 'Add to cart', evName_purchase: 'Purchase', evName_product_view: 'Product view',
+    lastN: n => `In the last ${n} days`, eventL: 'Event', daysL: 'Days (1–365)', fromL: 'From', toL: 'To', opL: 'Condition', valueL: 'Value',
+    copy: 'Copy', copySub: 'Each recipient gets the copy in their own language.', smsBody: 'SMS text', subject: 'Email subject', body: 'Email body',
+    insert: 'Insert:', chars: n => `${n} characters (with the longest real name)`, parts: n => `${n} part${n === 1 ? '' : 's'}`,
+    smsPreview: 'SMS preview', emailPreview: 'Email preview', sampleP: (n, c) => `Sample recipient: ${n}, ${c}`, nextSample: 'Another recipient',
+    reach: 'Estimated reach and cost in SMS parts', reachSub: 'Counted per recipient, with each one’s own name filled in.',
+    smsReach: 'Will get SMS', emailReach: 'Will get email', totalParts: 'Total SMS parts', estCost: 'Estimated cost', rateNote: 'example rate: ₺0.28 per part',
+    partsDist: 'Parts per person', recipientsW: 'recipients', byLang: (tr, en) => `TR ${tr} · EN ${en}`,
+    ucsInsight: (saved, money) => `The letters ş, ğ, ı, ç, İ in the Turkish copy switch it to UCS-2 (70 characters per single part). Without them it would cost ${saved} fewer parts (${money}).`,
+    nameInsight: n => `${n} recipients have these letters in their name or city, so they get UCS-2 whatever the copy says.`,
+    gsmInsight: 'All copy goes as GSM-7: 160 characters per single part.',
+    abTitle: 'A/B test', abOn: 'Try a variant B', abSub: 'B changes exactly one element. The audience splits 50 / 50.', abElement: 'Element that changes',
+    el_sms_body: 'SMS text', el_email_subject: 'Email subject', el_email_body: 'Email body', variantB: l => `Variant B · ${l}`,
+    schedule: 'Scheduling', sendNow: 'Send now', scheduleAt: 'Schedule for later', when: 'Date and time (Istanbul)', schedHint: 'From 1 minute to 30 days ahead.',
+    errDate: 'Pick a valid date and time.', errSoon: 'Pick a time at least 1 minute ahead.', errFar: 'Pick a time at most 30 days ahead.',
+    approveTitle: 'Before you approve', approve: 'Approve and send', approveSched: 'Approve and schedule', saveDraft: 'Save as draft',
+    recap: (m, s, e, p) => `This campaign goes to <b>${m}</b> people: SMS <b>${s}</b> · email <b>${e}</b>. About <b>${p}</b> SMS parts in total.`,
+    chkAudience: 'The audience is not empty', chkCopy: 'Copy is within limits (both languages)', chkAb: 'Variant B differs from A in every language', chkSched: 'The schedule is valid', chkConsent: 'Consent is checked again at send time',
+    errEmpty: 'Write something here.', errPh: 'Fix the placeholder: use exactly {{first_name}} or {{city}}.', errUnknown: n => `{{${n}}} is not available. Use {{first_name}} or {{city}}.`,
+    errLong: n => `${n} character${n === 1 ? '' : 's'} too long with the longest real name filled in.`, errSame: 'B matches A in this language; the changed element must differ.',
+    untitled: 'Untitled campaign', copySuffix: ' (copy)', footer: 'Icons: Lucide (ISC). Colours: Okabe–Ito, colour-blind safe. 5,000 users generated with a seeded random function.',
+  },
+}
+
+// ---------- store ----------
+const S = reactive({ lang: 'tr', users: markRaw(USERS), campaigns: [], draft: null, tip: { on: false, x: 0, y: 0, bottom: 0, below: false, title: '', rows: [] }, now: Date.now() })
+function t(key, ...a) { const v = I18N[S.lang][key]; return typeof v === 'function' ? v(...a) : (v ?? key) }
+const NF = {}
+const fmt = (k, o) => { const id = S.lang + k; return NF[id] || (NF[id] = new Intl.NumberFormat(S.lang === 'tr' ? 'tr-TR' : 'en-GB', o)) }
+const nf = n => fmt('n', {}).format(Math.round(n))
+const pf = (x, d = 1) => fmt('p' + d, { style: 'percent', minimumFractionDigits: d, maximumFractionDigits: d }).format(x || 0)
+const money = x => fmt('m', { style: 'currency', currency: 'TRY', maximumFractionDigits: 2 }).format(x)
+const when = ms => new Intl.DateTimeFormat(S.lang === 'tr' ? 'tr-TR' : 'en-GB', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms)
+function condLabel(c) {
+  switch (c.kind) {
+    case 'city': return c.value
+    case 'lang': return t('lang') + ': ' + c.value.toUpperCase()
+    case 'age': return c.op === 'between' ? `${t('age')} ${c.a}–${c.b}` : c.op === 'gte' ? `${t('age')} ${c.a} ${t('op_gte')}` : `${t('age')} ${c.b} ${t('op_lte')}`
+    case 'event': return `${t('lastN', c.days)} ${t('ev_' + c.event)[c.did ? 0 : 1]}`
+  }
+}
+function tipAt(el, title, rows) { const b = el.getBoundingClientRect(); Object.assign(S.tip, { on: true, x: b.left + b.width / 2, y: b.top, bottom: b.bottom, below: b.top < 120, title, rows }) }
+function tipOff() { S.tip.on = false }
+
+// ---------- send engine (sub-tick = 100 ms, 10 attempts per channel per sub-tick = 100/s) ----------
+function buildRun(c, live) {
+  const users = matchUsers(c.rule), msgs = []
+  users.forEach((u, i) => {
+    const v = c.ab.on && i % 2 ? 'B' : 'A'
+    if (u.sms) msgs.push({ u, ch: 'sms', v, st: 'queued', att: 0, ready: 0, at: null, clickAt: null, day: null })
+    if (u.em) msgs.push({ u, ch: 'email', v, st: 'queued', att: 0, ready: 0, at: null, clickAt: null, day: null })
+  })
+  const r = rng(hashStr(c.id + c.name))
+  return markRaw({ r, users, msgs, sub: 0, rate: { sms: [], email: [] }, retry: [], feed: [], phone: [], inbox: [], done: false, live, errRate: 0.035 + r() * 0.03 })
+}
+function subtick(c) {
+  const R = c.run, r = R.r, s = R.sub, sec = Math.floor(s / 10)
+  if (R.rate.sms.length <= sec) { R.rate.sms.push(0); R.rate.email.push(0); R.retry.push(0) }
+  const budget = { sms: 10, email: 10 }
+  let pending = false, lastDel = null, lastSms = null, lastEmail = null
+  for (const m of R.msgs) {
+    if (m.st === 'delivered' && m.clickAt !== null) { if (m.clickAt <= s) m.st = 'clicked'; else pending = true }
+    if (m.st !== 'queued' && m.st !== 'retry') continue
+    pending = true
+    if (m.ready > s || budget[m.ch] === 0) continue
+    budget[m.ch]--; m.att++; R.rate[m.ch][sec]++
+    const x = r()
+    if (x < 0.004) m.st = 'failed'
+    else if (x < R.errRate) { // 429 or 5xx: back off 1 s, 2 s, 4 s, then give up
+      if (m.att >= 4) m.st = 'failed'
+      else { m.st = 'retry'; m.ready = s + 10 * 2 ** (m.att - 1); R.retry[sec]++ }
+    } else {
+      m.at = s; m.st = x < R.errRate + 0.015 ? 'sent' : 'delivered'
+      if (m.st === 'delivered') {
+        lastDel = m; if (m.ch === 'sms') lastSms = m; else lastEmail = m
+        if (r() < c.sim[m.ch][m.v]) { m.clickAt = s + 5 + Math.floor(r() * 60); m.day = Math.min(13, Math.floor(-Math.log(1 - r() * 0.995) * 2.4)) }
+      }
+    }
+  }
+  R.sub++
+  if (R.live) {
+    if (lastDel) R.feed = [{ key: s, name: lastDel.u.first + ' ' + lastDel.u.last[0] + '.', city: lastDel.u.city, ch: lastDel.ch, att: lastDel.att }, ...R.feed].slice(0, 7)
+    if (lastSms && s % 6 === 0) R.phone = [{ key: s, name: lastSms.u.first, city: lastSms.u.city, text: renderText(contentText(c, lastSms.u.lang, 'sms', lastSms.v), lastSms.u) }, ...R.phone].slice(0, 3)
+    if (lastEmail && s % 3 === 0) R.inbox = [{ key: s, to: lastEmail.u.email, subject: renderText(contentText(c, lastEmail.u.lang, 'subject', lastEmail.v), lastEmail.u) }, ...R.inbox].slice(0, 4)
+  }
+  if (!pending) R.done = true
+}
+function startSend(c) { c.run = buildRun(c, true); c.status = 'queued'; c.queuedAt = Date.now(); c.rv++ }
+function stats(c, ch) {
+  const m0 = c.status === 'draft' || c.status === 'scheduled' || !c.run
+  if (m0) { const us = matchUsers(c.rule); return { matched: us.length, opt: us.filter(u => ch === 'sms' ? u.sms : u.em).length, sent: 0, del: 0, clk: 0, fail: 0, retry: 0, queued: 0, projected: true } }
+  void c.rv
+  const o = { matched: c.run.users.length, opt: 0, sent: 0, del: 0, clk: 0, fail: 0, retry: 0, queued: 0, projected: false }
+  for (const m of c.run.msgs) {
+    if (m.ch !== ch) continue
+    o.opt++
+    if (m.at !== null) o.sent++
+    if (m.st === 'delivered' || m.st === 'clicked') o.del++
+    if (m.st === 'clicked') o.clk++
+    if (m.st === 'failed') o.fail++
+    if (m.st === 'retry') o.retry++
+    if (m.st === 'queued') o.queued++
+  }
+  return o
+}
+function abStats(c) {
+  if (!c.ab.on || !c.run) return null
+  void c.rv
+  const ch = ELEMENT_CH[c.ab.element], o = { A: { n: 0, k: 0 }, B: { n: 0, k: 0 } }
+  for (const m of c.run.msgs) { if (m.ch !== ch) continue; if (m.st === 'delivered' || m.st === 'clicked') o[m.v].n++; if (m.st === 'clicked') o[m.v].k++ }
+  return o
+}
+function history(c) {
+  const h = new Array(14).fill(0)
+  if (!c.run) return h
+  void c.rv
+  for (const m of c.run.msgs) if (m.st === 'clicked') h[m.day]++
+  return h
+}
+function wilson(k, n, z = 1.96) { if (!n) return [0, 0, 0]; const p = k / n, d = 1 + z * z / n, ce = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d; return [p, Math.max(0, ce - h), Math.min(1, ce + h)] }
+function erf(x) { const s = Math.sign(x); x = Math.abs(x); const tt = 1 / (1 + 0.3275911 * x); return s * (1 - (((((1.061405429 * tt - 1.453152027) * tt) + 1.421413741) * tt - 0.284496736) * tt + 0.254829592) * tt * Math.exp(-x * x)) }
+
+// ---------- seed campaigns ----------
+const C_SEP = {
+  tr: { sms: '{{first_name}}, sepetin seni bekliyor! %30 indirim bu gece bitiyor, kaçırma: kisa.link/s30', subject: '{{first_name}}, sepetindeki ürünlere %30 indirim', body: 'Merhaba {{first_name}},\n\nSepetine eklediğin ürünler hâlâ seni bekliyor. {{city}} için bu gece yarısına kadar geçerli %30 indirimle siparişini tamamlayabilirsin.\n\nKod: SEPET30\n\nGörüşmek üzere!' },
+  en: { sms: '{{first_name}}, your cart is waiting. 30% off ends tonight: kisa.link/s30', subject: '{{first_name}}, 30% off what is in your cart', body: 'Hi {{first_name}},\n\nThe items in your cart are still waiting for you. Finish your order with 30% off, valid in {{city}} until midnight.\n\nCode: SEPET30\n\nSee you soon!' },
+}
+function mkContent(trSms, trSub, trBody, enSms, enSub, enBody) { return { tr: { sms: trSms, subject: trSub, body: trBody }, en: { sms: enSms, subject: enSub, body: enBody } } }
+function seed() {
+  const now = Date.now(), day = 864e5
+  const list = [
+    { id: 'c-kargo', name: 'Hafta sonu kargo bedava', status: 'queued', created: now - 2 * 3600e3,
+      rule: [newCond({ kind: 'event', did: true, event: 'product_view', days: 60 }), newCond({ kind: 'age', op: 'gte', a: 22, b: 70 })],
+      content: mkContent('{{first_name}}, bu hafta sonu tüm siparişlerde kargo bedava. Pazar gece yarısına kadar: kisa.link/kb', 'Hafta sonu kargo bizden, {{first_name}}', 'Merhaba {{first_name}},\n\nCumartesi ve pazar günü verdiğin tüm siparişlerde kargo ücretsiz. {{city}} adresine iki gün içinde teslim.\n\nİyi alışverişler!', '{{first_name}}, free shipping on every order this weekend. Until Sunday midnight: kisa.link/kb', 'Shipping is on us this weekend, {{first_name}}', 'Hi {{first_name}},\n\nEvery order you place on Saturday or Sunday ships free, delivered to {{city}} within two days.\n\nHappy shopping!'),
+      ab: { on: true, element: 'email_subject', b: { tr: '{{first_name}}, kargo ücreti bu hafta sonu sıfır', en: '{{first_name}}, zero shipping fees this weekend' } },
+      sim: { sms: { A: 0.07, B: 0.07 }, email: { A: 0.05, B: 0.075 } } },
+    { id: 'c-sepet-ank', name: 'Sepet hatırlatma · Ankara', status: 'finished', created: now - 6 * day,
+      rule: [newCond({ kind: 'city', value: 'Ankara' }), newCond({ kind: 'event', did: true, event: 'cart_add', days: 30 }), newCond({ kind: 'event', did: false, event: 'purchase', days: 30 })],
+      content: clone(C_SEP), ab: { on: true, element: 'sms_body', b: { tr: '{{first_name}}, sepetindeki ürünler tükenmek üzere. %30 indirimle bu gece tamamla: kisa.link/s30', en: '{{first_name}}, the items in your cart are almost gone. 30% off tonight: kisa.link/s30' } },
+      sim: { sms: { A: 0.06, B: 0.16 }, email: { A: 0.04, B: 0.04 } } },
+    { id: 'c-kis', name: 'Kış indirimi · 25–44 yaş', status: 'finished', created: now - 13 * day,
+      rule: [newCond({ kind: 'age', op: 'between', a: 25, b: 44 }), newCond({ kind: 'event', did: true, event: 'product_view', days: 90 })],
+      content: mkContent('{{first_name}}, kış indirimi başladı: montlarda %40 e kadar indirim. kisa.link/kis', 'Kış indirimi başladı, {{first_name}}', 'Merhaba {{first_name}},\n\nMont, bot ve atkılarda %40 a varan indirim başladı. {{city}} mağazalarında da geçerli.\n\nSıcak kal!', '{{first_name}}, the winter sale is on: up to 40% off coats. kisa.link/kis', 'The winter sale is on, {{first_name}}', 'Hi {{first_name}},\n\nUp to 40% off coats, boots and scarves, in {{city}} stores too.\n\nStay warm!'),
+      ab: { on: true, element: 'email_subject', b: { tr: '{{first_name}}, montlarda %40 a varan indirim', en: '{{first_name}}, up to 40% off coats' } },
+      sim: { sms: { A: 0.05, B: 0.05 }, email: { A: 0.052, B: 0.058 } } },
+    { id: 'c-hosgeldin', name: 'Yeni gelenlere hoş geldin', status: 'finished', created: now - 20 * day,
+      rule: [newCond({ kind: 'event', did: true, event: 'product_view', days: 7 }), newCond({ kind: 'event', did: false, event: 'purchase', days: 365 })],
+      content: mkContent('Hoş geldin {{first_name}}! İlk siparişine özel %15 indirim kodun: MERHABA15', 'Hoş geldin {{first_name}}, ilk siparişine %15', 'Merhaba {{first_name}},\n\nAramıza katıldığın için teşekkürler. İlk siparişinde MERHABA15 koduyla %15 indirim seni bekliyor.', 'Welcome {{first_name}}! Your first-order code for 15% off: MERHABA15', 'Welcome {{first_name}}, 15% off your first order', 'Hi {{first_name}},\n\nThanks for joining. Use MERHABA15 for 15% off your first order.'),
+      ab: { on: false, element: 'sms_body', b: { tr: '', en: '' } }, sim: { sms: { A: 0.09, B: 0.09 }, email: { A: 0.07, B: 0.07 } } },
+    { id: 'c-karacuma', name: 'Kara Cuma erken erişim', status: 'scheduled', created: now - day, sched: { mode: 'at', at: istLocal(now + 2 * day + 3 * 3600e3).slice(0, 14) + '00' },
+      rule: [newCond({ kind: 'event', did: true, event: 'purchase', days: 180 }), newCond({ kind: 'lang', value: 'tr' })],
+      content: mkContent('{{first_name}}, Kara Cuma senin için bir gün erken başlıyor. Yarın 10.00: kisa.link/kc', 'Kara Cuma sana bir gün erken açılıyor', 'Merhaba {{first_name}},\n\nSadık müşterilerimize Kara Cuma indirimleri bir gün erken açılıyor. Yarın saat 10.00 da başlıyoruz.', '{{first_name}}, Black Friday opens a day early for you. Tomorrow 10:00: kisa.link/kc', 'Black Friday opens a day early for you', 'Hi {{first_name}},\n\nBlack Friday deals open a day early for our loyal customers, tomorrow at 10:00.'),
+      ab: { on: false, element: 'sms_body', b: { tr: '', en: '' } }, sim: { sms: { A: 0.08, B: 0.08 }, email: { A: 0.06, B: 0.06 } } },
+    { id: 'c-izmir', name: 'İzmir mağaza açılışı', status: 'draft', created: now - 3600e3,
+      rule: [newCond({ kind: 'city', value: 'İzmir' })],
+      content: mkContent('{{first_name}}, Alsancak mağazamız cumartesi açılıyor. İlk gün kahve bizden!', 'Alsancak mağazamız açılıyor', 'Merhaba {{first_name}},\n\nYeni Alsancak mağazamız cumartesi saat 11.00 de kapılarını açıyor.', '{{first_name}}, our Alsancak store opens on Saturday. Coffee is on us on day one!', 'Our Alsancak store is opening', 'Hi {{first_name}},\n\nOur new Alsancak store opens on Saturday at 11:00.'),
+      ab: { on: false, element: 'sms_body', b: { tr: '', en: '' } }, sim: { sms: { A: 0.08, B: 0.08 }, email: { A: 0.06, B: 0.06 } } },
+  ]
+  for (const c of list) {
+    c.sched = c.sched || { mode: 'now', at: '' }
+    c.run = null; c.rv = 0; c.queuedAt = now
+    if (c.status === 'finished') { c.run = buildRun(c, false); while (!c.run.done) subtick(c) }
+    if (c.status === 'queued') c.run = buildRun(c, true)
+  }
+  return list
+}
+S.campaigns = seed()
+
+// ---------- shared composables ----------
+function useWidth(min = 240) {
+  const el = ref(null), w = ref(560); let ro
+  onMounted(() => { ro = new ResizeObserver(e => { w.value = Math.max(min, Math.floor(e[0].contentRect.width)) }); ro.observe(el.value) })
+  onBeforeUnmount(() => ro && ro.disconnect())
+  return { el, w }
+}
+// Tweens a { key: [numbers] } map; keys that appear start from 0.
+function useTween(getter, dur = 520) {
+  const out = ref(getter()); let raf = 0
+  watch(getter, to => {
+    cancelAnimationFrame(raf)
+    if (REDUCED) { out.value = to; return }
+    const from = out.value, t0 = performance.now()
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), o = {}
+      for (const key in to) { const f = from[key] || to[key].map(() => 0); o[key] = to[key].map((v, i) => f[i] + (v - f[i]) * e) }
+      out.value = o
+      if (k < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+  })
+  onBeforeUnmount(() => cancelAnimationFrame(raf))
+  return out
+}
+function useRoving(svg, count, show) {
+  const cur = ref(0)
+  const at = i => { cur.value = i; const el = svg.value && svg.value.querySelector('[data-i="' + i + '"]'); if (el) show(el, i) }
+  const onKey = e => {
+    const n = count(); if (!n) return
+    let i = cur.value
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') i = Math.min(n - 1, i + 1)
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') i = Math.max(0, i - 1)
+    else if (e.key === 'Home') i = 0
+    else if (e.key === 'End') i = n - 1
+    else return
+    e.preventDefault(); at(i)
+  }
+  return { cur, onKey, onFocus: () => count() && at(Math.min(cur.value, count() - 1)) }
+}
+
+const ICONS = {
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
+  right: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  left: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  rotate: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+}
+
+// ---------- app ----------
+const app = createApp({
+  setup() {
+    const hash = ref(location.hash || '#/campaigns')
+    const onHash = () => { hash.value = location.hash || '#/campaigns'; tipOff() }
+    onMounted(() => { addEventListener('hashchange', onHash); addEventListener('scroll', tipOff, { passive: true }) })
+    const route = computed(() => { const p = hash.value.replace(/^#\/?/, '').split('/'); return { view: p[0] === 'compose' ? 'compose' : 'campaigns', arg: p[1] || '' } })
+    watch(() => S.lang, l => { document.documentElement.lang = l })
+    let timer
+    onMounted(() => {
+      timer = setInterval(() => {
+        S.now = Date.now()
+        for (const c of S.campaigns) {
+          if (c.status === 'scheduled' && istEpoch(c.sched.at) <= S.now) startSend(c)
+          if (c.status === 'queued' && S.now - c.queuedAt > 1500) c.status = 'sending'
+          if (c.status === 'sending') { subtick(c); c.rv++; if (c.run.done) c.status = 'finished' }
+        }
+      }, 100)
+    })
+    onBeforeUnmount(() => clearInterval(timer))
+    return { S, t, route }
+  },
+  template: `
+  <header class="top">
+    <div class="brand"><i aria-hidden="true"><em style="height:10px;background:#0072B2"></em><em style="height:16px;background:#E69F00"></em><em style="height:7px;background:#009E73"></em></i><b>{{ t('tagline') }}</b><span>Smart Campaign Composer</span></div>
+    <nav class="main" aria-label="Main">
+      <a href="#/campaigns" :aria-current="route.view==='campaigns' ? 'page' : null">{{ t('navCampaigns') }}</a>
+      <a href="#/compose/brief" :aria-current="route.view==='compose' ? 'page' : null">{{ t('navCompose') }}</a>
+    </nav>
+    <div class="spacer"></div>
+    <lang-switch v-model="S.lang"></lang-switch>
+  </header>
+  <main>
+    <Transition name="view" mode="out-in">
+      <campaigns-view v-if="route.view==='campaigns'" :key="'c'" :sel-id="route.arg"></campaigns-view>
+      <composer v-else :key="'k'" :step="route.arg || 'brief'"></composer>
+    </Transition>
+  </main>
+  <footer>{{ t('footer') }}</footer>
+  <chart-tip></chart-tip>`,
+})
+
+app.component('Icon', { props: { name: String }, setup: p => ({ html: computed(() => ICONS[p.name]) }), template: `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="html"></svg>` })
+
+app.component('ChartTip', {
+  setup() {
+    const style = computed(() => { const tp = S.tip, x = Math.min(Math.max(tp.x, 140), innerWidth - 140); return { left: x + 'px', top: (tp.below ? tp.bottom + 10 : tp.y - 10) + 'px', transform: tp.below ? 'translateX(-50%)' : 'translate(-50%,-100%)' } })
+    return { S, style }
+  },
+  template: `<div class="tip" role="status" aria-live="polite" v-show="S.tip.on" :style="style"><div class="tip-t">{{ S.tip.title }}</div><div class="tip-r" v-for="r in S.tip.rows" :key="r[0]"><span><i v-if="r[2]" class="sw" :style="{background:r[2]}"></i>{{ r[0] }}</span><b>{{ r[1] }}</b></div></div>`,
+})
+
+app.component('LangSwitch', {
+  props: { modelValue: String }, emits: ['update:modelValue'],
+  template: `<div class="seg" role="group" aria-label="Interface language / Arayüz dili"><button v-for="l in ['tr','en']" :key="l" type="button" :aria-pressed="modelValue===l" @click="$emit('update:modelValue', l)" :lang="l">{{ l.toUpperCase() }}</button></div>`,
+})
+
+app.component('SegControl', {
+  props: { modelValue: String, options: Array, label: String }, emits: ['update:modelValue'],
+  template: `<div class="seg" role="group" :aria-label="label"><button v-for="o in options" :key="o.value" type="button" :aria-pressed="modelValue===o.value" @click="$emit('update:modelValue', o.value)"><i v-if="o.color" class="sw" :style="{background:o.color,margin:0}"></i>{{ o.label }}</button></div>`,
+})
+
+app.component('Sparkline', {
+  props: { values: Array, color: String, height: { type: Number, default: 28 }, fixed: Number, label: String, titleFn: Function, unit: String },
+  setup(p) {
+    const { el, w } = useWidth(60), svg = ref(null)
+    const W = computed(() => p.fixed || w.value)
+    const max = computed(() => Math.max(1, ...p.values))
+    const step = computed(() => W.value / Math.max(1, p.values.length - 1))
+    const x = i => p.values.length < 2 ? W.value / 2 : i * step.value
+    const y = v => p.height - 3 - (v / max.value) * (p.height - 6)
+    const line = computed(() => p.values.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(''))
+    const area = computed(() => p.values.length ? line.value + `L${x(p.values.length - 1)} ${p.height}L0 ${p.height}Z` : '')
+    const show = (elm, i) => tipAt(elm, p.titleFn ? p.titleFn(i) : String(i), [[p.unit || '', nf(p.values[i]), p.color]])
+    const rv = useRoving(svg, () => p.values.length, show)
+    return { el, svg, W, x, y, line, area, step, show, tipOff, ...rv }
+  },
+  template: `<div ref="el" style="min-width:0"><svg ref="svg" class="chart" :width="W" :height="height" tabindex="0" role="img" :aria-label="label" @keydown="onKey" @focus="onFocus" @blur="tipOff" @mouseleave="tipOff">
+    <path :d="area" :fill="color" fill-opacity=".14"></path>
+    <path :d="line" fill="none" :stroke="color" stroke-width="1.6" stroke-linejoin="round"></path>
+    <circle v-if="values.length" :cx="x(values.length-1)" :cy="y(values[values.length-1])" r="2.5" :fill="color"></circle>
+    <rect v-for="(v,i) in values" :key="i" :data-i="i" :x="x(i)-step/2" y="0" :width="step" :height="height" fill="transparent" @mouseenter="show($event.currentTarget,i)"></rect>
+  </svg></div>`,
+})
+
+function outcome(c) {
+  if (!c.run || c.status === 'draft' || c.status === 'scheduled') return { sent: false, matched: matchUsers(c.rule).length }
+  void c.rv
+  const del = new Set(), clk = new Set(); let dn = 0, kn = 0
+  for (const m of c.run.msgs) { if (m.st === 'delivered' || m.st === 'clicked') { dn++; del.add(m.u.id) } if (m.st === 'clicked') { kn++; clk.add(m.u.id) } }
+  return { sent: true, matched: c.run.users.length, reached: del.size, clicked: clk.size, ctr: dn ? kn / dn : 0 }
+}
+app.component('CampaignList', {
+  props: { campaigns: Array, selId: String }, emits: ['edit', 'duplicate', 'remove', 'cancel'],
+  setup(p) {
+    const outs = computed(() => Object.fromEntries(p.campaigns.map(c => [c.id, outcome(c)])))
+    const hists = computed(() => Object.fromEntries(p.campaigns.map(c => [c.id, history(c)])))
+    const bars = o => [[t('f_matched'), o.matched, '#8A949E'], [S.lang === 'tr' ? 'Ulaşılan' : 'Reached', o.reached, PALETTE.ink], [t('f_clk'), o.clicked, PALETTE.green]]
+    const showBar = (elm, b) => tipAt(elm, b[0], [[t('people'), nf(b[1]), b[2]]])
+    return { t, nf, pf, outs, hists, bars, showBar, tipOff, PALETTE, when, istEpoch, canEdit: c => c.status === 'draft' || c.status === 'scheduled', canDel: c => c.status === 'draft' || c.status === 'finished' }
+  },
+  template: `<TransitionGroup tag="ul" name="feed" class="clist" style="position:relative">
+    <li v-for="c in campaigns" :key="c.id" class="crow" :class="{sel: c.id===selId}">
+      <button class="pick" type="button" @click="location.hash='#/campaigns/'+c.id" :aria-current="c.id===selId ? 'true' : null">
+        <span class="nm">{{ c.name }}</span>
+        <span class="pill" :class="c.status"><i class="dot"></i>{{ t('st_'+c.status) }}</span>
+        <span class="meta"><span>{{ nf(outs[c.id].matched) }} {{ t('people') }}</span><span v-if="c.status==='scheduled'"><icon name="clock" style="width:13px;height:13px;vertical-align:-2px"></icon> {{ when(istEpoch(c.sched.at)) }}</span><span v-if="c.ab.on">A/B</span></span>
+      </button>
+      <div class="out" v-if="outs[c.id].sent">
+        <svg class="minifunnel" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true" @mouseleave="tipOff">
+          <rect v-for="(b,i) in bars(outs[c.id])" :key="i" x="0" :y="i*7" :width="Math.max(1, b[1]/Math.max(1,outs[c.id].matched)*100)" height="5" :fill="b[2]" @mouseenter="showBar($event.currentTarget,b)"></rect>
+        </svg>
+        <sparkline :values="hists[c.id]" :color="PALETTE.green" :fixed="96" :height="26" :label="c.name+': '+t('clicks14')" :title-fn="i => t('day', i)" :unit="t('clicksW')"></sparkline>
+        <span class="ctr">{{ pf(outs[c.id].ctr) }}<small>{{ t('ctr') }}</small></span>
+      </div>
+      <div class="out" v-else><span class="empty-note">{{ t('notSent') }}</span></div>
+      <div class="acts">
+        <button class="iconbtn" type="button" :disabled="!canEdit(c)" :title="canEdit(c) ? t('edit') : t('editLocked')" :aria-label="t('edit')+': '+c.name" @click="$emit('edit', c)"><icon name="pencil"></icon></button>
+        <button class="iconbtn" type="button" :title="t('duplicate')" :aria-label="t('duplicate')+': '+c.name" @click="$emit('duplicate', c)"><icon name="copy"></icon></button>
+        <button class="iconbtn" type="button" :disabled="!canDel(c)" :title="canDel(c) ? t('del') : t('delLocked')" :aria-label="t('del')+': '+c.name" @click="$emit('remove', c)"><icon name="trash"></icon></button>
+        <button v-if="c.status==='scheduled'" class="btn sm" type="button" @click="$emit('cancel', c)" style="margin-left:4px">{{ t('cancelSched') }}</button>
+      </div>
+    </li>
+  </TransitionGroup>`,
+})
+
+app.component('ConfirmDialog', {
+  props: { open: Boolean, title: String, body: String, okLabel: String }, emits: ['ok', 'close'],
+  setup(p, { emit }) {
+    const dlg = ref(null)
+    watch(() => p.open, o => { const d = dlg.value; if (!d) return; if (o && !d.open) d.showModal(); if (!o && d.open) d.close() })
+    return { dlg, t }
+  },
+  template: `<dialog ref="dlg" @close="$emit('close')" aria-labelledby="dlg-t"><h2 id="dlg-t">{{ title }}</h2><p class="mute" style="margin:0">{{ body }}</p><div class="row"><button class="btn" type="button" autofocus @click="$emit('close')">{{ t('cancel') }}</button><button class="btn pri" type="button" @click="$emit('ok')">{{ okLabel }}</button></div></dialog>`,
+})
+
+app.component('CampaignsView', {
+  props: { selId: String },
+  setup(p) {
+    const sel = computed(() => S.campaigns.find(c => c.id === p.selId) || S.campaigns[0])
+    const toDelete = ref(null)
+    const edit = c => { S.draft = draftFrom(c, false); location.hash = '#/compose/audience' }
+    const duplicate = c => {
+      const d = { ...clone({ name: c.name + t('copySuffix'), rule: c.rule, content: c.content, ab: c.ab, sched: { mode: 'now', at: '' }, sim: c.sim }), id: 'c-' + Date.now().toString(36), status: 'draft', created: Date.now(), run: null, rv: 0, queuedAt: 0 }
+      S.campaigns.unshift(d); location.hash = '#/campaigns/' + d.id
+    }
+    const doDelete = () => { const i = S.campaigns.indexOf(toDelete.value); if (i >= 0) S.campaigns.splice(i, 1); toDelete.value = null; location.hash = '#/campaigns' }
+    const cancel = c => { c.status = 'draft' }
+    const fresh = () => { S.draft = blankDraft(); location.hash = '#/compose/brief' }
+    return { S, t, sel, edit, duplicate, toDelete, doDelete, cancel, fresh }
+  },
+  template: `<div class="dash">
+    <section aria-labelledby="clist-h">
+      <div class="list-head"><h1 id="clist-h">{{ t('campaigns') }}</h1><button class="btn pri" type="button" @click="fresh"><icon name="plus"></icon>{{ t('newCampaign') }}</button></div>
+      <campaign-list :campaigns="S.campaigns" :sel-id="sel && sel.id" @edit="edit" @duplicate="duplicate" @remove="c => toDelete = c" @cancel="cancel"></campaign-list>
+    </section>
+    <insight-view v-if="sel" :campaign="sel" :key="sel.id"></insight-view>
+    <confirm-dialog :open="!!toDelete" :title="t('confirmTitle')" :body="toDelete ? t('confirmBody', toDelete.name) : ''" :ok-label="t('del')" @ok="doDelete" @close="toDelete = null"></confirm-dialog>
+  </div>`,
+})
+
+app.component('FunnelChart', {
+  props: { st: Object, channel: String, modelValue: String }, emits: ['update:modelValue'],
+  setup(p, { emit }) {
+    const { el, w } = useWidth(280)
+    const H = 236, top = 34, base = 196
+    const stages = computed(() => {
+      const s = p.st, keys = ['matched', 'opt', 'sent', 'del', 'clk']
+      const vals = [s.matched, s.opt, s.sent, s.del, s.clk]
+      return keys.map((k, i) => ({ k, v: vals[i], label: t('f_' + k), prev: i ? vals[i - 1] : null, ghost: s.projected && i > 1 }))
+    })
+    const geo = computed(() => {
+      const n = 5, slot = w.value / n, bw = Math.min(84, slot * 0.58), max = Math.max(1, p.st.matched)
+      return stages.value.map((s, i) => { const h = s.ghost ? (base - top) : Math.max(s.v ? 2 : 0, (s.v / max) * (base - top)); return { ...s, x: slot * i + (slot - bw) / 2, bw, h, y: base - h, cx: slot * i + slot / 2 } })
+    })
+    const color = k => k === 'clk' ? PALETTE.green : k === 'matched' ? '#8A949E' : CH_COLOR[p.channel]
+    const show = (elm, s) => {
+      const rows = [[t('people'), nf(s.v), color(s.k)]]
+      if (s.prev !== null && !s.ghost) rows.push([t('ofPrev'), pf(s.prev ? s.v / s.prev : 0)], [t('dropped'), nf(s.prev - s.v)])
+      if (s.ghost) rows.push([t('projected'), ''])
+      tipAt(elm, s.label, rows)
+    }
+    const pick = s => { if (!s.ghost) emit('update:modelValue', p.modelValue === s.k ? '' : s.k) }
+    return { el, w, H, base, geo, color, show, pick, tipOff, nf, pf, t, PALETTE }
+  },
+  template: `<div ref="el"><svg class="chart" :width="w" :height="H" role="group" :aria-label="t('funnel')">
+    <defs><pattern id="ghost" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#C9CFD6" stroke-width="2"></line></pattern></defs>
+    <g v-for="(s,i) in geo" :key="s.k">
+      <path v-if="i>0 && !s.ghost && !geo[i-1].ghost" :d="'M'+(geo[i-1].x+geo[i-1].bw)+' '+geo[i-1].y+'L'+s.x+' '+s.y+'L'+s.x+' '+base+'L'+(geo[i-1].x+geo[i-1].bw)+' '+base+'Z'" :fill="PALETTE.verm" fill-opacity=".09"></path>
+      <text v-if="i>0 && !s.ghost && s.prev" class="lab" :x="(geo[i-1].x+geo[i-1].bw+s.x)/2" :y="base-6" text-anchor="middle" style="font-size:10.5px">{{ pf(s.v/s.prev,0) }}</text>
+    </g>
+    <g v-for="s in geo" :key="'b'+s.k" tabindex="0" role="button" :data-k="s.k" :aria-pressed="modelValue===s.k" :aria-disabled="s.ghost" :aria-label="s.label+': '+nf(s.v)"
+       @click="pick(s)" @keydown.enter.prevent="pick(s)" @keydown.space.prevent="pick(s)" @mouseenter="show($event.currentTarget,s)" @mouseleave="tipOff" @focus="show($event.currentTarget,s)" @blur="tipOff">
+      <rect class="hit" :x="s.x-6" :y="6" :width="s.bw+12" :height="H-8" fill="transparent" rx="4"></rect>
+      <rect :x="s.x" :y="s.y" :width="s.bw" :height="s.h" :fill="s.ghost ? 'url(#ghost)' : color(s.k)" :stroke="modelValue===s.k ? PALETTE.purple : (s.ghost ? '#C9CFD6' : 'none')" :stroke-width="modelValue===s.k ? 3 : 1" :stroke-dasharray="s.ghost ? '3 3' : null" rx="1"></rect>
+      <text class="val" :x="s.cx" :y="s.ghost ? s.y+s.h/2 : s.y-8" text-anchor="middle">{{ s.ghost ? '—' : nf(s.v) }}</text>
+      <text class="lab" :x="s.cx" :y="base+18" text-anchor="middle" :style="{fontWeight: modelValue===s.k ? 700 : 400, fill: modelValue===s.k ? '#1A1F24' : null, fontSize: w < 420 ? '10.5px' : '12px'}">{{ s.label }}</text>
+    </g>
+    <line :x1="0" :x2="w" :y1="base" :y2="base" stroke="#C9CFD6"></line>
+  </svg></div>`,
+})
+
+app.component('AbChart', {
+  props: { campaign: Object },
+  setup(p) {
+    const { el, w } = useWidth(260)
+    const data = computed(() => abStats(p.campaign))
+    const rows = computed(() => {
+      const d = data.value; if (!d) return []
+      return ['A', 'B'].map(v => { const [pp, lo, hi] = wilson(d[v].k, d[v].n); return { v, p: pp, lo, hi, n: d[v].n, k: d[v].k, color: v === 'A' ? PALETTE.blue : PALETTE.orange } })
+    })
+    const xmax = computed(() => { const m = Math.max(0.02, ...rows.value.map(r => r.hi)); const step = m > 0.1 ? 0.05 : 0.02; return Math.ceil(m * 1.15 / step) * step })
+    const L = 34, R = 18
+    const x = v => L + (v / xmax.value) * (w.value - L - R)
+    const verdict = computed(() => {
+      const d = data.value; if (!d || !d.A.n || !d.B.n) return t('abWaiting')
+      if (p.campaign.status !== 'finished') return t('abLive', nf(d.A.n + d.B.n))
+      const a = d.A.k / d.A.n, b = d.B.k / d.B.n
+      if (a === b) return t('vEqual')
+      const pool = (d.A.k + d.B.k) / (d.A.n + d.B.n), se = Math.sqrt(pool * (1 - pool) * (1 / d.A.n + 1 / d.B.n))
+      const z = se ? (b - a) / se : 0, pv = 1 - erf(Math.abs(z) / Math.SQRT2)
+      if (Math.abs(z) >= 1.96) {
+        const winA = a > b
+        return t('vWin', winA ? 'A' : 'B', pf(winA ? a : b), pf(winA ? b : a), new Intl.NumberFormat(S.lang === 'tr' ? 'tr-TR' : 'en-GB', { maximumFractionDigits: 1 }).format(Math.abs(b - a) * 100), pv < 0.001 ? '< ' + fmt('p3', { minimumFractionDigits: 3 }).format(0.001) : fmt('p3', { minimumFractionDigits: 3 }).format(pv))
+      }
+      const need = Math.ceil(7.84 * (a * (1 - a) + b * (1 - b)) / ((a - b) ** 2))
+      return t('vTie', pf(a), pf(b), nf(Math.max(0, need - Math.min(d.A.n, d.B.n))))
+    })
+    const ticks = computed(() => [0, xmax.value / 2, xmax.value])
+    const show = (elm, r) => tipAt(elm, (S.lang === 'tr' ? 'Varyant ' : 'Variant ') + r.v, [[t('ctr'), pf(r.p), r.color], [t('ci'), pf(r.lo) + ' – ' + pf(r.hi)], [t('delivered'), nf(r.n)], [t('clicksW'), nf(r.k)]])
+    const elName = computed(() => t('el_' + p.campaign.ab.element))
+    return { el, w, rows, x, ticks, verdict, show, tipOff, pf, nf, t, elName }
+  },
+  template: `<div ref="el">
+    <p v-if="!campaign.ab.on" class="empty-note">{{ t('noAb') }}</p>
+    <template v-else>
+      <p class="sub" style="margin-top:-8px">{{ elName }} · {{ t('abSub') }}</p>
+      <svg v-if="rows.length" class="chart" :width="w" height="118" role="group" :aria-label="t('ab')">
+        <g v-for="tk in ticks" :key="tk"><line :x1="x(tk)" :x2="x(tk)" y1="6" y2="92" stroke="#E2E5E9"></line><text class="lab" :x="x(tk)" y="110" text-anchor="middle">{{ pf(tk,0) }}</text></g>
+        <g v-for="(r,i) in rows" :key="r.v" tabindex="0" role="img" :aria-label="'Variant '+r.v+': '+pf(r.p)+', '+pf(r.lo)+'–'+pf(r.hi)" @mouseenter="show($event.currentTarget,r)" @mouseleave="tipOff" @focus="show($event.currentTarget,r)" @blur="tipOff">
+          <rect class="hit" x="0" :y="14+i*40" :width="w" height="34" fill="transparent" rx="4"></rect>
+          <text class="val" x="4" :y="36+i*40">{{ r.v }}</text>
+          <line :x1="x(r.lo)" :x2="x(r.hi)" :y1="31+i*40" :y2="31+i*40" :stroke="r.color" stroke-width="3" stroke-linecap="round"></line>
+          <line :x1="x(r.lo)" :x2="x(r.lo)" :y1="25+i*40" :y2="37+i*40" :stroke="r.color" stroke-width="2"></line>
+          <line :x1="x(r.hi)" :x2="x(r.hi)" :y1="25+i*40" :y2="37+i*40" :stroke="r.color" stroke-width="2"></line>
+          <circle :cx="x(r.p)" :cy="31+i*40" r="6" :fill="r.color" stroke="#fff" stroke-width="2"></circle>
+        </g>
+      </svg>
+      <p class="verdict" aria-live="polite">{{ verdict }}</p>
+    </template>
+  </div>`,
+})
+
+app.component('RateChart', {
+  props: { campaign: Object },
+  setup(p) {
+    const { el, w } = useWidth(260), svg = ref(null)
+    const H = 210, T = 14, B = 172, L = 34, R = 10
+    const data = computed(() => { const c = p.campaign; void c.rv; return c.run ? { sms: c.run.rate.sms.slice(), email: c.run.rate.email.slice(), retry: c.run.retry.slice() } : null })
+    const n = computed(() => data.value ? Math.max(10, data.value.sms.length) : 10)
+    const x = i => L + (i + 0.5) * (w.value - L - R) / n.value
+    const y = v => B - (v / 120) * (B - T)
+    const path = arr => arr.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('')
+    const rmax = computed(() => data.value ? Math.max(1, ...data.value.retry) : 1)
+    const xt = computed(() => { const k = Math.max(1, Math.ceil(n.value / 6 / 5) * 5); const a = []; for (let i = 0; i < n.value; i += k) a.push(i); return a })
+    const show = (elm, i) => { const d = data.value; tipAt(elm, t('second', i + 1), [[t('sms'), nf(d.sms[i] || 0) + t('perSec'), PALETTE.blue], [t('email'), nf(d.email[i] || 0) + t('perSec'), PALETTE.orange], [t('retries'), nf(d.retry[i] || 0), PALETTE.verm]]) }
+    const rv = useRoving(svg, () => data.value ? data.value.sms.length : 0, show)
+    return { el, svg, w, H, T, B, L, R, data, x, y, path, rmax, xt, show, tipOff, t, nf, PALETTE, n, ...rv }
+  },
+  template: `<div ref="el">
+    <p v-if="!data" class="empty-note">{{ t('rateEmpty') }}</p>
+    <template v-else>
+    <svg ref="svg" class="chart" :width="w" :height="H" tabindex="0" role="img" :aria-label="t('rate')" @keydown="onKey" @focus="onFocus" @blur="tipOff" @mouseleave="tipOff">
+      <g v-for="v in [0,50,100]" :key="v"><line :x1="L" :x2="w-R" :y1="y(v)" :y2="y(v)" stroke="#E2E5E9"></line><text class="lab" :x="L-6" :y="y(v)+4" text-anchor="end">{{ v }}</text></g>
+      <line :x1="L" :x2="w-R" :y1="y(100)" :y2="y(100)" stroke="#1A1F24" stroke-dasharray="5 4" stroke-width="1.4"></line>
+      <text class="lab" :x="w-R" :y="y(100)-6" text-anchor="end" style="fill:#1A1F24;font-weight:600">{{ t('cap') }}</text>
+      <rect v-for="(v,i) in data.retry" :key="'r'+i" :x="x(i)-2" :y="B-(v/rmax)*18" width="4" :height="(v/rmax)*18" :fill="PALETTE.verm"></rect>
+      <path :d="path(data.email)" fill="none" :stroke="PALETTE.orange" stroke-width="2" stroke-linejoin="round"></path>
+      <path :d="path(data.sms)" fill="none" :stroke="PALETTE.blue" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 2"></path>
+      <line :x1="L" :x2="w-R" :y1="B" :y2="B" stroke="#C9CFD6"></line>
+      <text v-for="i in xt" :key="'x'+i" class="lab" :x="x(i)" :y="B+18" text-anchor="middle">{{ i+1 }}s</text>
+      <rect v-for="(v,i) in data.sms" :key="'h'+i" :data-i="i" :x="x(i)-(w-L-R)/n/2" :y="T" :width="(w-L-R)/n" :height="B-T" fill="transparent" @mouseenter="show($event.currentTarget,i)"></rect>
+      <line v-if="cur < data.sms.length && S_on" :x1="x(cur)" :x2="x(cur)" :y1="T" :y2="B" stroke="#CC79A7"></line>
+    </svg>
+    <div class="legend"><span><i class="sw" :style="{background:PALETTE.blue}"></i>{{ t('sms') }} (- -)</span><span><i class="sw" :style="{background:PALETTE.orange}"></i>{{ t('email') }}</span><span><i class="sw" :style="{background:PALETTE.verm}"></i>{{ t('retries') }}</span><span><i class="dash"></i>{{ t('cap') }}</span></div>
+    </template>
+  </div>`,
+  computed: { S_on() { return S.tip.on } },
+})
+
+app.component('RecipientTable', {
+  props: { campaign: Object, channel: String, stage: String }, emits: ['clear'],
+  setup(p) {
+    const limit = ref(12)
+    watch(() => [p.stage, p.channel], () => { limit.value = 12 })
+    const rows = computed(() => {
+      const c = p.campaign; void c.rv
+      const users = c.run ? c.run.users : matchUsers(c.rule)
+      const idx = new Map()
+      if (c.run) for (const m of c.run.msgs) if (m.ch === p.channel) idx.set(m.u.id, m)
+      const consent = u => p.channel === 'sms' ? u.sms : u.em
+      const out = []
+      for (const u of users) {
+        const m = idx.get(u.id)
+        const st = m ? m.st : consent(u) ? 'wait' : 'none'
+        const reached = { matched: true, opt: !!m || (!c.run && consent(u)), sent: !!m && m.at !== null, del: !!m && (m.st === 'delivered' || m.st === 'clicked'), clk: !!m && m.st === 'clicked' }
+        if (p.stage && !reached[p.stage]) continue
+        out.push({ u, st, v: m ? m.v : (c.ab.on ? '' : '—'), att: m ? m.att : 0 })
+      }
+      return out
+    })
+    const stColor = s => ({ clicked: PALETTE.green, delivered: PALETTE.green, failed: PALETTE.verm, retry: PALETTE.orange, sent: PALETTE.blue, queued: '#C9CFD6' })[s] || '#E2E5E9'
+    return { rows, limit, t, nf, stColor }
+  },
+  template: `<div>
+    <div class="filter-note" aria-live="polite">
+      <span>{{ t('showing', nf(Math.min(limit, rows.length)), nf(rows.length)) }}</span>
+      <span v-if="stage" class="pill">{{ t('filteredTo', t('f_'+stage)) }}</span>
+      <button v-if="stage" class="btn sm" type="button" @click="$emit('clear')"><icon name="x"></icon>{{ t('clearFilter') }}</button>
+    </div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>{{ t('person') }}</th><th>{{ t('city') }}</th><th class="hide-sm">{{ t('lang') }}</th><th v-if="campaign.ab.on">{{ t('variant') }}</th><th>{{ t('status') }}</th><th class="r hide-sm">{{ t('attempts') }}</th></tr></thead>
+      <tbody><tr v-for="r in rows.slice(0, limit)" :key="r.u.id">
+        <td>{{ r.u.first }} {{ r.u.last }}</td><td>{{ r.u.city }}</td><td class="hide-sm">{{ r.u.lang.toUpperCase() }}</td><td v-if="campaign.ab.on">{{ r.v }}</td>
+        <td><i class="sw" :style="{background: stColor(r.st)}"></i>{{ t('s_'+r.st) }}</td><td class="r hide-sm">{{ r.att || '' }}</td>
+      </tr></tbody>
+    </table></div>
+    <button v-if="rows.length > limit" class="btn sm" type="button" style="margin-top:10px" @click="limit += 24">{{ t('showMore') }}</button>
+  </div>`,
+})
+
+app.component('LiveSend', {
+  props: { campaign: Object },
+  setup(p) {
+    const R = computed(() => { void p.campaign.rv; const r = p.campaign.run; return { phone: r.phone, inbox: r.inbox, feed: r.feed } })
+    const tot = computed(() => {
+      const s = stats(p.campaign, 'sms'), e = stats(p.campaign, 'email')
+      return { queued: s.queued + e.queued, sent: s.sent + e.sent, del: s.del + e.del, retry: s.retry + e.retry, fail: s.fail + e.fail, clk: s.clk + e.clk }
+    })
+    return { R, tot, t, nf, PALETTE }
+  },
+  template: `<section class="live" :aria-label="t('liveTitle')">
+    <div class="phone" aria-label="SMS">
+      <div class="notch"></div><div class="from">{{ t('phoneFrom') }}</div>
+      <TransitionGroup name="feed" tag="div" style="position:relative">
+        <div class="bubble" v-for="m in R.phone" :key="m.key">{{ m.text }}<small>{{ m.name }} · {{ m.city }}</small></div>
+      </TransitionGroup>
+    </div>
+    <div class="card">
+      <h3>{{ t('liveTitle') }}</h3>
+      <p class="sub">{{ t('dedup') }}</p>
+      <div class="counters" aria-live="off">
+        <div><b>{{ nf(tot.queued) }}</b>{{ t('queued') }}</div>
+        <div><b>{{ nf(tot.sent) }}</b>{{ t('sentC') }}</div>
+        <div><b>{{ nf(tot.del) }}</b>{{ t('deliveredC') }}</div>
+        <div><b>{{ nf(tot.retry) }}</b>{{ t('retrying') }}</div>
+        <div><b>{{ nf(tot.fail) }}</b>{{ t('failed') }}</div>
+        <div><b>{{ nf(tot.clk) }}</b>{{ t('clickedC') }}</div>
+      </div>
+      <h3 style="margin-top:6px">{{ t('inbox') }}</h3>
+      <TransitionGroup name="feed" tag="ul" class="inbox" style="position:relative">
+        <li v-for="m in R.inbox" :key="m.key"><b>{{ m.subject }}</b><small class="mute">{{ t('email') }}</small><span>{{ m.to }}</span></li>
+      </TransitionGroup>
+    </div>
+    <div class="card feedcard">
+      <h3>{{ t('feed') }}</h3>
+      <TransitionGroup name="feed" tag="ul" class="feed" style="position:relative">
+        <li v-for="f in R.feed" :key="f.key"><i class="sw" :style="{background: f.ch==='sms' ? PALETTE.blue : PALETTE.orange, margin:0}"></i><span class="who">{{ f.name }} · {{ f.city }} · {{ t(f.ch) }}</span><span class="mute">{{ t('attemptN', f.att) }}</span></li>
+      </TransitionGroup>
+    </div>
+  </section>`,
+})
+
+app.component('InsightView', {
+  props: { campaign: Object },
+  setup(p) {
+    const channel = ref(p.campaign.ab.on && ELEMENT_CH[p.campaign.ab.element] === 'email' ? 'email' : 'sms')
+    const stage = ref('')
+    const st = computed(() => stats(p.campaign, channel.value))
+    const story = computed(() => {
+      const c = p.campaign, s = st.value
+      if (s.projected) {
+        const e = stats(c, channel.value === 'sms' ? 'email' : 'sms'), sms = channel.value === 'sms' ? s : e, em = channel.value === 'sms' ? e : s
+        let txt = t('storyDraft', nf(s.matched), nf(sms.opt), nf(em.opt))
+        if (c.status === 'scheduled') txt += t('storySched', when(istEpoch(c.sched.at)))
+        return txt
+      }
+      return t('story', nf(s.matched), t(channel.value), nf(s.opt), nf(s.del), nf(s.clk), pf(s.del ? s.clk / s.del : 0))
+    })
+    const showLive = computed(() => p.campaign.run && p.campaign.run.live && p.campaign.status !== 'draft' && p.campaign.status !== 'scheduled')
+    const hist = computed(() => history(p.campaign))
+    const chOpts = computed(() => [{ value: 'sms', label: t('sms'), color: PALETTE.blue }, { value: 'email', label: t('email'), color: PALETTE.orange }])
+    return { channel, stage, st, story, showLive, hist, chOpts, t, PALETTE, when }
+  },
+  template: `<section aria-labelledby="ins-h">
+    <div class="ins-head">
+      <div>
+        <div class="kicker"><span class="pill" :class="campaign.status"><i class="dot"></i>{{ t('st_'+campaign.status) }}</span> &nbsp;{{ when(campaign.created) }}</div>
+        <h2 id="ins-h" style="margin-top:8px">{{ campaign.name }}</h2>
+        <p class="story" v-html="story"></p>
+      </div>
+      <seg-control v-model="channel" :options="chOpts" :label="t('channel')"></seg-control>
+    </div>
+    <live-send v-if="showLive" :campaign="campaign"></live-send>
+    <div class="ins-grid">
+      <div class="col">
+        <div class="card">
+          <h3>{{ t('funnel') }} · {{ t(channel) }}</h3>
+          <p class="sub">{{ t('funnelSub') }}</p>
+          <funnel-chart :st="st" :channel="channel" v-model="stage"></funnel-chart>
+          <h3 style="margin-top:14px">{{ t('recipients') }}</h3>
+          <recipient-table :campaign="campaign" :channel="channel" :stage="stage" @clear="stage=''"></recipient-table>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card"><h3>{{ t('ab') }}</h3><ab-chart :campaign="campaign"></ab-chart></div>
+        <div class="card"><h3>{{ t('rate') }}</h3><p class="sub">{{ t('rateSub') }}</p><rate-chart :campaign="campaign"></rate-chart></div>
+        <div class="card"><h3>{{ t('history') }}</h3><p class="sub">{{ t('historySub') }}</p>
+          <sparkline :values="hist" :color="PALETTE.green" :height="72" :label="t('history')" :title-fn="i => t('day', i)" :unit="t('clicksW')"></sparkline>
+          <div class="legend" style="justify-content:space-between"><span>{{ t('day',0) }}</span><span>{{ t('day',13) }}</span></div>
+        </div>
+      </div>
+    </div>
+  </section>`,
+})
+
+// ---------- composer ----------
+const SAMPLE_BRIEF = "Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun."
+function blankDraft() {
+  return { id: null, name: '', brief: SAMPLE_BRIEF, conds: [], content: { tr: { sms: '', subject: '', body: '' }, en: { sms: '', subject: '', body: '' } }, ab: { on: false, element: 'sms_body', b: { tr: '', en: '' } }, sched: { mode: 'now', at: istLocal(Date.now() + 3600e3) }, mapping: [], generated: false, sim: null }
+}
+function draftFrom(c) {
+  return { id: c.id, name: c.name, brief: '', conds: clone(c.rule), content: clone(c.content), ab: clone(c.ab), sched: c.sched.mode === 'at' ? clone(c.sched) : { mode: 'now', at: istLocal(Date.now() + 3600e3) }, mapping: [], generated: true, sim: c.sim }
+}
+function readBrief(text) {
+  const low = text.toLocaleLowerCase('tr'), conds = [], mapping = []
+  const quote = re => { const m = text.match(re); return m ? m[0] : '' }
+  const city = CITY_NAMES.find(c => low.includes(c.toLocaleLowerCase('tr')))
+  if (city) { const c = newCond({ kind: 'city', value: city }); conds.push(c); mapping.push([quote(new RegExp(city + "[’'a-zçğıöşü]*", 'i')) || city, c]) }
+  const dm = low.match(/(\d{1,3})\s*(gün|gun|day)/), days = dm ? Math.min(365, Math.max(1, +dm[1])) : 30
+  if (/sepet|cart|basket/.test(low)) { const c = newCond({ kind: 'event', did: true, event: 'cart_add', days }); conds.push(c); mapping.push([quote(/[^\s]*\s*\d*\s*(günde|days?)?\s*sepet\S*( ürün ekley\S*)?|add\S* to (the )?cart/i) || 'sepet', c]) }
+  if (/alışveriş yapmayan|satın almayan|almamış|not (purchase|buy)|without (a )?purchas|didn.t (buy|purchase)|hasn.t (bought|purchased)/.test(low)) { const c = newCond({ kind: 'event', did: false, event: 'purchase', days }); conds.push(c); mapping.push([quote(/alışveriş yapmayan|satın almayan|almamış|not (purchased|bought)|without (a )?purchase|didn.t (buy|purchase)/i), c]) }
+  const am = low.match(/(\d{2})\s*[-–]\s*(\d{2})\s*(yaş|age)/)
+  if (am) { const c = newCond({ kind: 'age', op: 'between', a: +am[1], b: +am[2] }); conds.push(c); mapping.push([am[0], c]) }
+  const pm = text.match(/%\s?(\d{1,2})|(\d{1,2})\s?%/), pct = pm ? (pm[1] || pm[2]) : '20'
+  const content = {
+    tr: { sms: `{{first_name}}, sepetin seni bekliyor! %${pct} indirim bu gece bitiyor, kaçırma: kisa.link/s${pct}`, subject: `{{first_name}}, sepetindeki ürünlere %${pct} indirim`, body: `Merhaba {{first_name}},\n\nSepetine eklediğin ürünler hâlâ seni bekliyor. {{city}} için bu gece yarısına kadar geçerli %${pct} indirimle siparişini tamamlayabilirsin.\n\nKod: SEPET${pct}\n\nGörüşmek üzere!` },
+    en: { sms: `{{first_name}}, your cart is waiting. ${pct}% off ends tonight: kisa.link/s${pct}`, subject: `{{first_name}}, ${pct}% off what is in your cart`, body: `Hi {{first_name}},\n\nThe items in your cart are still waiting for you. Finish your order with ${pct}% off, valid in {{city}} until midnight.\n\nCode: SEPET${pct}\n\nSee you soon!` },
+  }
+  const name = (city ? city + ' · ' : '') + (/sepet|cart/.test(low) ? (S.lang === 'tr' ? 'sepet hatırlatma' : 'cart reminder') : (S.lang === 'tr' ? 'kampanya' : 'campaign')) + ` %${pct}`
+  return { conds, mapping, content, name: name.charAt(0).toLocaleUpperCase('tr') + name.slice(1) }
+}
+
+app.component('StepBar', {
+  props: { step: String, ready: Boolean },
+  setup() { return { t, steps: ['brief', 'audience', 'draft', 'approve'] } },
+  template: `<nav :aria-label="t('composer')"><ol class="steps"><li v-for="(s,i) in steps" :key="s"><button type="button" :aria-current="step===s ? 'step' : null" :disabled="i>0 && !ready" @click="location.hash='#/compose/'+s"><b>{{ i+1 }}</b>{{ t('step_'+s) }}</button></li></ol></nav>`,
+})
+
+app.component('Composer', {
+  props: { step: String },
+  setup(p) {
+    if (!S.draft) S.draft = blankDraft()
+    const d = S.draft
+    const busy = ref(false)
+    const matched = computed(() => matchUsers(d.conds))
+    const errors = computed(() => draftErrors(d, matched.value))
+    const copyOk = computed(() => Object.values(errors.value).every(e => !e.length))
+    const schedErr = computed(() => schedError(d.sched, S.now))
+    const smsN = computed(() => matched.value.filter(u => u.sms).length)
+    const emN = computed(() => matched.value.filter(u => u.em).length)
+    const copyLang = ref('tr')
+    const generate = () => {
+      busy.value = true
+      setTimeout(() => {
+        const r = readBrief(d.brief)
+        d.conds = r.conds; d.mapping = r.mapping.map(([q, c]) => [q, c.id]); d.content = r.content; d.name = d.name || r.name; d.generated = true
+        busy.value = false
+      }, REDUCED ? 200 : 1100)
+    }
+    const totalParts = computed(() => { let n = 0; matched.value.forEach((u, i) => { if (u.sms) n += encoding(renderText(contentText(d, u.lang, 'sms', d.ab.on && i % 2 ? 'B' : 'A'), u)).segments }); return n })
+    const save = (mode) => {
+      const fields = { name: d.name || t('untitled'), rule: clone(d.conds), content: clone(d.content), ab: clone(d.ab), sched: clone(d.sched) }
+      let c = d.id && S.campaigns.find(x => x.id === d.id)
+      if (!c) {
+        const h = rng(hashStr(d.name + Date.now()))
+        S.campaigns.unshift({ id: 'c-' + Date.now().toString(36), status: 'draft', created: Date.now(), run: null, rv: 0, queuedAt: 0, sim: d.sim || { sms: { A: 0.05 + h() * 0.05, B: 0.05 + h() * 0.08 }, email: { A: 0.03 + h() * 0.04, B: 0.03 + h() * 0.05 } }, ...fields })
+        c = S.campaigns[0]
+      } else Object.assign(c, fields)
+      if (mode === 'draft') { c.status = 'draft'; if (c.sched.mode === 'at') c.sched.mode = 'now' }
+      else if (d.sched.mode === 'now') startSend(c)
+      else c.status = 'scheduled'
+      S.draft = null
+      location.hash = '#/campaigns/' + c.id
+    }
+    const condText = id => { const c = d.conds.find(x => x.id === id); return c ? condLabel(c) : '' }
+    return { S, d, t, nf, busy, matched, errors, copyOk, schedErr, smsN, emN, generate, totalParts, save, copyLang, condText, PALETTE }
+  },
+  template: `<div>
+    <div class="comp-head"><h1>{{ d.id ? t('editing') : t('composer') }}</h1>
+      <div class="field" style="margin:0;min-width:min(320px,100%)"><label for="cname" class="sr">{{ t('campaignName') }}</label><input id="cname" type="text" v-model="d.name" :placeholder="t('campaignName')"></div></div>
+    <step-bar :step="step" :ready="d.generated || d.conds.length > 0"></step-bar>
+
+    <div v-if="step==='brief'" class="brief-grid">
+      <div class="card">
+        <div class="field"><label for="brief">{{ t('briefLabel') }}</label><textarea id="brief" rows="6" v-model="d.brief"></textarea><span class="hint">{{ t('briefHint') }}</span></div>
+        <button class="btn pri" type="button" :disabled="busy || !d.brief.trim()" @click="generate"><icon name="send"></icon>{{ busy ? t('generating') : t('generate') }}</button>
+      </div>
+      <div class="card" aria-live="polite">
+        <h3>{{ t('mapping') }}</h3><p class="sub">{{ t('mappingSub') }}</p>
+        <template v-if="busy"><div class="skel" style="width:90%"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:80%"></div></template>
+        <ul v-else-if="d.mapping.length" class="mapping"><li v-for="m in d.mapping" :key="m[1]"><q>{{ m[0] }}</q><icon name="right" style="color:#5A646E"></icon><b>{{ condText(m[1]) }}</b></li></ul>
+        <p v-else class="empty-note">{{ t('mappingEmpty') }}</p>
+        <div v-if="d.generated && !busy" class="countline"><span class="big">{{ nf(matched.length) }}</span><span>{{ t('people') }} · SMS {{ nf(smsN) }} · {{ t('email') }} {{ nf(emN) }}</span></div>
+        <a v-if="d.generated && !busy" class="btn" href="#/compose/audience" style="margin-top:8px">{{ t('next') }}: {{ t('step_audience') }} <icon name="right"></icon></a>
+      </div>
+    </div>
+
+    <audience-filter v-else-if="step==='audience'" v-model="d.conds" :matched="matched"></audience-filter>
+
+    <div v-else-if="step==='draft'" class="draft-grid">
+      <div class="ed col">
+        <copy-editor v-model="d.content" v-model:lang="copyLang" :errors="errors" :matched="matched"></copy-editor>
+        <ab-panel v-model="d.ab" :content="d.content" :errors="errors"></ab-panel>
+      </div>
+      <div class="col">
+        <sms-preview :draft="d" :lang="copyLang" :matched="matched"></sms-preview>
+        <email-preview :draft="d" :lang="copyLang" :matched="matched"></email-preview>
+      </div>
+      <reach-cost :draft="d" :matched="matched"></reach-cost>
+    </div>
+
+    <div v-else class="approve-grid">
+      <div class="card">
+        <h3>{{ t('approveTitle') }}</h3>
+        <p class="story" style="font-size:19px" v-html="t('recap', nf(matched.length), nf(smsN), nf(emN), nf(totalParts))"></p>
+        <ul class="checks">
+          <li><span :class="matched.length ? 'ok' : 'no'"><icon :name="matched.length ? 'check' : 'x'"></icon></span>{{ t('chkAudience') }}</li>
+          <li><span :class="copyOk ? 'ok' : 'no'"><icon :name="copyOk ? 'check' : 'x'"></icon></span>{{ t('chkCopy') }} <a v-if="!copyOk" href="#/compose/draft">{{ t('step_draft') }}</a></li>
+          <li v-if="d.ab.on"><span :class="copyOk ? 'ok' : 'no'"><icon :name="copyOk ? 'check' : 'x'"></icon></span>{{ t('chkAb') }}</li>
+          <li><span :class="!schedErr ? 'ok' : 'no'"><icon :name="!schedErr ? 'check' : 'x'"></icon></span>{{ t('chkSched') }}</li>
+          <li><span class="ok"><icon name="check"></icon></span>{{ t('chkConsent') }}</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>{{ t('schedule') }}</h3>
+        <schedule-field v-model="d.sched" :error="schedErr"></schedule-field>
+        <div class="navrow">
+          <button class="btn" type="button" @click="save('draft')">{{ t('saveDraft') }}</button>
+          <button class="btn pri" type="button" :disabled="!matched.length || !copyOk || !!schedErr" @click="save('go')"><icon :name="d.sched.mode==='now' ? 'send' : 'clock'"></icon>{{ d.sched.mode==='now' ? t('approve') : t('approveSched') }}</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="navrow" v-if="step!=='brief'">
+      <a class="btn" :href="'#/compose/'+({audience:'brief',draft:'audience',approve:'draft'})[step]"><icon name="left"></icon>{{ t('back') }}</a>
+      <a v-if="step!=='approve'" class="btn pri" :href="'#/compose/'+({audience:'draft',draft:'approve'})[step]">{{ t('next') }} <icon name="right"></icon></a>
+    </div>
+  </div>`,
+})
+
+app.component('AudienceFilter', {
+  props: { modelValue: Array, matched: Array }, emits: ['update:modelValue'],
+  setup(p, { emit }) {
+    const editing = ref('')
+    const set = arr => emit('update:modelValue', arr)
+    const toggle = c => set(p.modelValue.map(x => x.id === c.id ? { ...x, on: !x.on } : x))
+    const remove = c => { set(p.modelValue.filter(x => x.id !== c.id)); if (editing.value === c.id) editing.value = '' }
+    const patch = (c, k, v) => set(p.modelValue.map(x => x.id === c.id ? { ...x, [k]: v } : x))
+    const add = kind => {
+      const c = newCond(kind === 'city' ? { kind, value: 'İstanbul' } : kind === 'age' ? { kind, op: 'between', a: 25, b: 44 } : kind === 'lang' ? { kind, value: 'tr' } : { kind, did: true, event: 'product_view', days: 30 })
+      set([...p.modelValue, c]); editing.value = c.id
+    }
+    const cur = computed(() => p.modelValue.find(c => c.id === editing.value))
+    const num = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(+v || lo)))
+    const smsN = computed(() => p.matched.filter(u => u.sms).length), emN = computed(() => p.matched.filter(u => u.em).length)
+    return { t, nf, editing, toggle, remove, patch, add, cur, num, condLabel, CITY_NAMES, EVENTS, smsN, emN }
+  },
+  template: `<div class="col">
+    <div class="aud-grid">
+      <div class="card">
+        <h3>{{ t('conditions') }}</h3><p class="sub">{{ t('conditionsSub') }}</p>
+        <div class="chips">
+          <span v-for="c in modelValue" :key="c.id" class="chip" :class="{editing: editing===c.id}">
+            <button class="tg" type="button" :aria-pressed="c.on" @click="toggle(c)"><span class="box"><icon v-if="c.on" name="check" style="width:11px;height:11px"></icon></span>{{ condLabel(c) }}</button>
+            <button class="iconbtn" type="button" :aria-label="t('editCond')+': '+condLabel(c)" :aria-expanded="editing===c.id" @click="editing = editing===c.id ? '' : c.id"><icon name="pencil" style="width:14px;height:14px"></icon></button>
+            <button class="iconbtn" type="button" :aria-label="t('remove')+': '+condLabel(c)" @click="remove(c)"><icon name="x" style="width:14px;height:14px"></icon></button>
+          </span>
+        </div>
+        <div class="addrow"><span class="lbl" style="align-self:center">{{ t('add') }}:</span>
+          <button v-for="k in ['city','age','lang','event']" :key="k" class="btn sm" type="button" @click="add(k)"><icon name="plus"></icon>{{ t('add'+k.charAt(0).toUpperCase()+k.slice(1)) }}</button>
+        </div>
+        <div v-if="cur" class="editor" :aria-label="t('editCond')">
+          <template v-if="cur.kind==='city'"><div class="field"><label :for="'v'+cur.id">{{ t('city') }}</label><select :id="'v'+cur.id" :value="cur.value" @change="patch(cur,'value',$event.target.value)"><option v-for="c in CITY_NAMES" :key="c">{{ c }}</option></select></div></template>
+          <template v-if="cur.kind==='lang'"><div class="field"><label :for="'v'+cur.id">{{ t('lang') }}</label><select :id="'v'+cur.id" :value="cur.value" @change="patch(cur,'value',$event.target.value)"><option value="tr">TR</option><option value="en">EN</option></select></div></template>
+          <template v-if="cur.kind==='age'">
+            <div class="field"><label :for="'o'+cur.id">{{ t('opL') }}</label><select :id="'o'+cur.id" :value="cur.op" @change="patch(cur,'op',$event.target.value)"><option value="between">{{ t('op_between') }}</option><option value="gte">{{ t('op_gte') }}</option><option value="lte">{{ t('op_lte') }}</option></select></div>
+            <div class="field" v-if="cur.op!=='lte'"><label :for="'a'+cur.id">{{ t('fromL') }}</label><input :id="'a'+cur.id" type="number" min="18" max="70" :value="cur.a" @change="patch(cur,'a',num($event.target.value,18,70))"></div>
+            <div class="field" v-if="cur.op!=='gte'"><label :for="'b'+cur.id">{{ t('toL') }}</label><input :id="'b'+cur.id" type="number" min="18" max="70" :value="cur.b" @change="patch(cur,'b',num($event.target.value,18,70))"></div>
+          </template>
+          <template v-if="cur.kind==='event'">
+            <div class="field"><label :for="'d'+cur.id">{{ t('opL') }}</label><select :id="'d'+cur.id" :value="cur.did ? '1' : '0'" @change="patch(cur,'did',$event.target.value==='1')"><option value="1">{{ t('did') }}</option><option value="0">{{ t('didnot') }}</option></select></div>
+            <div class="field"><label :for="'e'+cur.id">{{ t('eventL') }}</label><select :id="'e'+cur.id" :value="cur.event" @change="patch(cur,'event',$event.target.value)"><option v-for="e in EVENTS" :key="e" :value="e">{{ t('evName_'+e) }}</option></select></div>
+            <div class="field"><label :for="'n'+cur.id">{{ t('daysL') }}</label><input :id="'n'+cur.id" type="number" min="1" max="365" :value="cur.days" @change="patch(cur,'days',num($event.target.value,1,365))"></div>
+          </template>
+        </div>
+        <div class="countline" aria-live="polite"><span class="big">{{ nf(matched.length) }}</span><span>{{ t('people') }} · SMS {{ nf(smsN) }} · {{ t('email') }} {{ nf(emN) }}</span></div>
+        <h3 style="margin-top:14px">{{ t('sample') }}</h3>
+        <p v-if="!matched.length" class="empty-note">{{ t('none') }}</p>
+        <ul class="people">
+          <li v-for="u in matched.slice(0,6)" :key="u.id"><span>{{ u.first }} {{ u.last }} <span class="mute">· {{ u.city }} · {{ u.age }}</span></span>
+            <span :class="u.sms ? 'ok' : 'no'"><icon :name="u.sms ? 'check' : 'x'"></icon>SMS</span><span :class="u.em ? 'ok' : 'no'"><icon :name="u.em ? 'check' : 'x'"></icon>{{ t('email') }}</span></li>
+        </ul>
+      </div>
+      <div class="card"><h3>{{ t('waterfall') }}</h3><p class="sub">{{ t('waterfallSub') }}</p><waterfall :conds="modelValue"></waterfall></div>
+    </div>
+    <div class="card"><h3>{{ t('multiples') }}</h3><p class="sub">{{ t('multiplesSub') }}</p><small-multiples :users="matched"></small-multiples></div>
+  </div>`,
+})
+
+app.component('Waterfall', {
+  props: { conds: Array },
+  setup(p) {
+    const { el, w } = useWidth(260)
+    const rows = computed(() => {
+      let cur = USERS
+      const out = [{ key: 'all', label: t('allUsers'), b: 5000, a: 5000, kind: 'start', on: true }]
+      for (const c of p.conds) { const next = c.on ? cur.filter(u => condMatch(c, u)) : cur; out.push({ key: c.id, label: condLabel(c) + (c.on ? '' : ' (' + t('off') + ')'), b: cur.length, a: next.length, kind: 'cond', on: c.on }); cur = next }
+      out.push({ key: 'sms', label: t('smsConsent'), b: cur.length, a: cur.filter(u => u.sms).length, kind: 'sms', on: true })
+      out.push({ key: 'email', label: t('emailConsent'), b: cur.length, a: cur.filter(u => u.em).length, kind: 'email', on: true })
+      return out
+    })
+    const tw = useTween(() => Object.fromEntries(rows.value.map(r => [r.key, [r.b, r.a]])))
+    const stacked = computed(() => w.value < 560)
+    const lay = computed(() => {
+      const labW = stacked.value ? 0 : Math.min(250, w.value * 0.4), valW = 58, rowH = stacked.value ? 46 : 34
+      const bx = labW, bw = w.value - labW - valW
+      return { labW, valW, rowH, bx, bw }
+    })
+    const sx = v => lay.value.bx + (v / 5000) * lay.value.bw
+    const fill = r => r.kind === 'sms' ? PALETTE.blue : r.kind === 'email' ? PALETTE.orange : r.on ? '#3E4750' : '#C9CFD6'
+    const show = (elm, r) => tipAt(elm, r.label, [[t('before'), nf(r.b)], [t('after'), nf(r.a), fill(r)], [t('removed'), nf(r.b - r.a) + (r.b ? ' · ' + pf((r.b - r.a) / r.b) : ''), PALETTE.verm]])
+    const H = computed(() => rows.value.length * lay.value.rowH + 8)
+    return { el, w, rows, tw, lay, sx, fill, show, tipOff, nf, H, stacked, PALETTE, t }
+  },
+  template: `<div ref="el"><svg class="chart" :width="w" :height="H" role="group" :aria-label="t('waterfall')">
+    <defs><pattern id="cut" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#FBE9DF"></rect><line x1="0" y1="0" x2="0" y2="5" stroke="#D55E00" stroke-width="1.6"></line></pattern></defs>
+    <g v-for="(r,i) in rows" :key="r.key" :transform="'translate(0,'+(i*lay.rowH)+')'" tabindex="0" role="img" :aria-label="r.label+': '+nf(r.b)+' → '+nf(r.a)" @mouseenter="show($event.currentTarget,r)" @mouseleave="tipOff" @focus="show($event.currentTarget,r)" @blur="tipOff">
+      <rect class="hit" x="0" y="1" :width="w" :height="lay.rowH-2" fill="transparent" rx="4"></rect>
+      <text :x="stacked ? 0 : lay.labW-10" :y="stacked ? 14 : lay.rowH/2+4" :text-anchor="stacked ? 'start' : 'end'" class="lab" :style="{fill: r.on ? '#3E4750' : '#5A646E', fontWeight: r.kind==='start' ? 600 : 400}">{{ r.label }}</text>
+      <g :transform="stacked ? 'translate(0,20)' : 'translate(0,7)'">
+        <rect :x="sx(0)" y="0" :width="Math.max(0, sx(tw[r.key] ? tw[r.key][1] : r.a) - sx(0))" height="20" :fill="fill(r)" rx="1"></rect>
+        <rect v-if="r.kind!=='start'" :x="sx(tw[r.key] ? tw[r.key][1] : r.a)" y="0" :width="Math.max(0, sx(tw[r.key] ? tw[r.key][0] : r.b) - sx(tw[r.key] ? tw[r.key][1] : r.a))" height="20" fill="url(#cut)"></rect>
+        <line v-if="i < rows.length-1 && r.kind!=='sms'" :x1="sx(tw[r.key] ? tw[r.key][1] : r.a)" :x2="sx(tw[r.key] ? tw[r.key][1] : r.a)" y1="20" :y2="lay.rowH" stroke="#5A646E" stroke-dasharray="2 2"></line>
+        <text class="val" :x="w" y="15" text-anchor="end">{{ nf(tw[r.key] ? tw[r.key][1] : r.a) }}</text>
+      </g>
+    </g>
+  </svg></div>`,
+})
+
+app.component('SmallMultiples', {
+  props: { users: Array },
+  setup(p) {
+    const grid = computed(() => { const m = {}; for (const c of CITY_NAMES) m[c] = [0, 0, 0, 0, 0]; for (const u of p.users) m[u.city][bandOf(u.age)]++; return m })
+    const max = computed(() => Math.max(1, ...Object.values(grid.value).flat()))
+    const bandL = b => b[0] + '–' + b[1]
+    const cur = reactive({})
+    const show = (elm, c, i) => { const v = grid.value[c][i], pop = POP[c][i]; tipAt(elm, c + ' · ' + bandL(BANDS[i]), [[t('people'), nf(v), PALETTE.blue], [t('ofCity'), pf(pop ? v / pop : 0)]]) }
+    const onKey = (e, c) => {
+      const keys = ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Home', 'End']; if (!keys.includes(e.key)) return
+      e.preventDefault()
+      const svg = e.currentTarget, now = cur[c] || 0
+      const i = e.key === 'Home' ? 0 : e.key === 'End' ? 4 : Math.max(0, Math.min(4, now + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1)))
+      cur[c] = i; show(svg.querySelector('[data-i="' + i + '"]'), c, i)
+    }
+    const onFocus = (e, c) => { const i = cur[c] || 0; show(e.currentTarget.querySelector('[data-i="' + i + '"]'), c, i) }
+    return { grid, max, CITY_NAMES, BANDS, show, onKey, onFocus, tipOff, nf, t, PALETTE, sum: a => a.reduce((x, y) => x + y, 0) }
+  },
+  template: `<div class="multiples">
+    <div v-for="c in CITY_NAMES" :key="c" class="mult">
+      <h4>{{ c }} <span>{{ nf(sum(grid[c])) }}</span></h4>
+      <svg viewBox="0 0 100 50" preserveAspectRatio="none" tabindex="0" role="img" :aria-label="c+': '+nf(sum(grid[c]))" @keydown="onKey($event,c)" @focus="onFocus($event,c)" @blur="tipOff" @mouseleave="tipOff">
+        <rect v-for="(v,i) in grid[c]" :key="i" :data-i="i" :x="i*20+3" :y="50 - Math.max(v ? 1.5 : 0, v/max*48)" width="14" :height="Math.max(v ? 1.5 : 0, v/max*48)" :fill="PALETTE.blue" @mouseenter="show($event.currentTarget,c,i)"></rect>
+      </svg>
+      <div class="ax" aria-hidden="true"><span>18</span><span>70</span></div>
+    </div>
+  </div>`,
+})
+
+app.component('CopyEditor', {
+  props: { modelValue: Object, lang: String, errors: Object, matched: Array }, emits: ['update:modelValue', 'update:lang'],
+  setup(p, { emit }) {
+    const refs = { sms: ref(null), subject: ref(null), body: ref(null) }
+    let latest = p.modelValue
+    watch(() => p.modelValue, v => { latest = v })
+    const set = (f, v) => { latest = { ...latest, [p.lang]: { ...latest[p.lang], [f]: v } }; emit('update:modelValue', latest) }
+    const insert = (f, tok) => {
+      const el = refs[f].value, txt = p.modelValue[p.lang][f]
+      const at = el ? el.selectionStart : txt.length
+      set(f, txt.slice(0, at) + tok + txt.slice(el ? el.selectionEnd : at))
+      nextTick(() => { if (el) { el.focus(); el.selectionStart = el.selectionEnd = at + tok.length } })
+    }
+    const longest = computed(() => longestOf(p.matched))
+    const len = f => expandedLength(p.modelValue[p.lang][f], longest.value)
+    const enc = computed(() => encoding(renderText(p.modelValue[p.lang].sms, { first: 'x'.repeat(longest.value.first_name), city: 'x'.repeat(longest.value.city) })))
+    const langOpts = [{ value: 'tr', label: 'Türkçe' }, { value: 'en', label: 'English' }]
+    return { t, set, insert, len, enc, langOpts, PH, MAX, smsEl: refs.sms, subjectEl: refs.subject, bodyEl: refs.body }
+  },
+  template: `<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><h3>{{ t('copy') }}</h3><p class="sub">{{ t('copySub') }}</p></div>
+      <seg-control :model-value="lang" @update:model-value="$emit('update:lang', $event)" :options="langOpts" :label="t('copy')"></seg-control></div>
+    <div class="field">
+      <label :for="'sms-'+lang">{{ t('smsBody') }} · {{ lang.toUpperCase() }}</label>
+      <textarea :id="'sms-'+lang" ref="smsEl" rows="3" :lang="lang" :value="modelValue[lang].sms" @input="set('sms',$event.target.value)" :aria-describedby="'smsc-'+lang"></textarea>
+      <div class="counter" :class="{bad: len('sms') > MAX.sms}" :id="'smsc-'+lang"><span>{{ t('chars', len('sms')) }} / {{ MAX.sms }}</span><span>{{ enc.enc }} · {{ t('parts', enc.segments) }}</span></div>
+      <div class="ph-btns"><span class="lbl">{{ t('insert') }}</span><button class="btn sm" type="button" @click="insert('sms', PH.fn)">{{ PH.fn }}</button><button class="btn sm" type="button" @click="insert('sms', PH.city)">{{ PH.city }}</button></div>
+      <ul class="err"><li v-for="e in errors[lang+'.sms']" :key="e">{{ e }}</li></ul>
+    </div>
+    <div class="field">
+      <label :for="'sub-'+lang">{{ t('subject') }} · {{ lang.toUpperCase() }}</label>
+      <input :id="'sub-'+lang" ref="subjectEl" type="text" :lang="lang" :value="modelValue[lang].subject" @input="set('subject',$event.target.value)">
+      <div class="counter" :class="{bad: len('subject') > MAX.subject}"><span>{{ t('chars', len('subject')) }} / {{ MAX.subject }}</span><button class="btn sm" type="button" @click="insert('subject', PH.fn)">{{ PH.fn }}</button></div>
+      <ul class="err"><li v-for="e in errors[lang+'.subject']" :key="e">{{ e }}</li></ul>
+    </div>
+    <div class="field">
+      <label :for="'body-'+lang">{{ t('body') }} · {{ lang.toUpperCase() }}</label>
+      <textarea :id="'body-'+lang" ref="bodyEl" rows="7" :lang="lang" :value="modelValue[lang].body" @input="set('body',$event.target.value)"></textarea>
+      <div class="counter" :class="{bad: len('body') > MAX.body}"><span>{{ t('chars', len('body')) }} / {{ MAX.body }}</span><span class="ph-btns"><button class="btn sm" type="button" @click="insert('body', PH.fn)">{{ PH.fn }}</button><button class="btn sm" type="button" @click="insert('body', PH.city)">{{ PH.city }}</button></span></div>
+      <ul class="err"><li v-for="e in errors[lang+'.body']" :key="e">{{ e }}</li></ul>
+    </div>
+  </div>`,
+})
+
+function useSample(p) {
+  const i = ref(0)
+  const pool = computed(() => { const a = p.matched.filter(u => u.lang === p.lang); return a.length ? a : USERS.filter(u => u.lang === p.lang) })
+  const person = computed(() => pool.value[i.value % pool.value.length])
+  return { person, nextSample: () => { i.value++ } }
+}
+app.component('SmsPreview', {
+  props: { draft: Object, lang: String, matched: Array },
+  setup(p) {
+    const s = useSample(p)
+    const txt = v => renderText(contentText(p.draft, p.lang, 'sms', v), s.person.value)
+    const enc = v => encoding(txt(v))
+    return { ...s, txt, enc, t }
+  },
+  template: `<div class="card">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3>{{ t('smsPreview') }} · {{ lang.toUpperCase() }}</h3><button class="iconbtn" type="button" :aria-label="t('nextSample')" :title="t('nextSample')" @click="nextSample"><icon name="rotate"></icon></button></div>
+    <p class="sub">{{ t('sampleP', person.first, person.city) }}</p>
+    <div class="phone pre"><div class="notch"></div>
+      <div v-for="v in (draft.ab.on && draft.ab.element==='sms_body' ? ['A','B'] : ['A'])" :key="v" class="bubble" :lang="lang">{{ txt(v) || '…' }}<small>{{ draft.ab.on && draft.ab.element==='sms_body' ? v+' · ' : '' }}{{ enc(v).enc }} · {{ t('parts', enc(v).segments) }}</small></div>
+    </div>
+  </div>`,
+})
+app.component('EmailPreview', {
+  props: { draft: Object, lang: String, matched: Array },
+  setup(p) {
+    const s = useSample(p)
+    const vb = computed(() => p.draft.ab.on && p.draft.ab.element !== 'sms_body')
+    const v = ref('A')
+    const r = f => renderText(contentText(p.draft, p.lang, f, vb.value ? v.value : 'A'), s.person.value)
+    return { ...s, r, vb, v, t }
+  },
+  template: `<div class="card">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3>{{ t('emailPreview') }} · {{ lang.toUpperCase() }}</h3>
+      <seg-control v-if="vb" v-model="v" :options="[{value:'A',label:'A'},{value:'B',label:'B'}]" :label="t('variant')"></seg-control></div>
+    <p class="sub">{{ person.email }}</p>
+    <div class="mail" :lang="lang"><div class="mh"><div>Kampanya Ekibi · kampanya@ornek.com.tr</div><b>{{ r('subject') || '…' }}</b></div><div class="mb">{{ r('body') }}</div></div>
+  </div>`,
+})
+
+app.component('ReachCost', {
+  props: { draft: Object, matched: Array },
+  setup(p) {
+    const UNIT = 0.28
+    const calc = computed(() => {
+      const d = p.draft, hist = [0, 0, 0, 0], tr = [0, 0], o = { sms: 0, em: 0, parts: 0, alt: 0, nameUcs: 0, ucs: 0 }
+      p.matched.forEach((u, i) => {
+        if (u.em) o.em++
+        if (!u.sms) return
+        o.sms++; tr[u.lang === 'tr' ? 0 : 1]++
+        const raw = contentText(d, u.lang, 'sms', d.ab.on && i % 2 ? 'B' : 'A')
+        const e = encoding(renderText(raw, u))
+        o.parts += e.segments; if (e.segments) hist[Math.min(4, e.segments) - 1]++
+        if (e.enc === 'UCS-2') o.ucs++
+        const alt = encoding(renderText(ascii(raw), u))
+        o.alt += alt.segments
+        if (alt.enc === 'UCS-2' && encoding(ascii(raw)).enc === 'GSM-7') o.nameUcs++
+      })
+      return { ...o, hist, tr }
+    })
+    const { el, w } = useWidth(200)
+    const hmax = computed(() => Math.max(1, ...calc.value.hist))
+    const show = (elm, i) => tipAt(elm, t('parts', i + 1) + (i === 3 ? '+' : ''), [[t('recipientsW'), nf(calc.value.hist[i]), PALETTE.blue], [t('totalParts'), nf(calc.value.hist[i] * (i + 1))]])
+    return { calc, el, w, hmax, show, tipOff, t, nf, money, UNIT, PALETTE }
+  },
+  template: `<aside class="card" :aria-label="t('reach')">
+    <h3>{{ t('reach') }}</h3><p class="sub">{{ t('reachSub') }}</p>
+    <div class="stat"><span><i class="sw" :style="{background:PALETTE.blue}"></i>{{ t('smsReach') }}</span><b>{{ nf(calc.sms) }}</b></div>
+    <div class="stat" style="font-size:12px;color:#5A646E;border:0;padding-top:0"><span></span><span>{{ t('byLang', nf(calc.tr[0]), nf(calc.tr[1])) }}</span></div>
+    <div class="stat"><span><i class="sw" :style="{background:PALETTE.orange}"></i>{{ t('emailReach') }}</span><b>{{ nf(calc.em) }}</b></div>
+    <div class="stat"><span>{{ t('totalParts') }}</span><b style="font-size:20px">{{ nf(calc.parts) }}</b></div>
+    <div class="stat"><span>{{ t('estCost') }}</span><b>{{ money(calc.parts * UNIT) }}</b></div>
+    <p class="mute" style="font-size:12px;margin:4px 0 12px">{{ t('rateNote') }}</p>
+    <div class="lbl">{{ t('partsDist') }}</div>
+    <div ref="el"><svg class="chart" :width="w" height="96" role="group" :aria-label="t('partsDist')">
+      <g v-for="(v,i) in calc.hist" :key="i" tabindex="0" role="img" :aria-label="t('parts', i+1)+': '+nf(v)" @mouseenter="show($event.currentTarget,i)" @mouseleave="tipOff" @focus="show($event.currentTarget,i)" @blur="tipOff">
+        <rect class="hit" :x="i*w/4+2" y="2" :width="w/4-4" height="92" fill="transparent" rx="3"></rect>
+        <rect :x="i*w/4+w/16" :y="70 - v/hmax*52" :width="w/8" :height="Math.max(v ? 1.5 : 0, v/hmax*52)" :fill="PALETTE.blue"></rect>
+        <text class="val" :x="i*w/4+w/8" :y="62 - v/hmax*52" text-anchor="middle" style="font-size:11.5px">{{ nf(v) }}</text>
+        <text class="lab" :x="i*w/4+w/8" y="88" text-anchor="middle">{{ i+1 }}{{ i===3 ? '+' : '' }}</text>
+      </g>
+    </svg></div>
+    <p v-if="calc.alt < calc.parts" class="insight">{{ t('ucsInsight', nf(calc.parts - calc.alt), money((calc.parts - calc.alt) * UNIT)) }}{{ calc.nameUcs ? ' ' + t('nameInsight', nf(calc.nameUcs)) : '' }}</p>
+    <p v-else-if="!calc.ucs && calc.sms" class="insight" style="border-left-color:#009E73">{{ t('gsmInsight') }}</p>
+  </aside>`,
+})
+
+app.component('AbPanel', {
+  props: { modelValue: Object, content: Object, errors: Object }, emits: ['update:modelValue'],
+  setup(p, { emit }) {
+    let latest = p.modelValue
+    watch(() => p.modelValue, v => { latest = v })
+    const upd = o => { latest = { ...latest, ...o }; emit('update:modelValue', latest) }
+    const toggle = on => { const f = ELEMENT_FIELD[p.modelValue.element]; upd({ on, b: on && !p.modelValue.b.tr ? { tr: p.content.tr[f], en: p.content.en[f] } : p.modelValue.b }) }
+    const setEl = el => { const f = ELEMENT_FIELD[el]; upd({ element: el, b: { tr: p.content.tr[f], en: p.content.en[f] } }) }
+    const setB = (l, v) => upd({ b: { ...latest.b, [l]: v } })
+    return { t, toggle, setEl, setB }
+  },
+  template: `<div class="card">
+    <h3>{{ t('abTitle') }}</h3><p class="sub">{{ t('abSub') }}</p>
+    <label class="ab-toggle"><input type="checkbox" :checked="modelValue.on" @change="toggle($event.target.checked)">{{ t('abOn') }}</label>
+    <template v-if="modelValue.on">
+      <fieldset style="border:0;padding:0;margin:12px 0 0"><legend class="lbl" style="margin-bottom:6px">{{ t('abElement') }}</legend>
+        <div class="radio"><label v-for="e in ['sms_body','email_subject','email_body']" :key="e"><input type="radio" name="abel" :value="e" :checked="modelValue.element===e" @change="setEl(e)">{{ t('el_'+e) }}</label></div></fieldset>
+      <div class="field" v-for="l in ['tr','en']" :key="l">
+        <label :for="'ab-'+l">{{ t('variantB', l.toUpperCase()) }}</label>
+        <textarea :id="'ab-'+l" :lang="l" :rows="modelValue.element==='email_body' ? 5 : 2" :value="modelValue.b[l]" @input="setB(l,$event.target.value)"></textarea>
+        <ul class="err"><li v-for="e in errors['b.'+l]" :key="e">{{ e }}</li></ul>
+      </div>
+    </template>
+  </div>`,
+})
+
+app.component('ScheduleField', {
+  props: { modelValue: Object, error: String }, emits: ['update:modelValue'],
+  setup(p, { emit }) {
+    const min = computed(() => istLocal(S.now + 61e3)), max = computed(() => istLocal(S.now + 30 * 864e5))
+    const upd = o => emit('update:modelValue', { ...p.modelValue, ...o })
+    return { t, min, max, upd }
+  },
+  template: `<div>
+    <fieldset style="border:0;padding:0;margin:0"><legend class="sr">{{ t('schedule') }}</legend>
+      <div class="radio"><label><input type="radio" name="sched" value="now" :checked="modelValue.mode==='now'" @change="upd({mode:'now'})">{{ t('sendNow') }}</label>
+        <label><input type="radio" name="sched" value="at" :checked="modelValue.mode==='at'" @change="upd({mode:'at'})">{{ t('scheduleAt') }}</label></div></fieldset>
+    <div class="field" v-if="modelValue.mode==='at'">
+      <label for="when">{{ t('when') }}</label>
+      <input id="when" type="datetime-local" :min="min" :max="max" :value="modelValue.at" @input="upd({at:$event.target.value})" aria-describedby="when-h">
+      <span class="hint" id="when-h">{{ t('schedHint') }}</span>
+      <ul class="err" v-if="error" role="alert"><li>{{ error }}</li></ul>
+    </div>
+  </div>`,
+})
+
+app.config.globalProperties.location = location
+app.config.globalProperties.Date = Date
+app.mount('#app')
+</script>
+<script src="notes.js" defer></script>
+</body>
+</html>
