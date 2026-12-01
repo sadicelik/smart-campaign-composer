@@ -1210,10 +1210,9 @@
     ],
     "knownDrift": [
       "**Dark danger button fails contrast.** `.btn-d` puts white text on `err`, which in dark is `#FF8A7D` (2.29:1). Its hover `#931E16` is hard-coded and does not follow the theme.",
-      "**Rule chips and channel editors still speak the old world.** `RuleChips.vue` and `ChannelEditor.vue` style through the legacy alias block (`--ink`, `--muted`, `--panel`, `--field`, `--cream-2`, `--error`). The open chip uses a 1.5px ink ring, the textarea focus is an ink border with no ring and no teal, the editor label is 700 15px, and the SMS ruler fills in ink. They follow the theme only through the aliases.",
       "**Three selection idioms.** Campaign filters use teal-wash tabs, the composer's variant and language tabs use a teal underline (`.tabs-u`), and Settings uses the segmented control. Pick by context; do not add a fourth.",
       "**The toast countdown vanishes under reduced motion.** The `.toast-bar` override's `!important` shorthand resets its duration to zero and outranks the inline duration, so the bar drains at once instead of staying as a timer.",
-      "**Hard-coded values outside tokens:** `.no` (`#A39D93`, 2.69:1 on white; currently unused), the dark toast palette, and the phone preview's device colours (intentional, as they depict a device). Several views carry inline styles, including a ghost delete button coloured by `style=\"color: var(--err)\"` instead of a class.",
+      "**Hard-coded values outside tokens:** the dark toast palette, and the phone preview's device colours (intentional, as they depict a device). Several views carry inline styles, including a ghost delete button coloured by `style=\"color: var(--err)\"` instead of a class.",
       "**Leftovers:** `ThroughputChart.vue` is imported only by its test and still uses old aliases and a green series colour; `--r3` and `--accent-h` are defined but unused; `.verdict` is defined globally and again, differently, in `ABPanel.vue`."
     ]
   }

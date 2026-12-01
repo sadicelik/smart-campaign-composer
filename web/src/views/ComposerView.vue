@@ -3,13 +3,14 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, toRaw, watch } fro
 import { api, stream } from '../api.js'
 import { ELEMENT_NAME, encoding, partialPair, render } from '../lib/sms.js'
 import { formatIstanbul, istanbulToISO } from '../lib/time.js'
-import RuleChips from '../components/RuleChips.vue'
+import AudienceBuilder from '../components/AudienceBuilder.vue'
 import ChannelEditor from '../components/ChannelEditor.vue'
 import StepBar from '../components/StepBar.vue'
 import PreviewStage from '../components/PreviewStage.vue'
 import UiCard from '../components/ui/UiCard.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import UiModal from '../components/ui/UiModal.vue'
+import UiSkeleton from '../components/ui/UiSkeleton.vue'
 import { useToast } from '../lib/toast.js'
 
 const props = defineProps({
@@ -54,6 +55,21 @@ const templates = ref([])
 const segName = ref('')
 const segOpen = ref(false)
 const segError = ref('')
+const people = ref([]) // a few matching users, from /audience/count; null when that failed
+
+// One step on screen at a time. Brief is always open; the rest open once the campaign exists.
+const STEPS = ['brief', 'audience', 'drafts', 'approve']
+const STEP_NAME = { brief: 'Brief', audience: 'Audience', drafts: 'Drafts', approve: 'Approve' }
+const step = ref('brief')
+const canGo = (s) => s === 'brief' || !!campaign.value
+const next = computed(() => STEPS[STEPS.indexOf(step.value) + 1])
+const stepbar = ref(null)
+function go(s) {
+  if (!canGo(s) || s === step.value) return
+  if (step.value === 'approve') cancelConfirm()
+  step.value = s
+  stepbar.value?.$el?.scrollIntoView?.({ block: 'nearest' }) // a long step left the bar off screen
+}
 
 // The server enforces the same window; this only explains it before the click.
 const sendAt = computed(() => (mode.value === 'schedule' && sendAtLocal.value ? istanbulToISO(sendAtLocal.value) : null))
@@ -76,6 +92,7 @@ onMounted(async () => {
     lang.value = campaign.value.languages.includes('tr') ? 'tr' : (campaign.value.languages[0] ?? 'tr')
     stage.value = campaign.value.content ? 'ready' : 'idle'
     edited.value = !!campaign.value.content
+    step.value = 'drafts' // a reopened draft is reopened to edit its copy
   } catch (e) {
     notFound.value = e.status === 404
     problem.value = notFound.value ? `Campaign ${props.id} doesn't exist. It may have been deleted.` : e.message
@@ -449,7 +466,20 @@ async function saveSegment() {
     segError.value = e.code === 'name_taken' ? 'That name is already used.' : e.message
   }
 }
-const stepGo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+// The sample follows the applied rule. Only the latest answer counts when rules change quickly.
+let peopleSeq = 0
+watch(() => campaign.value && JSON.stringify(campaign.value.rule), async (key) => {
+  const seq = ++peopleSeq
+  if (!key) return
+  try {
+    const r = await api.countRule(campaign.value.rule)
+    if (seq === peopleSeq) people.value = r.sample ?? []
+  } catch {
+    if (seq === peopleSeq) people.value = null // the sample is a help; the counts above stay authoritative
+  }
+})
+const approveArea = ref(null)
+const toApprove = () => approveArea.value?.scrollIntoView?.({ block: 'nearest' })
 
 // The first line of the SMS on screen, for the confirm step: what people read first.
 const smsFirst = computed(() => {
@@ -471,197 +501,289 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
         <p>{{ campaign ? `Draft No. ${campaign.id}` : 'Write the intent; Claude proposes the audience and the copy, you decide.' }}</p>
       </div>
     </div>
-    <StepBar :done="stepsDone" @go="stepGo" />
+    <StepBar ref="stepbar" :current="step" :done="stepsDone" :can-go="canGo" @go="go" />
 
     <div class="comp">
       <div class="comp-main">
-        <UiCard id="step-brief" title="Brief" sub="Who it is for, the offer and the tone, in Turkish or English.">
-          <div class="field">
-            <label for="brief" class="sr">Campaign brief</label>
-            <textarea id="brief" v-model="brief" class="input" rows="5" maxlength="2000"
-              placeholder="e.g. Remind İstanbul shoppers who left items in their cart in the last 30 days; 30% off; warm and short." />
-          </div>
-          <div class="row-actions">
-            <button type="button" class="btn" :class="campaign ? 'btn-s' : 'btn-p'" :disabled="!brief.trim() || stage === 'reading' || stage === 'writing'" @click="guarded('brief', generate)">
-              {{ stage === 'reading' ? 'Reading the brief…' : replaceArmed === 'brief' ? 'Replace edited drafts' : campaign ? 'Update from brief' : 'Create campaign' }}
-            </button>
-            <label v-if="!campaign && templates.length" class="tpl-pick">
-              <span class="sr">Start from a template</span>
-              <select class="select sm" @change="useTemplate(Number($event.target.value)); $event.target.value = ''">
-                <option value="">Start from a template…</option>
-                <option v-for="t in templates" :key="t.id" :value="t.id">{{ t.name }}</option>
-              </select>
-            </label>
-          </div>
-          <p v-if="problem && !campaign" class="notice notice-err" role="alert">
-            {{ problem }} <a v-if="notFound" href="#/campaigns">See all campaigns</a>
-          </p>
-          <button v-if="!brief && !campaign" type="button" class="example" data-test="sample" @click="brief = sample">
-            <UiIcon name="pen" :size="15" /><span><b>Use the sample brief:</b> “{{ sample }}”</span>
-          </button>
-          <p v-if="replaceArmed" class="notice" role="status">This writes new drafts and your edits are lost. Click again to replace them, or keep editing.</p>
-          <div v-if="unsupported.length" class="notice notice-err" role="alert">
-            <p><strong>Claude couldn't turn this into an audience:</strong> {{ unsupported.join('; ') }}</p>
-            <p>The audience can use city, age, language and cart, purchase or product-view activity. Rewrite that part and try again.</p>
-          </div>
-        </UiCard>
-
-        <UiCard v-if="campaign" id="step-audience" class="audience-card" title="Audience" sub="Every condition must hold. Consent is checked in code, again at send time.">
-          <div class="aud-grid">
-            <div class="reach" aria-live="polite">
-              <p class="count"><span class="big num">{{ n(campaign.counts.total) }}</span> {{ campaign.counts.total === 1 ? 'person matches' : 'people match' }}</p>
-              <p v-if="!campaign.counts.total" class="notice" data-test="nobody">
-                Nobody matches every condition. Remove a condition or widen one (a longer time window, a wider age range, another city).
-              </p>
-              <ul class="consent" aria-label="Opted in per channel">
-                <li v-for="c in consentRows" :key="c.ch" class="reach-ch" :data-test="`consent-${c.ch}`">
-                  <span>{{ c.label }}</span>
-                  <span class="track" :class="{ alt: c.ch === 'email' }" aria-hidden="true"><span class="fill" :class="c.ch" :style="{ width: c.pct + '%' }" /></span>
-                  <span class="num muted">{{ n(c.count) }} of {{ n(campaign.counts.total) }}</span>
-                </li>
-              </ul>
+        <div v-show="step === 'brief'" class="comp-main" data-step="brief">
+          <UiCard id="step-brief" title="Brief" sub="Who it is for, the offer and the tone, in Turkish or English.">
+            <div class="field">
+              <div class="field-l"><label for="brief">What should this campaign do?</label><span class="field-c num">{{ n(brief.length) }} / 2,000</span></div>
+              <textarea id="brief" v-model="brief" class="input" rows="5" maxlength="2000"
+                placeholder="e.g. Remind İstanbul shoppers who left items in their cart in the last 30 days; 30% off; warm and short." />
             </div>
-            <RuleChips :rule="campaign.rule" :busy="ruleBusy" :disabled="stage === 'writing'" @apply="applyRule" @dirty="ruleDirty = $event" />
-          </div>
-          <div class="segrow">
-            <label v-if="segments.length"><span class="sr">Apply a saved segment</span>
-              <select class="select sm" data-test="apply-segment" :disabled="stage === 'writing' || ruleBusy"
-                @change="applySegment(segments.find((x) => x.id === Number($event.target.value))); $event.target.value = ''">
-                <option value="">Apply a saved segment…</option>
-                <option v-for="sg in segments" :key="sg.id" :value="sg.id">{{ sg.name }}</option>
-              </select>
-            </label>
-            <button type="button" class="btn btn-sm btn-g" data-test="save-segment" :disabled="ruleDirty"
-              :title="ruleDirty ? 'Update the audience first' : null" @click="segOpen = true"><UiIcon name="bookmark" :size="14" />Save as segment</button>
-          </div>
-          <div v-if="regenerate" class="notice">
-            <p>The audience now has different languages than the drafts.</p>
-            <button type="button" class="btn btn-sm btn-s" @click="guarded('write', write)">{{ replaceArmed === 'write' ? 'Replace edited drafts' : 'Write drafts again' }}</button>
-          </div>
-        </UiCard>
+            <button v-if="!brief && !campaign" type="button" class="example" data-test="sample" @click="brief = sample">
+              <UiIcon name="pen" :size="15" /><span><b>Use the sample brief:</b> “{{ sample }}”</span>
+            </button>
+            <p v-if="problem && !campaign" class="notice notice-err" role="alert">
+              {{ problem }} <a v-if="notFound" href="#/campaigns">See all campaigns</a>
+            </p>
+            <p v-if="replaceArmed" class="notice" role="status">This writes new drafts and your edits are lost. Click again to replace them, or keep editing.</p>
+            <div v-if="unsupported.length" class="notice notice-err" role="alert">
+              <p><strong>Claude couldn't turn this into an audience:</strong> {{ unsupported.join('; ') }}</p>
+              <p>The audience can use city, age, language and cart, purchase or product-view activity. Rewrite that part and try again.</p>
+            </div>
+            <template #foot>
+              <label v-if="!campaign && templates.length" class="tpl-pick">
+                <span class="sr">Start from a template</span>
+                <select class="select sm" @change="useTemplate(Number($event.target.value)); $event.target.value = ''">
+                  <option value="">Start from a template…</option>
+                  <option v-for="t in templates" :key="t.id" :value="t.id">{{ t.name }}</option>
+                </select>
+              </label>
+              <button type="button" class="btn foot-go" :class="campaign ? 'btn-s' : 'btn-p'" :disabled="!brief.trim() || stage === 'reading' || stage === 'writing'" @click="guarded('brief', generate)">
+                <UiIcon name="pen" :size="15" />{{ stage === 'reading' ? 'Reading the brief…' : replaceArmed === 'brief' ? 'Replace edited drafts' : campaign ? 'Update from brief' : 'Create campaign' }}
+              </button>
+            </template>
+          </UiCard>
 
-        <UiCard id="step-draft" ref="writeEl" class="write" title="Draft" tabindex="-1">
-          <template #actions>
-            <button v-if="campaign" type="button" class="btn btn-sm btn-g phone-only" data-test="jump-preview" @click="jump(seeEl)">See the preview</button>
-          </template>
-          <div v-if="!campaign" class="guide" data-test="guide">
-            <p>Claude reads the brief and proposes two things. You check both, edit what you like, and approve.</p>
-            <dl class="dl">
+          <UiCard v-if="stage === 'reading'" title="Claude is reading the brief" sub="An audience rule and the drafts, each checked before you see them." aria-busy="true">
+            <div class="gen-grid">
+              <div><div class="sec-t">Audience</div><UiSkeleton :rows="3" /></div>
+              <div><div class="sec-t">SMS · Email</div><UiSkeleton :rows="4" /></div>
+            </div>
+          </UiCard>
+          <UiCard v-else-if="campaign" title="Claude's proposal" data-test="proposal">
+            <template #head><p class="valid"><UiIcon name="check" :size="14" />Audience checked against the allowed fields</p></template>
+            <div class="gen-grid">
+              <div>
+                <div class="sec-t">Audience · {{ n(campaign.counts.total) }} {{ campaign.counts.total === 1 ? 'person' : 'people' }}</div>
+                <div class="chips">
+                  <span v-for="d in campaign.description ?? []" :key="d" class="chip">{{ d }}</span>
+                  <span v-if="!campaign.description?.length" class="chip">Everyone</span>
+                </div>
+              </div>
+              <div>
+                <div class="sec-t">{{ channels.includes('sms') ? 'SMS' : 'Email subject' }} · {{ langName[lang] ?? lang }}</div>
+                <div class="mini-msg">{{ (channels.includes('sms') ? draft?.[lang]?.sms?.body : draft?.[lang]?.email?.subject) || (stage === 'writing' ? 'Claude is writing…' : 'No drafts yet.') }}</div>
+              </div>
+            </div>
+            <template #foot>
+              <button type="button" class="btn btn-p foot-go" @click="go('audience')">Check the audience<UiIcon name="chevR" :size="15" /></button>
+            </template>
+          </UiCard>
+          <UiCard v-else title="How it works">
+            <dl class="dl how" data-test="guide">
               <dt>Who gets it</dt>
               <dd>City, age, language, and whether someone added to cart, purchased or viewed a product in the last days.</dd>
               <dt>What they read</dt>
               <dd>An SMS (up to 160 characters) and an email, in Turkish and English when the audience speaks both. Optionally an A/B test on one element.</dd>
+              <dt>Who decides</dt>
+              <dd>You. Nothing is sent until you approve, and consent is checked again at send time.</dd>
             </dl>
-          </div>
-          <div v-else-if="stage === 'idle' && !campaign.content" class="notice">
-            <p>No drafts yet. Write them now; if Claude fails again, shorten the brief or change the audience.</p>
-            <button type="button" class="btn btn-sm btn-p" @click="write">Write drafts</button>
-          </div>
-          <div v-else class="draft-grid">
-            <div class="editor">
-              <div v-if="draftB" class="tabrow">
-                <div class="tabs-u" role="tablist" aria-label="A/B variant" @keydown="tabKeys">
-                  <button id="tab-a" role="tab" type="button" :aria-selected="side === 'a'" :aria-controls="panelIds" :tabindex="side === 'a' ? 0 : -1"
-                    :class="{ active: side === 'a' }" @click="side = 'a'">A · control</button>
-                  <button id="tab-b" role="tab" type="button" :aria-selected="side === 'b'" :aria-controls="panelIds" :tabindex="side === 'b' ? 0 : -1"
-                    :class="{ active: side === 'b' }" @click="side = 'b'">
-                    B · tests {{ ELEMENT_NAME[draftB.varies] ?? '…' }}</button>
-                </div>
-                <button v-if="stage === 'ready'" type="button" class="btn btn-sm btn-g" @click="dropB">Send A only</button>
-              </div>
-              <p v-if="draftB && stage === 'ready'" class="field-h">
-                Half the audience gets A, half gets B. Only the {{ ELEMENT_NAME[draftB.varies] }} differs; the live view compares click-through rates.
-              </p>
-              <p v-if="side === 'b' && bVariesErrors.length" class="field-e" role="alert">{{ bVariesErrors.join(' ') }}</p>
-              <div class="tabs-u" role="tablist" aria-label="Language" @keydown="tabKeys">
-                <button v-for="l in languages" :id="`tab-lang-${l}`" :key="l" role="tab" type="button" :aria-selected="lang === l"
-                  :aria-controls="`panel-${l}`" :tabindex="lang === l ? 0 : -1" :class="{ active: lang === l }" @click="lang = l">{{ langName[l] }}</button>
-                <span v-if="stage === 'writing'" class="writing" aria-live="polite">
-                  Claude is writing{{ attempt > 1 ? ` (fixing round ${attempt - 1})` : '' }}…
-                </span>
-              </div>
-              <template v-for="l in languages" :key="l">
-                <div v-show="lang === l" :id="`panel-${l}`" class="drafts" role="tabpanel" :aria-labelledby="`tab-lang-${l}`">
-                  <ChannelEditor v-if="channels.includes('sms')" :id="`${pre}${l}-sms`" label="SMS" kind="sms"
-                    :model-value="field(l, 'sms', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
-                    :locked="locked('sms', 'body')" :compare="compareA(l, 'sms', 'body')" :server-errors="serverErrors(errPath(l, 'sms', 'body'))"
-                    @update:model-value="edit(l, 'sms', 'body', $event)" @validity="local[`${pre}${l}-sms`] = $event" />
-                  <template v-if="channels.includes('email')">
-                    <ChannelEditor :id="`${pre}${l}-subject`" label="Email subject" kind="subject"
-                      :model-value="field(l, 'email', 'subject')" :longest="campaign.longest" :streaming="stage !== 'ready'"
-                      :locked="locked('email', 'subject')" :compare="compareA(l, 'email', 'subject')" :server-errors="serverErrors(errPath(l, 'email', 'subject'))"
-                      @update:model-value="edit(l, 'email', 'subject', $event)" @validity="local[`${pre}${l}-subject`] = $event" />
-                    <ChannelEditor :id="`${pre}${l}-body`" label="Email body" kind="body"
-                      :model-value="field(l, 'email', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
-                      :locked="locked('email', 'body')" :compare="compareA(l, 'email', 'body')" :server-errors="serverErrors(errPath(l, 'email', 'body'))"
-                      @update:model-value="edit(l, 'email', 'body', $event)" @validity="local[`${pre}${l}-body`] = $event" />
-                  </template>
-                </div>
+          </UiCard>
+        </div>
+
+        <div v-show="step === 'audience'" class="comp-main" data-step="audience">
+          <template v-if="campaign">
+            <UiCard title="Saved segments" sub="Applying one replaces the conditions. The channels stay.">
+              <template #actions>
+                <button type="button" class="btn btn-s btn-sm" data-test="save-segment" :disabled="ruleDirty"
+                  :title="ruleDirty ? 'Update the audience first' : null" @click="segOpen = true"><UiIcon name="bookmark" :size="14" />Save as segment</button>
               </template>
+              <div v-if="segments.length" class="segrow">
+                <button v-for="sg in segments" :key="sg.id" type="button" class="tog" :data-test="`apply-segment-${sg.id}`"
+                  :disabled="stage === 'writing' || ruleBusy" @click="applySegment(sg)">{{ sg.name }}</button>
+              </div>
+              <p v-else class="muted small">No saved segments yet. Save this audience to use it again.</p>
+            </UiCard>
+            <div class="ab-grid">
+              <UiCard id="step-audience" title="Conditions" sub="People must match every condition.">
+                <AudienceBuilder :rule="campaign.rule" :busy="ruleBusy" :disabled="stage === 'writing'" @apply="applyRule" @dirty="ruleDirty = $event" />
+                <div v-if="regenerate" class="notice">
+                  <p>The audience now has different languages than the drafts.</p>
+                  <button type="button" class="btn btn-sm btn-s" @click="guarded('write', write)">{{ replaceArmed === 'write' ? 'Replace edited drafts' : 'Write drafts again' }}</button>
+                </div>
+              </UiCard>
+              <div class="reach">
+                <UiCard class="audience-card" title="Reach">
+                  <div aria-live="polite">
+                    <p class="big num">{{ n(campaign.counts.total) }}</p>
+                    <p class="muted reach-s">{{ campaign.counts.total === 1 ? 'person matches' : 'people match' }} every condition</p>
+                    <p v-if="!campaign.counts.total" class="notice" data-test="nobody">
+                      Nobody matches every condition. Remove a condition or widen one (a longer time window, a wider age range, another city).
+                    </p>
+                    <ul class="consent" aria-label="Opted in per channel">
+                      <li v-for="c in consentRows" :key="c.ch" class="reach-ch" :data-test="`consent-${c.ch}`">
+                        <span><UiIcon :name="c.ch === 'sms' ? 'phone' : 'mail'" :size="13" /> {{ c.label }}</span>
+                        <span class="track" :class="{ alt: c.ch === 'email' }" aria-hidden="true"><span class="fill" :style="{ width: c.pct + '%' }" /></span>
+                        <span class="num muted">{{ n(c.count) }} of {{ n(campaign.counts.total) }}</span>
+                      </li>
+                    </ul>
+                    <p class="muted note">Only people who opted in get a message. Consent is checked in code, and again at send time.</p>
+                  </div>
+                </UiCard>
+                <UiCard title="Who they are" :sub="people?.length ? `The first ${people.length} matches` : ''" :pad="false" data-test="people">
+                  <p v-if="!people" class="muted empty">Could not load sample people.</p>
+                  <p v-else-if="!people.length" class="muted empty">Nobody to show yet.</p>
+                  <div v-else class="people-wrap">
+                    <table class="people">
+                      <thead><tr><th>Name</th><th>City</th><th><span class="sr">SMS</span><UiIcon name="phone" :size="13" /></th><th><span class="sr">Email</span><UiIcon name="mail" :size="13" /></th></tr></thead>
+                      <tbody>
+                        <tr v-for="(u, i) in people" :key="i">
+                          <td><span class="who-n">{{ u.first_name }} {{ u.last_name }}</span><span class="muted who-m">{{ u.age }} · {{ u.language === 'tr' ? 'Turkish' : 'English' }}</span></td>
+                          <td>{{ u.city }}</td>
+                          <td><span :class="u.sms ? 'yes' : 'no'"><UiIcon :name="u.sms ? 'check' : 'x'" :size="14" /><span class="sr">SMS: {{ u.sms ? 'opted in' : 'no consent' }}</span></span></td>
+                          <td><span :class="u.email ? 'yes' : 'no'"><UiIcon :name="u.email ? 'check' : 'x'" :size="14" /><span class="sr">Email: {{ u.email ? 'opted in' : 'no consent' }}</span></span></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </UiCard>
+              </div>
             </div>
-            <div ref="seeEl" class="see" tabindex="-1" aria-label="Preview">
-              <button type="button" class="btn btn-sm btn-g phone-only" data-test="jump-drafts" @click="jump(writeEl?.$el ?? writeEl)">Back to drafts</button>
-              <PreviewStage :sms="shown('sms', 'body')" :subject="shown('email', 'subject')" :body="shown('email', 'body')"
-                :channels="channels" :parts="stageParts" :person="preview" :placeholder="stage === 'reading' || (stage === 'idle' && !campaign.content)"
-                @update:person="Object.assign(preview, $event)" />
+          </template>
+        </div>
+
+        <div v-show="step === 'drafts'" class="comp-main" data-step="drafts">
+          <UiCard v-if="campaign" id="step-draft" ref="writeEl" class="write" title="Drafts" sub="Edit freely; limits are measured with the longest real name and city filled in." tabindex="-1">
+            <template #actions>
+              <button type="button" class="btn btn-sm btn-g phone-only" data-test="jump-preview" @click="jump(seeEl)">See the preview</button>
+            </template>
+            <div v-if="stage === 'idle' && !campaign.content" class="notice">
+              <p>No drafts yet. Write them now; if Claude fails again, shorten the brief or change the audience.</p>
+              <button type="button" class="btn btn-sm btn-p" @click="write">Write drafts</button>
             </div>
-          </div>
-        </UiCard>
+            <div v-else class="draft-grid">
+              <div class="editor">
+                <div v-if="draftB" class="tabrow">
+                  <div class="tabs-u" role="tablist" aria-label="A/B variant" @keydown="tabKeys">
+                    <button id="tab-a" role="tab" type="button" :aria-selected="side === 'a'" :aria-controls="panelIds" :tabindex="side === 'a' ? 0 : -1"
+                      :class="{ active: side === 'a' }" @click="side = 'a'">A · control</button>
+                    <button id="tab-b" role="tab" type="button" :aria-selected="side === 'b'" :aria-controls="panelIds" :tabindex="side === 'b' ? 0 : -1"
+                      :class="{ active: side === 'b' }" @click="side = 'b'">
+                      B · tests {{ ELEMENT_NAME[draftB.varies] ?? '…' }}</button>
+                  </div>
+                  <button v-if="stage === 'ready'" type="button" class="btn btn-sm btn-g" @click="dropB">Send A only</button>
+                </div>
+                <p v-if="draftB && stage === 'ready'" class="field-h">
+                  Half the audience gets A, half gets B. Only the {{ ELEMENT_NAME[draftB.varies] }} differs; the live view compares click-through rates.
+                </p>
+                <p v-if="side === 'b' && bVariesErrors.length" class="field-e" role="alert">{{ bVariesErrors.join(' ') }}</p>
+                <div class="tabs-u" role="tablist" aria-label="Language" @keydown="tabKeys">
+                  <button v-for="l in languages" :id="`tab-lang-${l}`" :key="l" role="tab" type="button" :aria-selected="lang === l"
+                    :aria-controls="`panel-${l}`" :tabindex="lang === l ? 0 : -1" :class="{ active: lang === l }" @click="lang = l">{{ langName[l] }}</button>
+                  <span v-if="stage === 'writing'" class="writing" aria-live="polite">
+                    Claude is writing{{ attempt > 1 ? ` (fixing round ${attempt - 1})` : '' }}…
+                  </span>
+                </div>
+                <template v-for="l in languages" :key="l">
+                  <div v-show="lang === l" :id="`panel-${l}`" class="drafts" role="tabpanel" :aria-labelledby="`tab-lang-${l}`">
+                    <ChannelEditor v-if="channels.includes('sms')" :id="`${pre}${l}-sms`" label="SMS" kind="sms"
+                      :model-value="field(l, 'sms', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
+                      :locked="locked('sms', 'body')" :compare="compareA(l, 'sms', 'body')" :server-errors="serverErrors(errPath(l, 'sms', 'body'))"
+                      @update:model-value="edit(l, 'sms', 'body', $event)" @validity="local[`${pre}${l}-sms`] = $event" />
+                    <template v-if="channels.includes('email')">
+                      <ChannelEditor :id="`${pre}${l}-subject`" label="Email subject" kind="subject"
+                        :model-value="field(l, 'email', 'subject')" :longest="campaign.longest" :streaming="stage !== 'ready'"
+                        :locked="locked('email', 'subject')" :compare="compareA(l, 'email', 'subject')" :server-errors="serverErrors(errPath(l, 'email', 'subject'))"
+                        @update:model-value="edit(l, 'email', 'subject', $event)" @validity="local[`${pre}${l}-subject`] = $event" />
+                      <ChannelEditor :id="`${pre}${l}-body`" label="Email body" kind="body"
+                        :model-value="field(l, 'email', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
+                        :locked="locked('email', 'body')" :compare="compareA(l, 'email', 'body')" :server-errors="serverErrors(errPath(l, 'email', 'body'))"
+                        @update:model-value="edit(l, 'email', 'body', $event)" @validity="local[`${pre}${l}-body`] = $event" />
+                    </template>
+                  </div>
+                </template>
+              </div>
+              <div ref="seeEl" class="see" tabindex="-1" aria-label="Preview">
+                <button type="button" class="btn btn-sm btn-g phone-only" data-test="jump-drafts" @click="jump(writeEl?.$el ?? writeEl)">Back to drafts</button>
+                <PreviewStage :sms="shown('sms', 'body')" :subject="shown('email', 'subject')" :body="shown('email', 'body')"
+                  :channels="channels" :parts="stageParts" :person="preview" :placeholder="stage === 'reading' || (stage === 'idle' && !campaign.content)"
+                  @update:person="Object.assign(preview, $event)" />
+              </div>
+            </div>
+          </UiCard>
+        </div>
+
+        <div v-show="step === 'approve'" class="comp-main" data-step="approve">
+          <template v-if="campaign">
+            <UiCard title="What you are approving">
+              <dl class="recap-n">
+                <div><dt>People</dt><dd class="num">{{ n(campaign.counts.total) }}</dd></div>
+                <div><dt>SMS</dt><dd class="num">{{ channels.includes('sms') ? n(campaign.counts.sms) : '—' }}</dd></div>
+                <div><dt>Email</dt><dd class="num">{{ channels.includes('email') ? n(campaign.counts.email) : '—' }}</dd></div>
+              </dl>
+              <div class="chips recap-chips">
+                <span v-for="d in campaign.description ?? []" :key="d" class="chip">{{ d }}</span>
+                <span v-if="languages.length" class="chip">{{ languages.map((l) => langName[l] ?? l).join(', ') }}</span>
+                <span v-if="draftB?.varies" class="chip"><b>A/B</b> {{ ELEMENT_NAME[draftB.varies] }} · 50/50</span>
+                <span v-if="smsParts" class="chip">{{ smsParts }}</span>
+              </div>
+              <p v-if="canApprove" class="verdict-ok"><UiIcon name="check" :size="16" /><span><b>Ready.</b> Nothing is sent until you approve.</span></p>
+            </UiCard>
+            <UiCard title="When to send">
+              <fieldset class="when">
+                <legend class="sr">When to send</legend>
+                <label class="radio"><input id="when-now" v-model="mode" type="radio" name="when" value="now" />Send now</label>
+                <label class="radio"><input id="when-schedule" v-model="mode" type="radio" name="when" value="schedule" />Schedule</label>
+                <label v-if="mode === 'schedule'" class="field at">
+                  <span class="field-h">Send at (Istanbul time), between 1 minute and 30 days from now</span>
+                  <input id="send-at" v-model="sendAtLocal" class="input sm" type="datetime-local" />
+                </label>
+              </fieldset>
+            </UiCard>
+          </template>
+        </div>
       </div>
 
-      <footer v-if="campaign" id="step-approve" class="card summary" :class="{ armed: confirming }" data-test="summary"
-        @keydown.esc="cancelConfirm" @focusin="hold('focus', true)" @focusout="hold('focus', false)" @mouseenter="hold('pointer', true)" @mouseleave="hold('pointer', false)">
-        <div class="card-h"><div><h2 class="card-t">Approve</h2><p class="card-s">What this send commits to</p></div></div>
-        <div class="card-b">
-          <p class="sr" data-test="recap">{{ messages(total) }}: {{ recap }}</p>
-          <dl aria-hidden="true">
-            <div class="sum-row"><dt>People</dt><dd class="num">{{ n(campaign.counts.total) }}</dd></div>
-            <div v-if="channels.includes('sms')" class="sum-row"><dt>SMS</dt><dd class="num">{{ n(campaign.counts.sms) }}<small v-if="smsParts" class="muted"> · {{ smsParts }}</small></dd></div>
-            <div v-if="channels.includes('email')" class="sum-row"><dt>Email</dt><dd class="num">{{ n(campaign.counts.email) }}</dd></div>
-            <div v-if="languages.length" class="sum-row"><dt>Languages</dt><dd>{{ languages.map((l) => langName[l] ?? l).join(', ') }}</dd></div>
-            <div v-if="draftB?.varies" class="sum-row"><dt>A/B test</dt><dd>{{ ELEMENT_NAME[draftB.varies] }}</dd></div>
-            <div class="sum-row"><dt>Send</dt><dd>{{ mode === 'now' ? 'Now' : sendAt ? formatIstanbul(sendAt) + ' (Istanbul)' : 'Time not set' }}</dd></div>
-          </dl>
-          <fieldset class="when">
-            <legend class="sr">When to send</legend>
-            <label class="radio"><input id="when-now" v-model="mode" type="radio" name="when" value="now" />Send now</label>
-            <label class="radio"><input id="when-schedule" v-model="mode" type="radio" name="when" value="schedule" />Schedule</label>
-            <label v-if="mode === 'schedule'" class="field at">
-              <span class="field-h">Send at (Istanbul time)</span>
-              <input id="send-at" v-model="sendAtLocal" class="input sm" type="datetime-local" />
-            </label>
-          </fieldset>
-          <p v-if="confirming" class="who" data-test="confirm-who">
-            To {{ n(campaign.counts.total) }} {{ campaign.counts.total === 1 ? 'person' : 'people' }}: {{ campaign.description?.length ? campaign.description.join(' · ') : 'everyone' }}<template v-if="smsFirst">. SMS: “{{ smsFirst }}”</template>
-          </p>
-          <p v-if="problem" class="field-e" role="alert">{{ problem }}</p>
-          <div v-else class="status" aria-live="polite">
-            <p v-if="stage === 'reading' || stage === 'writing'">Drafts are still being written.</p>
-            <p v-else-if="ruleDirty" data-test="rule-dirty">Update the audience to approve.</p>
-            <p v-else-if="mode === 'schedule' && !sendAtLocal">Pick a send time.</p>
-            <p v-else-if="mode === 'schedule' && !scheduleOK" class="bad">Pick a time between 1 minute and 30 days from now.</p>
-            <p v-else-if="saving">Saving…</p>
-            <p v-else-if="total === 0">Nobody to send to. Widen the audience to approve.</p>
-            <p v-else-if="stage === 'idle' && !campaign.content">Write the drafts first.</p>
-            <p v-else-if="stage === 'ready' && !canApprove">Fix the highlighted fields to approve.</p>
-            <p v-else-if="confirming" class="confirm-note">Check the summary, then confirm. Back or Esc cancels.</p>
-            <p v-else-if="timedOut">Confirm timed out. Nothing was sent; click again to send.</p>
-            <p v-else>Nothing is sent until you approve. Consent is checked again at send time.</p>
+      <aside class="summary" aria-label="Summary" data-test="summary">
+        <section class="card">
+          <header class="card-h"><div><h2 class="card-t">Summary</h2><p class="card-s">What this send commits to</p></div></header>
+          <div class="card-b">
+            <p v-if="campaign" class="sr" data-test="recap">{{ messages(total) }}: {{ recap }}</p>
+            <dl aria-hidden="true">
+              <div class="sum-row"><dt>People</dt><dd class="num">{{ campaign ? n(campaign.counts.total) : '—' }}</dd></div>
+              <div class="sum-row"><dt>SMS</dt><dd class="num">{{ campaign && channels.includes('sms') ? n(campaign.counts.sms) : '—' }}<small v-if="campaign && smsParts" class="muted"> · {{ smsParts }}</small></dd></div>
+              <div class="sum-row"><dt>Email</dt><dd class="num">{{ campaign && channels.includes('email') ? n(campaign.counts.email) : '—' }}</dd></div>
+              <div class="sum-row"><dt>Languages</dt><dd>{{ languages.length ? languages.map((l) => langName[l] ?? l).join(', ') : '—' }}</dd></div>
+              <div class="sum-row"><dt>A/B test</dt><dd>{{ draftB?.varies ? ELEMENT_NAME[draftB.varies] : 'Off' }}</dd></div>
+              <div class="sum-row"><dt>Send</dt><dd>{{ mode === 'now' ? 'Now' : sendAt ? formatIstanbul(sendAt) + ' (Istanbul)' : 'Time not set' }}</dd></div>
+            </dl>
           </div>
-          <div class="acts">
-            <button type="button" class="btn btn-p go" :class="{ confirming }" :disabled="!canApprove || approving" @click="onApprove">
-              {{ confirming ? confirmLabel : approveLabel }}
-            </button>
-            <button v-if="confirming" type="button" class="btn btn-s" @click="cancelConfirm">Back</button>
-            <button v-if="dirty && !saving" type="button" class="btn btn-s" @click="queueSave">Save edits</button>
-          </div>
-        </div>
-      </footer>
+          <footer ref="approveArea" class="card-f sum-f" :class="{ armed: confirming }" data-test="approve-area"
+            @keydown.esc="cancelConfirm" @focusin="hold('focus', true)" @focusout="hold('focus', false)" @mouseenter="hold('pointer', true)" @mouseleave="hold('pointer', false)">
+            <p v-if="confirming" class="who" data-test="confirm-who">
+              To {{ n(campaign.counts.total) }} {{ campaign.counts.total === 1 ? 'person' : 'people' }}: {{ campaign.description?.length ? campaign.description.join(' · ') : 'everyone' }}<template v-if="smsFirst">. SMS: “{{ smsFirst }}”</template>
+            </p>
+            <p v-if="problem && campaign" class="field-e" role="alert">{{ problem }}</p>
+            <div v-else class="status" aria-live="polite">
+              <p v-if="!campaign">Write a brief and create the campaign.</p>
+              <p v-else-if="stage === 'reading' || stage === 'writing'">Drafts are still being written.</p>
+              <p v-else-if="ruleDirty" data-test="rule-dirty">Update the audience to approve.</p>
+              <p v-else-if="mode === 'schedule' && !sendAtLocal">Pick a send time.</p>
+              <p v-else-if="mode === 'schedule' && !scheduleOK" class="bad">Pick a time between 1 minute and 30 days from now.</p>
+              <p v-else-if="saving">Saving…</p>
+              <p v-else-if="total === 0">Nobody to send to. Widen the audience to approve.</p>
+              <p v-else-if="stage === 'idle' && !campaign.content">Write the drafts first.</p>
+              <p v-else-if="stage === 'ready' && !canApprove">Fix the highlighted fields to approve.</p>
+              <p v-else-if="confirming" class="confirm-note">Check the summary, then confirm. Back or Esc cancels.</p>
+              <p v-else-if="timedOut">Confirm timed out. Nothing was sent; click again to send.</p>
+              <p v-else>Nothing is sent until you approve. Consent is checked again at send time.</p>
+            </div>
+            <div class="acts">
+              <template v-if="campaign">
+                <div v-show="step === 'approve'" class="acts">
+                  <button type="button" class="btn btn-p go" :class="{ confirming }" :disabled="!canApprove || approving" @click="onApprove">
+                    {{ confirming ? confirmLabel : approveLabel }}
+                  </button>
+                  <button v-if="confirming" type="button" class="btn btn-s" @click="cancelConfirm">Back</button>
+                </div>
+              </template>
+              <button v-show="step !== 'approve'" type="button" class="btn btn-p" data-test="next" :disabled="!canGo(next)" @click="go(next)">
+                Continue to {{ STEP_NAME[next] }}<UiIcon name="chevR" :size="15" />
+              </button>
+              <button v-if="dirty && !saving" type="button" class="btn btn-s" @click="queueSave">Save edits</button>
+            </div>
+          </footer>
+        </section>
+      </aside>
     </div>
 
     <div v-if="campaign" class="mbar">
       <div class="grow"><b class="num">{{ messages(total) }}</b><br><span class="muted">{{ canApprove ? 'Ready to approve' : 'Not ready yet' }}</span></div>
-      <button type="button" class="btn btn-s" @click="stepGo('step-approve')">Review</button>
+      <button v-if="step !== 'approve'" type="button" class="btn btn-p" @click="go(next)">{{ STEP_NAME[next] }}<UiIcon name="chevR" :size="15" /></button>
+      <button v-else type="button" class="btn btn-s" @click="toApprove">Review</button>
     </div>
 
     <UiModal :open="segOpen" title="Save audience as segment" icon="bookmark" tone="accent" @close="segOpen = false">
@@ -680,22 +802,25 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 </template>
 
 <style scoped>
-.comp { margin-top: 0; }
 .page-h h1 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.row-actions { display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; margin-top: var(--s3); }
 .tpl-pick .select { width: auto; }
+.foot-go { margin-left: auto; }
 .example { margin-top: var(--s3); }
 .notice { margin: var(--s3) 0 0; padding: 10px 12px; border-radius: var(--r1); background: var(--warn-bg); color: var(--warn); font-size: 13.5px; display: grid; gap: 8px; justify-items: start; }
 .notice p { margin: 0; }
 .notice-err { background: var(--err-bg); color: var(--err); }
 .notice a { color: inherit; font-weight: 600; }
-.aud-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
-.count { display: flex; align-items: baseline; gap: 8px; color: var(--text-2); }
-.consent { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.consent .fill { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
-.track.alt .fill { background: var(--alt); }
-.segrow { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--line); }
-.segrow .select { width: auto; }
+.how { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px var(--s4); margin: 0; font-size: 13.5px; }
+.how dt { color: var(--text-3); }
+.how dd { color: var(--text-2); }
+.small { font-size: 13px; margin: 0; }
+.reach-s { font-size: 13px; margin: 2px 0 var(--s4); }
+.consent { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.note { font-size: 12.5px; margin: var(--s3) 0 0; }
+.empty { padding: var(--s4); margin: 0; font-size: 13px; }
+.people-wrap { padding: 4px 8px 8px; overflow-x: auto; }
+.who-n, .who-m { display: block; }
+.who-m { font-size: 12px; }
 .tabrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; border-bottom: 1px solid var(--line); }
 .tabrow .tabs-u { border-bottom: 0; }
 .tabrow .btn { margin-left: auto; }
@@ -706,22 +831,32 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 .writing { margin-left: auto; color: var(--accent-ink); font: 12.5px var(--mono); }
 .drafts { display: flex; flex-direction: column; gap: var(--s4); }
 .see:focus, .write:focus { outline: none; }
+.recap-n { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); margin: 0; }
+.recap-n dt { font-size: 12.5px; color: var(--text-3); }
+.recap-n dd { margin: 2px 0 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+.recap-chips { margin-top: var(--s4); }
+.verdict-ok { display: flex; gap: 8px; align-items: flex-start; margin: var(--s4) 0 0; padding: 10px 12px; border-radius: var(--r1); background: var(--ok-bg); color: var(--ok); font-size: 13.5px; }
+.verdict-ok svg { flex: none; margin-top: 2px; }
 .summary dl { margin: 0; }
 .summary .num small { font-weight: 400; }
-.when { border: 0; margin: var(--s3) 0 0; padding: 0; display: flex; gap: var(--s2) var(--s4); flex-wrap: wrap; align-items: center; }
+.sum-f { flex-direction: column; align-items: stretch; gap: var(--s3); }
+.when { border: 0; margin: 0; padding: 0; display: flex; gap: var(--s2) var(--s4); flex-wrap: wrap; align-items: center; }
 .radio { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; cursor: pointer; }
-.at { flex-basis: 100%; }
-.who { margin: var(--s3) 0 0; font-size: 13px; color: var(--text); background: var(--accent-weak); padding: 8px 10px; border-radius: var(--r1); overflow-wrap: anywhere; }
-.status { margin-top: var(--s3); font-size: 13px; color: var(--text-3); }
+.at { flex-basis: 100%; max-width: 320px; }
+.who { margin: 0; font-size: 13px; color: var(--text); background: var(--accent-weak); padding: 8px 10px; border-radius: var(--r1); overflow-wrap: anywhere; }
+.status { font-size: 13px; color: var(--text-3); }
 .status p { margin: 0; }
 .status .bad { color: var(--err); }
 .confirm-note { color: var(--text) !important; font-weight: 600; }
-.acts { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s3); }
-.acts .btn { width: 100%; white-space: normal; height: auto; min-height: 38px; padding: 8px 14px; }
-.summary.armed { box-shadow: 0 0 0 2px var(--accent), var(--sh1); }
+.acts { display: flex; flex-direction: column; gap: var(--s2); }
+.acts .btn { width: 100%; white-space: normal; height: auto; min-height: 38px; padding: 8px 14px; justify-content: center; }
+.sum-f.armed { box-shadow: inset 0 2px 0 var(--accent); }
 .phone-only { display: none; }
 @media (max-width: 900px) {
   .phone-only { display: inline-flex; }
+  .how { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .how dd { margin-bottom: 8px; }
 }
+@media (max-width: 600px) { .recap-n dd { font-size: 18px; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
 </style>

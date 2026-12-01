@@ -142,7 +142,7 @@ func (s *Server) deleteSegment(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// countRule counts a rule under consent without a campaign: it powers the Audiences editor.
+// countRule counts a rule under consent without a campaign, with a few matching people to show.
 func (s *Server) countRule(w http.ResponseWriter, r *http.Request) {
 	var in struct{ Rule audience.Rule }
 	if !readJSON(w, r, &in) || !ruleOK(w, in.Rule) {
@@ -153,7 +153,15 @@ func (s *Server) countRule(w http.ResponseWriter, r *http.Request) {
 		internal(w, err)
 		return
 	}
-	writeJSON(w, 200, c)
+	sample, err := audience.Sample(r.Context(), s.DB, in.Rule, 6)
+	if err != nil {
+		internal(w, err)
+		return
+	}
+	writeJSON(w, 200, struct {
+		audience.Counts
+		Sample []audience.Person `json:"sample"`
+	}{c, sample})
 }
 
 func (s *Server) listTemplates(w http.ResponseWriter, r *http.Request) {

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue'
 import { MAX, encoding, expandedLength, localErrors } from '../lib/sms.js'
+import UiIcon from './ui/UiIcon.vue'
 
 const props = defineProps({
   id: String,
@@ -54,10 +55,10 @@ onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-  <div class="editor" :class="[kind, { invalid, locked }]">
-    <div class="head">
+  <div class="field ce" :class="[kind, { err: invalid, locked }]">
+    <div class="field-l">
       <label :for="id">{{ label }}<span v-if="locked" class="same"> · same as A</span></label>
-      <span data-test="counter" class="counter" :class="{ over: length > max }" :title="enc ? `${enc.enc} encoding` : undefined">
+      <span data-test="counter" class="field-c num counter" :class="{ over: length > max }" :title="enc ? `${enc.enc} encoding` : undefined">
         {{ length }}/{{ max }}<template v-if="enc"> · {{ enc.segments }} SMS part{{ enc.segments === 1 ? '' : 's' }}<template v-if="enc.enc === 'UCS-2' && enc.segments > 1"> of 67</template></template>
       </span>
     </div>
@@ -65,6 +66,7 @@ onBeforeUnmount(() => observer?.disconnect())
     <textarea
       :id="id"
       ref="box"
+      class="input"
       :class="{ fit: kind === 'subject' }"
       :value="modelValue"
       :rows="kind === 'body' ? 7 : kind === 'sms' ? 3 : 1"
@@ -77,39 +79,29 @@ onBeforeUnmount(() => observer?.disconnect())
       <span class="fill" :style="{ width: fill + '%' }" :class="{ over: length > max, multi }" data-test="ruler-fill" />
       <i v-for="t in ticks" :key="t" class="tick" :style="{ left: t + '%' }" data-test="ruler-tick" />
     </div>
-    <p v-if="enc && enc.enc === 'UCS-2' && enc.segments > 1" class="hint" data-test="parts-hint">
+    <p v-if="enc && enc.enc === 'UCS-2' && enc.segments > 1" class="field-h" data-test="parts-hint">
       Letters such as ş, ğ and ı switch the SMS to the longer encoding: 67 characters per part once split, so it is sent as {{ enc.segments }} parts.
     </p>
-    <ul v-if="invalid" :id="id + '-err'" class="errors">
-      <li v-for="e in errors" :key="e">{{ e }}</li>
-    </ul>
+    <div v-if="invalid" :id="id + '-err'" class="errs">
+      <p v-for="e in errors" :key="e" class="field-e"><UiIcon name="alert" :size="14" /><span>{{ e }}</span></p>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.editor { display: grid; gap: 6px; }
-.compare { margin: 0; color: var(--muted); font-size: 14px; white-space: pre-wrap; }
-.compare span { font-weight: 600; }
-.locked textarea { opacity: 0.6; cursor: not-allowed; }
-.same { font-weight: normal; color: var(--muted); }
-.head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-label { font: 700 15px var(--head); }
-.counter { color: var(--muted); font: 500 13px var(--mono); font-variant-numeric: tabular-nums; }
-.counter.over { color: var(--error); font-weight: 600; }
-textarea {
-  width: 100%; resize: vertical; font: inherit; line-height: 1.5; padding: 12px 14px;
-  border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--ink);
-}
-textarea[readonly] { color: var(--muted); }
+.same { font-weight: 400; color: var(--text-3); }
+.counter.over { color: var(--err); font-weight: 600; }
+.compare { display: flex; gap: 8px; align-items: baseline; margin: 0; padding: 8px 10px; border-radius: var(--r1); background: var(--sunken); color: var(--text-2); font-size: 13px; white-space: pre-wrap; }
+.compare span { flex: none; font: 600 11px var(--mono); color: var(--text-3); }
+textarea.input[readonly] { color: var(--text-2); background: var(--raised); }
+.locked textarea.input { cursor: not-allowed; }
 textarea.fit { resize: none; overflow: hidden; }
-.invalid textarea { border-color: var(--error); }
-textarea:focus { border-color: var(--ink); outline: none; }
-.ruler { position: relative; height: 6px; background: var(--cream-2); border-radius: 999px; overflow: hidden; }
-.ruler .fill { display: block; height: 100%; background: var(--ink); transition: width 0.15s; } /* neutral ink: aqua is kept for finished fills */
-.ruler .fill.multi { background: var(--warn); } /* past one billed part: the SMS costs more */
-.ruler .fill.over { background: var(--error); }
-.ruler .tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--panel); }
-.hint { margin: 0; color: var(--muted); font-size: 13px; }
-.errors { margin: 0; padding-left: 18px; color: var(--error); font-size: 13px; }
+/* Fill toward the limit; ticks mark where a Turkish (UCS-2) SMS spills into its next billed part. */
+.ruler { position: relative; height: 4px; border-radius: 4px; background: var(--sunken); overflow: hidden; }
+.ruler .fill { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width .15s; }
+.ruler .fill.multi { background: var(--warn); }
+.ruler .fill.over { background: var(--err); }
+.ruler .tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--surface); }
+.errs { display: flex; flex-direction: column; gap: 4px; }
 @media (prefers-reduced-motion: reduce) { .ruler .fill { transition: none; } }
 </style>

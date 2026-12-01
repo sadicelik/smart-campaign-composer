@@ -14,7 +14,7 @@ const view = (over = {}) => ({
 
 vi.mock('../api.js', () => ({
   api: {
-    create: vi.fn(), get: vi.fn(), putContent: vi.fn(), putRule: vi.fn(), approve: vi.fn(), cancel: vi.fn(), putBrief: vi.fn(),
+    create: vi.fn(), get: vi.fn(), countRule: vi.fn(async () => ({ total: 0, sms: 0, email: 0, sample: [] })), putContent: vi.fn(), putRule: vi.fn(), approve: vi.fn(), cancel: vi.fn(), putBrief: vi.fn(),
     segments: { list: vi.fn(async () => []), create: vi.fn() },
     templates: { list: vi.fn(async () => []) },
   },
@@ -117,7 +117,7 @@ describe('Composer', () => {
     api.putContent.mockResolvedValue(view({ content, version: 4 }))
     vi.advanceTimersByTime(600)
     await flushPromises()
-    await w.findAll('input[type=checkbox]')[1].trigger('change')
+    await w.get('[data-test=channel-email]').trigger('click')
     await w.findAll('button').find((b) => b.text() === 'Update audience').trigger('click')
     await flushPromises()
     expect(w.find('#tr-subject').exists()).toBe(false)
@@ -223,7 +223,7 @@ describe('Composer layout', () => {
     const w = await ready()
     const update = () => w.findAll('button').find((b) => b.text() === 'Update audience')
     expect(update()).toBeUndefined()
-    await w.findAll('input[type=checkbox]')[1].trigger('change')
+    await w.get('[data-test=channel-email]').trigger('click')
     expect(update()).toBeTruthy()
   })
 
@@ -299,6 +299,52 @@ describe('Composer regenerate', () => {
 })
 
 describe('Composer steps', () => {
+  const opts = () => ({ global: { provide: { [TOAST_KEY]: createToasts() }, stubs: { teleport: true } } })
+  const hidden = (wr) => !!wr.element.closest('[style*="display: none"]')
+  const step = (w, s) => w.get(`[data-step=${s}]`)
+
+  it('shows one step at a time, with the summary beside it from the start', async () => {
+    const w = mount(Composer, opts())
+    await flushPromises()
+    expect(hidden(step(w, 'brief'))).toBe(false)
+    for (const s of ['audience', 'drafts', 'approve']) expect(hidden(step(w, s))).toBe(true)
+    const summary = w.get('[data-test=summary]')
+    expect(summary.text()).toContain('People')
+    expect(summary.text()).toContain('—')
+  })
+
+  it('locks the later steps until the campaign exists', async () => {
+    const w = mount(Composer, opts())
+    await flushPromises()
+    expect(w.findAll('ol.steps button').slice(1).every((b) => b.attributes('disabled') !== undefined)).toBe(true)
+    expect(w.get('[data-test=next]').attributes('disabled')).toBeDefined()
+  })
+
+  it("stays on Brief to show Claude's proposal, then Continue walks to Approve", async () => {
+    const w = await ready({ description: ['city is İstanbul'] })
+    expect(hidden(step(w, 'brief'))).toBe(false)
+    expect(w.get('[data-test=proposal]').text()).toContain('city is İstanbul')
+    expect(w.get('[data-test=proposal]').text()).toContain('Merhaba {{first_name}}')
+    expect(hidden(approveButton(w))).toBe(true)
+    for (const s of ['audience', 'drafts', 'approve']) {
+      await w.get('[data-test=next]').trigger('click')
+      expect(hidden(step(w, s))).toBe(false)
+    }
+    expect(hidden(step(w, 'brief'))).toBe(true)
+    expect(hidden(approveButton(w))).toBe(false)
+    expect(hidden(w.get('[data-test=next]'))).toBe(true)
+    await w.findAll('ol.steps button')[1].trigger('click')
+    expect(hidden(step(w, 'audience'))).toBe(false)
+    expect(w.findAll('ol.steps button')[1].attributes('aria-current')).toBe('step')
+  })
+
+  it('opens a reopened draft on its Drafts step', async () => {
+    api.get.mockResolvedValue(view({ content }))
+    const w = mount(Composer, { props: { id: 7 }, ...opts() })
+    await flushPromises()
+    expect(hidden(step(w, 'drafts'))).toBe(false)
+  })
+
   it('shows Drafts done only when approve could proceed', async () => {
     const w = await ready()
     const drafts = () => w.findAll('ol.steps li')[2]
@@ -309,6 +355,24 @@ describe('Composer steps', () => {
 })
 
 describe('Composer audience', () => {
+  it('says so when the sample people cannot be loaded, instead of claiming nobody matches', async () => {
+    api.countRule.mockRejectedValue(new Error('down'))
+    const w = await ready()
+    expect(w.get('[data-test=people]').text()).toContain('Could not load sample people.')
+  })
+
+  it('lists a few matching people with their consent per channel', async () => {
+    api.countRule.mockResolvedValue({ total: 10, sms: 5, email: 6, sample: [
+      { first_name: 'Ayşe', last_name: 'Kaya', age: 31, city: 'İstanbul', language: 'tr', sms: true, email: false },
+    ] })
+    const w = await ready()
+    expect(api.countRule).toHaveBeenCalledWith(view().rule)
+    const row = w.get('[data-test=people] tbody tr')
+    expect(row.text()).toContain('Ayşe Kaya')
+    expect(row.text()).toContain('İstanbul')
+    expect(row.findAll('.sr').map((x) => x.text())).toEqual(['SMS: opted in', 'Email: no consent'])
+  })
+
   it('draws one consent bar per selected channel against everyone matched', async () => {
     const w = await ready({ counts: { total: 10, sms: 5, email: 6 } })
     expect(w.get('[data-test=consent-sms]').text()).toContain('5 of 10')
@@ -380,7 +444,7 @@ describe('Composer approve', () => {
     expect(confirmButton(w)).toBeUndefined()
 
     await approveButton(w).trigger('click')
-    await w.get('footer').trigger('keydown', { key: 'Escape' })
+    await w.get('[data-test=approve-area]').trigger('keydown', { key: 'Escape' })
     expect(confirmButton(w)).toBeUndefined()
 
     await approveButton(w).trigger('click')
@@ -395,7 +459,7 @@ describe('Composer approve', () => {
     await flushPromises()
     expect(confirmButton(w)).toBeUndefined()
     expect(api.approve).not.toHaveBeenCalled()
-    expect(w.get('footer').text()).toContain('Confirm timed out')
+    expect(w.get('[data-test=approve-area]').text()).toContain('Confirm timed out')
   })
 
   it('ignores a double-click: arming and confirming need two separate clicks', async () => {
@@ -410,7 +474,7 @@ describe('Composer approve', () => {
   it('looks armed: the footer and button switch to the go colour', async () => {
     const w = await ready()
     await approveButton(w).trigger('click')
-    expect(w.get('footer').classes()).toContain('armed')
+    expect(w.get('[data-test=approve-area]').classes()).toContain('armed')
     expect(confirmButton(w).classes()).toContain('confirming')
   })
 })
@@ -510,7 +574,7 @@ describe('Composer workspace features', () => {
   it('blocks approve while rule edits are staged', async () => {
     const w = await ready()
     expect(approveButton(w).attributes('disabled')).toBeUndefined()
-    w.findComponent({ name: 'RuleChips' }).vm.$emit('dirty', true)
+    w.findComponent({ name: 'AudienceBuilder' }).vm.$emit('dirty', true)
     await flushPromises()
     expect(approveButton(w).attributes('disabled')).toBeDefined()
     expect(w.get('[data-test=rule-dirty]').text()).toBe('Update the audience to approve.')
@@ -519,16 +583,16 @@ describe('Composer workspace features', () => {
   it('every disabled approve says why', async () => {
     const w = await ready({ counts: { total: 0, sms: 0, email: 0 } })
     expect(approveButton(w).attributes('disabled')).toBeDefined()
-    expect(w.get('footer .status').text()).toBe('Nobody to send to. Widen the audience to approve.')
+    expect(w.get('[data-test=approve-area] .status').text()).toBe('Nobody to send to. Widen the audience to approve.')
   })
 
   it('the confirm timer pauses while the approve area has focus', async () => {
     const w = await ready()
     await approveButton(w).trigger('click')
-    await w.get('footer').trigger('focusin')
+    await w.get('[data-test=approve-area]').trigger('focusin')
     await vi.advanceTimersByTimeAsync(10000)
     expect(w.find('[data-test=confirm-who]').exists()).toBe(true)
-    await w.get('footer').trigger('focusout')
+    await w.get('[data-test=approve-area]').trigger('focusout')
     await vi.advanceTimersByTimeAsync(8000)
     expect(w.find('[data-test=confirm-who]').exists()).toBe(false)
   })
@@ -536,16 +600,16 @@ describe('Composer workspace features', () => {
   it('stays paused while focus is inside, even when the pointer leaves', async () => {
     const w = await ready()
     await approveButton(w).trigger('click')
-    await w.get('footer').trigger('focusin')
-    await w.get('footer').trigger('mouseenter')
-    await w.get('footer').trigger('mouseleave')
+    await w.get('[data-test=approve-area]').trigger('focusin')
+    await w.get('[data-test=approve-area]').trigger('mouseenter')
+    await w.get('[data-test=approve-area]').trigger('mouseleave')
     await vi.advanceTimersByTimeAsync(10000)
     expect(w.find('[data-test=confirm-who]').exists()).toBe(true)
   })
 
   it('cannot save the audience as a segment while rule edits are staged', async () => {
     const w = await ready()
-    w.findComponent({ name: 'RuleChips' }).vm.$emit('dirty', true)
+    w.findComponent({ name: 'AudienceBuilder' }).vm.$emit('dirty', true)
     await flushPromises()
     expect(w.get('[data-test=save-segment]').attributes('disabled')).toBeDefined()
   })
@@ -554,7 +618,7 @@ describe('Composer workspace features', () => {
     api.segments.list.mockResolvedValue([{ id: 5, name: 'İzmir', rule: segRule, count: { total: 1, sms: 1, email: 1 } }])
     const w = await ready({ rule: { conditions: [], channels: ['sms'], unsupported: [] } })
     api.putRule.mockResolvedValue(view({ content, version: 4, rule: { ...segRule, channels: ['sms'] } }))
-    await w.get('[data-test=apply-segment]').setValue('5')
+    await w.get('[data-test=apply-segment-5]').trigger('click')
     await flushPromises()
     expect(api.putRule).toHaveBeenCalledWith(7, { ...segRule, channels: ['sms'] }, 3)
   })

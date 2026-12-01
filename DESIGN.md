@@ -341,13 +341,16 @@ A fixed dark slab (`toast-ground`) in both themes, bottom right (above the mobil
 - **Error:** the same block with an `err` tile and `role=alert`, the server message as body, and a "Try again" secondary button.
 
 ### Step bar (composer)
-A card-like strip of four steps (Brief, Audience, Drafts, Approve), each a button that scrolls to its section. Number in a 24px ring; current step gets teal wash, teal ring and teal number; finished steps get a filled teal disc with a check. Hints hide at 900px.
+A card-like strip of four steps (Brief, Audience, Drafts, Approve). Only the current step is on screen; each button opens its step, and the steps after Brief stay disabled until the campaign exists. Number in a 24px ring; current step gets teal wash, teal ring and teal number; finished steps get a filled teal disc with a check. Hints hide at 900px.
 
-### Composer summary (Approve)
-A sticky card listing people, per-channel counts, SMS parts, languages, A/B element and send time as label/value rows, then Send now or Schedule (Istanbul time), a status line that always says why approval is blocked, and full-width actions. Approving is two-step: the first click arms the card (a 2px teal ring) and shows a teal-wash recap of who receives what; the second click confirms; Back or Escape disarms.
+### Composer summary
+A sticky card beside every step, there before the campaign exists (values show `—`). It lists people, per-channel counts, SMS parts, languages, A/B element and send time as label/value rows, then a status line that always says why approval is blocked, and full-width actions: "Continue to <next step>" on Brief, Audience and Drafts, the Approve button on Approve. Send now or Schedule (Istanbul time) lives in the Approve step's "When to send" card. Approving is two-step: the first click arms the card (a 2px teal ring) and shows a teal-wash recap of who receives what; the second click confirms; Back or Escape disarms.
 
 ### Previews
-A dark phone frame (fixed device colours in both themes) with the SMS as a left bubble, then a mail window with a sunken title bar, subject and body. The live view adds a lock-screen notification phone and an inbox list where new rows wash teal. Channel editors show a mono counter and a ruler with part ticks under each SMS and subject field.
+A dark phone frame (fixed device colours in both themes) with the SMS as a left bubble, then a mail window with a sunken title bar, subject and body. The live view adds a lock-screen notification phone and an inbox list where new rows wash teal. Channel editors use the shared field: a 13px/600 label with the count right-aligned on the same line, the standard `.input` textarea (teal focus ring), and under SMS and subject a 4px ruler that fills teal, turns `warn` past one billed part and `err` past the limit, with surface-coloured ticks where a Turkish SMS spills into its next part. Errors are `.field-e` lines with an alert icon.
+
+### Audience builder
+Conditions are rows (`.cond`): a 110px key (City, Age, Language, Activity), the controls, and a 32px danger icon button to remove the row; rows are joined by an `AND` divider. A "Send by" row of SMS/Email toggles sits above them. Cities are `.tog` toggles (one city is sent as `eq`, more as `in`); age is a select and number inputs; language a segmented control; activity two selects and a days input kept together on one line. A problem the server would refuse shows as `.cond-err` under its row and disables "Update audience". An add row offers City, Age, Language (one each) and Activity. Beside it, a Reach card (big number, per-channel consent bars) and a "Who they are" card listing the first six matches with a check or cross per channel.
 
 ### Focus, motion and theme
 - **Focus:** a global `:focus-visible` rule draws a 2px `iznik-teal` outline at a 2px offset with a 4px corner. Text inputs and selects replace it with the teal border and 3px ring. Sections the composer scrolls to take programmatic focus (`tabindex=-1`) without a ring.
@@ -376,8 +379,7 @@ A dark phone frame (fixed device colours in both themes) with the SMS as a left 
 
 ### Where the build breaks these rules
 These are defects the shipped code carries today. They are recorded so nobody copies them; they are not part of the system.
-- **Rule chips and channel editors still speak the old world.** `RuleChips.vue` and `ChannelEditor.vue` style through the legacy alias block (`--ink`, `--muted`, `--panel`, `--field`, `--cream-2`, `--error`). The open chip uses a 1.5px ink ring, the textarea focus is an ink border with no ring and no teal, the editor label is 700 15px, and the SMS ruler fills in ink. They follow the theme only through the aliases.
 - **Three selection idioms.** Campaign filters use teal-wash tabs, the composer's variant and language tabs use a teal underline (`.tabs-u`), and Settings uses the segmented control. Pick by context; do not add a fourth.
 - **The toast countdown vanishes under reduced motion.** The `.toast-bar` override's `!important` shorthand resets its duration to zero and outranks the inline duration, so the bar drains at once instead of staying as a timer.
-- **Hard-coded values outside tokens:** `.no` (`#A39D93`, 2.69:1 on white; currently unused), the dark toast palette, and the phone preview's device colours (intentional, as they depict a device). Several views carry inline styles, including a ghost delete button coloured by `style="color: var(--err)"` instead of a class.
+- **Hard-coded values outside tokens:** the dark toast palette, and the phone preview's device colours (intentional, as they depict a device). Several views carry inline styles, including a ghost delete button coloured by `style="color: var(--err)"` instead of a class.
 - **Leftovers:** `ThroughputChart.vue` (shown on the live send page while a campaign sends) still uses old aliases and a green series colour; `--r3` and `--accent-h` are defined but unused; `.verdict` is defined globally and again, differently, in `ABPanel.vue`.

@@ -132,3 +132,34 @@ func TestStats(t *testing.T) {
 		t.Fatalf("longest = %v, want first_name 4, city 8", longest)
 	}
 }
+
+// Sample shows the marketer a few real matches, with each person's consent per channel.
+func TestSample(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	fixture(t, db, []fxUser{
+		{"İstanbul", "tr", true, true, map[string]int{"cart_add": 3}},
+		{"İstanbul", "en", false, true, map[string]int{"cart_add": 10}},
+		{"İstanbul", "tr", true, false, map[string]int{"cart_add": 5}},
+		{"Ankara", "tr", true, true, map[string]int{"cart_add": 3}}, // other city: never sampled
+	})
+	got, err := audience.Sample(ctx, db, sample(), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("len = %d, want the limit 2", len(got))
+	}
+	for _, p := range got {
+		if p.City != "İstanbul" || p.FirstName == "" || p.Age == 0 {
+			t.Fatalf("person %+v does not match the rule", p)
+		}
+	}
+	if !got[0].SMS || !got[0].Email || got[1].SMS || got[1].Language != "en" {
+		t.Fatalf("consent or order wrong: %+v", got)
+	}
+	all, _ := audience.Sample(ctx, db, sample(), 10)
+	if len(all) != 3 {
+		t.Fatalf("sampled %d, want the 3 matches", len(all))
+	}
+}

@@ -94,6 +94,9 @@ func TestAudienceCount(t *testing.T) {
 	if num(n["total"]) != num(want["total"]) || num(n["sms"]) != num(want["sms"]) || num(n["email"]) != num(want["email"]) {
 		t.Fatalf("count %v, campaign counts %v", n, want)
 	}
+	if ppl, _ := n["sample"].([]any); len(ppl) == 0 || len(ppl) > 6 || ppl[0].(map[string]any)["first_name"] == "" {
+		t.Fatalf("sample = %v, want 1-6 matching people", n["sample"])
+	}
 	bad := map[string]any{"conditions": []any{map[string]any{"field": "password", "op": "eq", "value": "x"}}, "channels": []any{"sms"}, "unsupported": []any{}}
 	if code, e := do(t, "POST", srv.URL+"/api/audience/count", map[string]any{"rule": bad}); code != 422 || e["error"] != "invalid_rule" {
 		t.Fatalf("bad rule: %d %v", code, e)

@@ -5,6 +5,15 @@ import ChannelEditor from './ChannelEditor.vue'
 const base = { id: 'tr-sms', label: 'SMS', kind: 'sms', longest: { first_name: 12 }, serverErrors: [] }
 
 describe('ChannelEditor', () => {
+  it('uses the shared field look: label and count on one line, the standard input, errors with an icon', () => {
+    const w = mount(ChannelEditor, { props: { ...base, modelValue: 'a'.repeat(161) } })
+    expect(w.classes()).toEqual(expect.arrayContaining(['field', 'err']))
+    expect(w.get('.field-l label').text()).toBe('SMS')
+    expect(w.get('.field-l [data-test=counter]').classes()).toContain('field-c')
+    expect(w.get('textarea').classes()).toContain('input')
+    expect(w.get('.field-e svg').exists()).toBe(true)
+  })
+
   it('shows the counter over the limit as an error and reports invalid', async () => {
     const w = mount(ChannelEditor, { props: { ...base, modelValue: 'a'.repeat(161) } })
     const counter = w.get('[data-test=counter]')
@@ -53,13 +62,13 @@ describe('ChannelEditor', () => {
     const w = mount(ChannelEditor, {
       props: { ...base, modelValue: 'a'.repeat(161), serverErrors: ['161 characters after filling placeholders, max 160'] },
     })
-    expect(w.findAll('.errors li')).toHaveLength(1)
+    expect(w.findAll('.errs .field-e')).toHaveLength(1)
     expect(w.text()).toContain('1 character too long')
   })
 
   it('still shows server-only problems such as links', () => {
     const w = mount(ChannelEditor, { props: { ...base, modelValue: 'Merhaba', serverErrors: ['link "bit.ly/x" is not in the brief'] } })
-    expect(w.findAll('.errors li')).toHaveLength(1)
+    expect(w.findAll('.errs .field-e')).toHaveLength(1)
     expect(w.text()).toContain('bit.ly/x')
   })
 

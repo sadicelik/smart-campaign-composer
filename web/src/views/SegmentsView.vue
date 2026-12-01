@@ -9,7 +9,7 @@ import UiIcon from '../components/ui/UiIcon.vue'
 import UiModal from '../components/ui/UiModal.vue'
 import UiSkeleton from '../components/ui/UiSkeleton.vue'
 import UiEmptyState from '../components/ui/UiEmptyState.vue'
-import RuleChips from '../components/RuleChips.vue'
+import AudienceBuilder from '../components/AudienceBuilder.vue'
 
 const toast = useToast()
 const state = ref('loading')
@@ -118,7 +118,7 @@ async function remove() {
             <input id="seg-name" v-model="name" class="input" maxlength="60" :aria-invalid="!!nameError" />
             <p v-if="nameError" class="field-e" data-test="seg-error">{{ nameError }}</p>
           </div>
-          <RuleChips :rule="sel.rule" :busy="counting" @apply="recount" @dirty="staged = $event" />
+          <AudienceBuilder :rule="sel.rule" :busy="counting" @apply="recount" @dirty="staged = $event" />
           <p class="seg-count num" data-test="seg-count" aria-live="polite">{{ countText }}</p>
           <p v-if="staged" class="field-h">Update the audience to save.</p>
         </div>

@@ -106,7 +106,7 @@ web/               Vue 3 app (composer, dashboard, campaigns list)
 | POST | `/api/campaigns/{id}/duplicate` | copies brief, rule, copy and A/B into a new draft (no LLM call); 201 campaign |
 | GET, POST | `/api/segments` `{name, rule}` | saved audience rules with live `count {total, sms, email}`; the rule must pass the whitelist (422 `invalid_rule`), names are unique ignoring case (409 `name_taken`) |
 | PUT, DELETE | `/api/segments/{id}` | rename or replace the rule; delete (204) |
-| POST | `/api/audience/count` `{rule}` | counts a rule under consent, without a campaign |
+| POST | `/api/audience/count` `{rule}` | counts a rule under consent, without a campaign, with the first six matching people |
 | GET, POST, PUT, DELETE | `/api/templates[/{id}]` `{name, brief}` | saved briefs |
 | GET, PUT | `/api/settings` | workspace name, SMS sender, email from name and address (an `example.com` address); GET also returns the read-only sending `rules` |
 | GET | `/api/meta` | `{"llm": "mock"}` or `{"llm": "claude:<model>"}`; drives the mock banner |
