@@ -26,6 +26,7 @@ type Campaign struct {
 	ApprovedAt *time.Time      `json:"approved_at"`
 	SendAt     *time.Time      `json:"send_at"`
 	CreatedAt  time.Time       `json:"created_at"`
+	Sender     *Sender         `json:"sender"` // set at approve; nil on drafts
 }
 
 func CreateCampaign(ctx context.Context, db *pgxpool.Pool, brief string, r audience.Rule) (id int64, version int, err error) {
@@ -35,11 +36,11 @@ func CreateCampaign(ctx context.Context, db *pgxpool.Pool, brief string, r audie
 }
 
 func GetCampaign(ctx context.Context, db *pgxpool.Pool, id int64) (Campaign, error) {
-	return scanCampaign(db.QueryRow(ctx, `SELECT id, brief, rule, content, content_b, status, version, approved_at, send_at, created_at FROM campaigns WHERE id=$1`, id))
+	return scanCampaign(db.QueryRow(ctx, `SELECT id, brief, rule, content, content_b, status, version, approved_at, send_at, created_at, sender FROM campaigns WHERE id=$1`, id))
 }
 
 func ListCampaigns(ctx context.Context, db *pgxpool.Pool) ([]Campaign, error) {
-	rows, err := db.Query(ctx, `SELECT id, brief, rule, content, content_b, status, version, approved_at, send_at, created_at FROM campaigns ORDER BY id DESC LIMIT 100`)
+	rows, err := db.Query(ctx, `SELECT id, brief, rule, content, content_b, status, version, approved_at, send_at, created_at, sender FROM campaigns ORDER BY id DESC LIMIT 100`)
 	if err != nil {
 		return nil, err
 	}
@@ -48,8 +49,8 @@ func ListCampaigns(ctx context.Context, db *pgxpool.Pool) ([]Campaign, error) {
 
 func scanCampaign(row pgx.Row) (Campaign, error) {
 	var c Campaign
-	var rule, cont, contB []byte
-	if err := row.Scan(&c.ID, &c.Brief, &rule, &cont, &contB, &c.Status, &c.Version, &c.ApprovedAt, &c.SendAt, &c.CreatedAt); err != nil {
+	var rule, cont, contB, sender []byte
+	if err := row.Scan(&c.ID, &c.Brief, &rule, &cont, &contB, &c.Status, &c.Version, &c.ApprovedAt, &c.SendAt, &c.CreatedAt, &sender); err != nil {
 		return c, err
 	}
 	json.Unmarshal(rule, &c.Rule)
@@ -58,6 +59,9 @@ func scanCampaign(row pgx.Row) (Campaign, error) {
 	}
 	if contB != nil {
 		json.Unmarshal(contB, &c.ContentB)
+	}
+	if sender != nil {
+		json.Unmarshal(sender, &c.Sender)
 	}
 	return c, nil
 }

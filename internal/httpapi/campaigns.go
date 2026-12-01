@@ -144,6 +144,7 @@ func (s *Server) listCampaigns(w http.ResponseWriter, r *http.Request) {
 		Status    string         `json:"status"`
 		CreatedAt time.Time      `json:"created_at"`
 		Totals    map[string]int `json:"totals"`
+		Channels  []string       `json:"channels"`
 	}
 	totals, err := store.StatusTotals(r.Context(), s.DB)
 	if err != nil {
@@ -152,7 +153,7 @@ func (s *Server) listCampaigns(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]item, 0, len(cs))
 	for _, c := range cs {
-		out = append(out, item{c.ID, c.Brief, c.Status, c.CreatedAt, totals[c.ID]})
+		out = append(out, item{c.ID, c.Brief, c.Status, c.CreatedAt, totals[c.ID], c.Rule.Channels})
 	}
 	writeJSON(w, 200, out)
 }

@@ -11,7 +11,7 @@ vi.mock('../api.js', () => ({
 }))
 
 import { api } from '../api.js'
-import Dashboard from './Dashboard.vue'
+import Dashboard from './LiveSendView.vue'
 
 describe('Dashboard', () => {
   it('renders live per-channel progress and failures', async () => {
@@ -120,5 +120,33 @@ describe('Dashboard A/B panel', () => {
     handlers['/campaigns/12/events'].status({ ...base, ab: null })
     await flushPromises()
     expect(w.find('[data-test=ab]').exists()).toBe(false)
+  })
+})
+
+describe('Live send view', () => {
+  it('announces the finished send once, with its totals', async () => {
+    const { TOAST_KEY, createToasts } = await import('../lib/toast.js')
+    const toasts = createToasts()
+    const w = mount(Dashboard, { props: { id: 12 }, global: { provide: { [TOAST_KEY]: toasts } } })
+    await flushPromises()
+    const ev = (st) => ({ campaign_status: st, per_channel: { sms: { queued: 0, sending: 0, sent: 9, retrying: 0, failed: 1 } }, recent_failures: [] })
+    handlers['/campaigns/12/events'].status(ev('sending'))
+    await flushPromises()
+    handlers['/campaigns/12/events'].status(ev('done'))
+    await flushPromises()
+    handlers['/campaigns/12/events'].status(ev('done'))
+    await flushPromises()
+    const done = toasts.items.value.filter((t) => t.text.startsWith('Send finished'))
+    expect(done).toHaveLength(1)
+    expect(done[0].text).toBe('Send finished: 9 sent · 1 failed')
+    w.unmount()
+  })
+
+  it('shows who the campaign sends as', async () => {
+    api.get.mockResolvedValueOnce({ id: 12, brief: 'B', status: 'sending', version: 3,
+      sender: { sms_sender: 'SHOP', email_from_name: 'Shop', email_from_address: 'news@shop.example.com' } })
+    const w = mount(Dashboard, { props: { id: 12 } })
+    await flushPromises()
+    expect(w.get('[data-test=sender]').text()).toBe('From: SHOP · Shop <news@shop.example.com>')
   })
 })

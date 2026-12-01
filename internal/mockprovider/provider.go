@@ -53,7 +53,8 @@ type Stats struct {
 	Replayed    int            `json:"replayed"`     // repeated idempotency keys answered without a new delivery
 	RateLimited int            `json:"rate_limited"`
 	Failed      int            `json:"failed"`
-	Clicks      int            `json:"clicks"` // simulated clicks scheduled
+	Clicks      int            `json:"clicks"`    // simulated clicks scheduled
+	BySender    map[string]int `json:"by_sender"` // "channel:from" -> deliveries
 }
 
 type Server struct {
@@ -92,7 +93,7 @@ func New(cfg Config) *Server {
 
 func (s *Server) reset() {
 	s.ids = map[string]string{}
-	s.stats = Stats{Deliveries: map[string]int{}, ByRecipient: map[string]int{}}
+	s.stats = Stats{Deliveries: map[string]int{}, ByRecipient: map[string]int{}, BySender: map[string]int{}}
 	s.pending, s.events = nil, nil
 	s.epoch = time.Now().UnixNano()
 }
@@ -128,8 +129,8 @@ func (s *Server) send(channel string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		key := r.Header.Get("Idempotency-Key")
 		var msg struct {
-			To, Subject, Body string
-			Tags              map[string]string
+			To, From, Subject, Body string
+			Tags                    map[string]string
 		}
 		if key == "" || json.NewDecoder(r.Body).Decode(&msg) != nil || msg.To == "" || msg.Body == "" ||
 			(channel == "email" && msg.Subject == "") {
@@ -167,6 +168,11 @@ func (s *Server) send(channel string) http.HandlerFunc {
 		s.ids[key] = id
 		s.stats.Deliveries[key]++
 		s.stats.ByRecipient[channel+":"+msg.To]++
+		from := msg.From
+		if from == "" {
+			from = "(none)" // still delivered: an older API mid-deploy must not lose messages for good
+		}
+		s.stats.BySender[channel+":"+from]++
 		rate := s.cfg.ClickRate
 		if rate == 0 {
 			rate = ClickRateFor(msg.Tags["campaign"], msg.Tags["variant"])

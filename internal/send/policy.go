@@ -7,6 +7,9 @@ import (
 	"time"
 )
 
+// RatePerChannel is the send cap in messages per second, per channel (the case's limit).
+const RatePerChannel = 100
+
 const (
 	MaxAttempts  = 5  // 5xx / timeout / connection errors
 	MaxThrottles = 20 // 429s are counted separately: throttling alone should not burn the error budget

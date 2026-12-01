@@ -1,501 +1,1219 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-30T11:29:52+00:00",
+  "generatedAt": "2026-12-01T08:03:22+00:00",
   "title": "Design System: Smart Campaign Composer",
   "extensions": {
     "colorMeta": {
-      "paper": {
+      "bg": {
         "role": "neutral",
-        "displayName": "Cream Paper",
-        "canonical": "#efebe4",
+        "displayName": "Stone Ground",
+        "theme": "light",
+        "canonical": "#F5F4F1",
+        "oklch": "oklch(96.7% 0.004 91)",
         "tonalRamp": [
-          "#2c2821",
-          "#4b4335",
-          "#6e6149",
-          "#947f5c",
-          "#ae9b79",
-          "#c3b7a2",
-          "#dbd6cc",
-          "#f4f3f0"
+          "#0B0B0A",
+          "#272625",
+          "#454543",
+          "#676664",
+          "#8A8987",
+          "#AEAEAC",
+          "#D1D1CF",
+          "#EFEEED"
         ]
       },
-      "cream-2": {
+      "surface": {
         "role": "neutral",
-        "displayName": "Cream Recess",
-        "canonical": "#e6e0d6",
+        "displayName": "Surface",
+        "theme": "light",
+        "canonical": "#FFFFFF",
+        "oklch": "oklch(100.0% 0.000 90)",
         "tonalRamp": [
-          "#2b2821",
-          "#4a4235",
-          "#6d604a",
-          "#927e5d",
-          "#ad9a7b",
-          "#c2b6a3",
-          "#dbd5cc",
-          "#f4f3f1"
-        ]
-      },
-      "panel": {
-        "role": "neutral",
-        "displayName": "Sheet White",
-        "canonical": "#ffffff",
-        "tonalRamp": [
+          "#0B0B0B",
           "#262626",
-          "#404040",
-          "#5c5c5c",
-          "#787878",
-          "#949494",
-          "#b2b2b2",
-          "#d4d4d4",
-          "#f2f2f2"
+          "#454545",
+          "#666666",
+          "#898989",
+          "#AEAEAE",
+          "#D1D1D1",
+          "#EEEEEE"
         ]
       },
-      "field": {
+      "raised": {
         "role": "neutral",
-        "displayName": "Field White",
-        "canonical": "#fafafa",
+        "displayName": "Raised",
+        "theme": "light",
+        "canonical": "#FBFAF8",
+        "oklch": "oklch(98.5% 0.003 85)",
         "tonalRamp": [
-          "#262626",
-          "#404040",
-          "#5c5c5c",
-          "#787878",
-          "#949494",
-          "#b2b2b2",
-          "#d4d4d4",
-          "#f2f2f2"
+          "#0B0B0B",
+          "#272626",
+          "#454544",
+          "#676664",
+          "#8A8987",
+          "#AEAEAC",
+          "#D1D1D0",
+          "#EFEEEE"
         ]
       },
-      "ink": {
+      "sunken": {
         "role": "neutral",
-        "displayName": "Aubergine Ink",
-        "canonical": "#261a28",
+        "displayName": "Sunken",
+        "theme": "light",
+        "canonical": "#EEECE8",
+        "oklch": "oklch(94.4% 0.006 85)",
         "tonalRamp": [
-          "#29222b",
-          "#463749",
-          "#674c6b",
-          "#88618f",
-          "#a47eaa",
-          "#bca5c0",
-          "#d8cdda",
-          "#f3f1f4"
+          "#0C0B0A",
+          "#272625",
+          "#464542",
+          "#676663",
+          "#8A8986",
+          "#AFAEAB",
+          "#D2D1CF",
+          "#EFEEED"
         ]
       },
-      "ink-hover": {
+      "hover": {
         "role": "neutral",
-        "displayName": "Ink Lift",
-        "canonical": "#3d2c40",
+        "displayName": "Hover",
+        "theme": "light",
+        "canonical": "#F2F0EC",
+        "oklch": "oklch(95.6% 0.006 85)",
         "tonalRamp": [
-          "#29222a",
-          "#453848",
-          "#654e69",
-          "#86648c",
-          "#a181a7",
-          "#bba7be",
-          "#d8ced9",
-          "#f3f1f4"
+          "#0C0B0A",
+          "#272625",
+          "#464542",
+          "#676663",
+          "#8A8986",
+          "#AFAEAB",
+          "#D2D1CF",
+          "#EFEEED"
         ]
       },
-      "muted": {
+      "row-hover": {
         "role": "neutral",
-        "displayName": "Faded Ink",
-        "canonical": "#6b5f6c",
+        "displayName": "Row Hover",
+        "theme": "light",
+        "canonical": "#FAF9F6",
+        "oklch": "oklch(98.2% 0.004 91)",
         "tonalRamp": [
-          "#272528",
-          "#423d42",
-          "#605760",
-          "#7e717f",
-          "#9a8d9b",
-          "#b6aeb7",
-          "#d5d2d6",
-          "#f3f2f3"
+          "#0B0B0A",
+          "#272625",
+          "#454543",
+          "#676664",
+          "#8A8987",
+          "#AEAEAC",
+          "#D1D1CF",
+          "#EFEEED"
         ]
       },
       "line": {
         "role": "neutral",
-        "displayName": "Hairline",
-        "canonical": "#d9d1c5",
+        "displayName": "Line",
+        "theme": "light",
+        "canonical": "#E4E1DB",
+        "oklch": "oklch(91.0% 0.009 85)",
         "tonalRamp": [
-          "#2b2722",
-          "#494237",
-          "#6b5f4d",
-          "#8f7c61",
-          "#a9987e",
-          "#c0b5a5",
-          "#dad5cd",
-          "#f4f3f1"
+          "#0C0B0A",
+          "#272624",
+          "#474541",
+          "#686661",
+          "#8B8984",
+          "#B0AEAA",
+          "#D2D1CE",
+          "#EFEEEC"
         ]
       },
-      "action": {
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Line Strong",
+        "theme": "light",
+        "canonical": "#D1CDC5",
+        "oklch": "oklch(84.9% 0.012 85)",
+        "tonalRamp": [
+          "#0C0B09",
+          "#282623",
+          "#474540",
+          "#69665F",
+          "#8C8982",
+          "#B0AEA8",
+          "#D3D1CD",
+          "#F0EEEB"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Text",
+        "theme": "light",
+        "canonical": "#1E1C19",
+        "oklch": "oklch(22.8% 0.006 78)",
+        "tonalRamp": [
+          "#0C0B0A",
+          "#272624",
+          "#464542",
+          "#686662",
+          "#8B8985",
+          "#AFAEAB",
+          "#D2D1CF",
+          "#EFEEED"
+        ]
+      },
+      "text-secondary": {
+        "role": "neutral",
+        "displayName": "Text Secondary",
+        "theme": "light",
+        "canonical": "#504C45",
+        "oklch": "oklch(41.8% 0.013 82)",
+        "tonalRamp": [
+          "#0C0B09",
+          "#282623",
+          "#48453F",
+          "#69665F",
+          "#8C8982",
+          "#B1ADA8",
+          "#D3D1CC",
+          "#F0EEEB"
+        ]
+      },
+      "text-tertiary": {
+        "role": "neutral",
+        "displayName": "Text Tertiary",
+        "theme": "light",
+        "canonical": "#686359",
+        "oklch": "oklch(50.1% 0.017 85)",
+        "tonalRamp": [
+          "#0C0B08",
+          "#282621",
+          "#48453E",
+          "#6A665C",
+          "#8D897F",
+          "#B1ADA6",
+          "#D3D1CB",
+          "#F0EEEA"
+        ]
+      },
+      "iznik-teal": {
         "role": "primary",
-        "displayName": "Live Coral",
-        "canonical": "#d4381d",
+        "displayName": "Iznik Teal",
+        "theme": "light",
+        "canonical": "#0D6B66",
+        "oklch": "oklch(47.7% 0.079 189)",
         "tonalRamp": [
-          "#371b16",
-          "#60291f",
-          "#933525",
-          "#cb3d25",
-          "#e35c45",
-          "#e39082",
-          "#eac4bd",
-          "#f8eeed"
+          "#000F0E",
+          "#042D2B",
+          "#144F4B",
+          "#27746F",
+          "#549792",
+          "#86B9B5",
+          "#B4DAD6",
+          "#DAF5F2"
         ]
       },
-      "action-hover": {
+      "iznik-teal-fill": {
         "role": "primary",
-        "displayName": "Pressed Coral",
-        "canonical": "#b92f17",
+        "displayName": "Iznik Teal Fill",
+        "theme": "light",
+        "canonical": "#0D6B66",
+        "oklch": "oklch(47.7% 0.079 189)",
         "tonalRamp": [
-          "#371b16",
-          "#61281e",
-          "#943423",
-          "#cd3c23",
-          "#e55b43",
-          "#e48f81",
-          "#ebc3bc",
-          "#f8eeed"
+          "#000F0E",
+          "#042D2B",
+          "#144F4B",
+          "#27746F",
+          "#549792",
+          "#86B9B5",
+          "#B4DAD6",
+          "#DAF5F2"
         ]
       },
-      "aqua": {
-        "role": "secondary",
-        "displayName": "Signal Aqua",
-        "canonical": "#4edcce",
+      "iznik-teal-fill-hover": {
+        "role": "primary",
+        "displayName": "Iznik Teal Fill Hover",
+        "theme": "light",
+        "canonical": "#0A5853",
+        "oklch": "oklch(41.6% 0.069 188)",
         "tonalRamp": [
-          "#183532",
-          "#235c57",
-          "#2b8c83",
-          "#2fc1b3",
-          "#4fd9cc",
-          "#88ddd5",
-          "#c0e8e4",
-          "#edf7f6"
+          "#000E0D",
+          "#0B2C2A",
+          "#1F4E4A",
+          "#34726D",
+          "#5D9590",
+          "#8CB8B3",
+          "#B8D9D5",
+          "#DDF4F1"
         ]
       },
-      "aqua-wash": {
-        "role": "secondary",
-        "displayName": "Aqua Wash",
-        "canonical": "#d7f5f1",
+      "iznik-teal-weak": {
+        "role": "primary",
+        "displayName": "Teal Wash",
+        "theme": "light",
+        "canonical": "#E3F0EE",
+        "oklch": "oklch(94.5% 0.014 186)",
         "tonalRamp": [
-          "#193330",
-          "#265953",
-          "#30877c",
-          "#36b9a8",
-          "#56d2c1",
-          "#8cd9cf",
-          "#c2e6e1",
-          "#eef7f5"
+          "#090C0B",
+          "#222827",
+          "#3F4746",
+          "#5E6967",
+          "#818C8A",
+          "#A8B0AF",
+          "#CCD2D1",
+          "#EBF0EF"
+        ]
+      },
+      "iznik-teal-ink": {
+        "role": "primary",
+        "displayName": "Teal Ink",
+        "theme": "light",
+        "canonical": "#09504C",
+        "oklch": "oklch(39.0% 0.064 189)",
+        "tonalRamp": [
+          "#010E0D",
+          "#0E2C2A",
+          "#234D4A",
+          "#39716D",
+          "#609490",
+          "#8FB7B3",
+          "#BAD8D5",
+          "#DEF4F1"
+        ]
+      },
+      "iznik-teal-ring": {
+        "role": "primary",
+        "displayName": "Teal Focus Ring",
+        "theme": "light",
+        "canonical": "rgba(13,107,102,.16)"
+      },
+      "glaze-grey": {
+        "role": "secondary",
+        "displayName": "Glaze Grey",
+        "theme": "light",
+        "canonical": "#6F8E8B",
+        "oklch": "oklch(62.2% 0.035 189)",
+        "tonalRamp": [
+          "#060D0C",
+          "#1B2A28",
+          "#354A48",
+          "#516C6A",
+          "#758F8D",
+          "#9EB3B1",
+          "#C5D5D3",
+          "#E6F1F0"
         ]
       },
       "ok": {
         "role": "status",
-        "displayName": "Ledger Green",
-        "canonical": "#0b6b63",
+        "displayName": "OK",
+        "theme": "light",
+        "canonical": "#2E6A35",
+        "oklch": "oklch(47.0% 0.104 146)",
         "tonalRamp": [
-          "#153835",
-          "#1d625d",
-          "#21978d",
-          "#1fd1c2",
-          "#40e8da",
-          "#7fe6de",
-          "#bbece8",
-          "#ecf8f7"
+          "#020F03",
+          "#112E14",
+          "#27502B",
+          "#3E7543",
+          "#649868",
+          "#92BA93",
+          "#BCDBBD",
+          "#DFF6E0"
+        ]
+      },
+      "ok-bg": {
+        "role": "status",
+        "displayName": "OK Wash",
+        "theme": "light",
+        "canonical": "#E6F1E4",
+        "oklch": "oklch(94.6% 0.021 141)",
+        "tonalRamp": [
+          "#090C09",
+          "#232823",
+          "#41473F",
+          "#60695F",
+          "#838C82",
+          "#A9B0A8",
+          "#CDD3CC",
+          "#ECF0EB"
         ]
       },
       "warn": {
         "role": "status",
-        "displayName": "Amber",
-        "canonical": "#7a4b05",
+        "displayName": "Warn",
+        "theme": "light",
+        "canonical": "#875200",
+        "oklch": "oklch(48.8% 0.107 68)",
         "tonalRamp": [
-          "#3a2a13",
-          "#674718",
-          "#9f6919",
-          "#dd8c13",
-          "#f3a734",
-          "#edbe78",
-          "#efd9b8",
-          "#f9f4ec"
+          "#150700",
+          "#392000",
+          "#613C0A",
+          "#8B5A19",
+          "#AF7E47",
+          "#CDA67C",
+          "#E9CBAC",
+          "#FFEAD4"
         ]
       },
       "warn-bg": {
         "role": "status",
-        "displayName": "Amber Wash",
-        "canonical": "#f7e7b4",
+        "displayName": "Warn Wash",
+        "theme": "light",
+        "canonical": "#FAF0DA",
+        "oklch": "oklch(95.7% 0.031 86)",
         "tonalRamp": [
-          "#382f15",
-          "#62521d",
-          "#967a21",
-          "#d0a620",
-          "#e8c040",
-          "#e6cd7f",
-          "#ece0bb",
-          "#f8f5ec"
+          "#0D0B06",
+          "#2A261D",
+          "#4A4437",
+          "#6D6553",
+          "#908877",
+          "#B4AD9F",
+          "#D5D0C6",
+          "#F2EEE6"
         ]
       },
-      "error": {
+      "err": {
         "role": "status",
-        "displayName": "Brick",
-        "canonical": "#b42a14",
+        "displayName": "Error",
+        "theme": "light",
+        "canonical": "#AE261C",
+        "oklch": "oklch(49.2% 0.174 29)",
         "tonalRamp": [
-          "#371a15",
-          "#62271e",
-          "#963222",
-          "#cf3820",
-          "#e75841",
-          "#e68d7f",
-          "#ecc2bc",
-          "#f8eeed"
+          "#1F0000",
+          "#4B0A06",
+          "#7C1E16",
+          "#B03428",
+          "#D55F51",
+          "#EF9082",
+          "#FFBCB0",
+          "#FFE0D7"
         ]
       },
-      "error-bg": {
+      "err-bg": {
         "role": "status",
-        "displayName": "Brick Wash",
-        "canonical": "#fbe3dc",
+        "displayName": "Error Wash",
+        "theme": "light",
+        "canonical": "#FBE9E6",
+        "oklch": "oklch(94.8% 0.020 29)",
         "tonalRamp": [
-          "#371d15",
-          "#622d1e",
-          "#963c22",
-          "#cf4821",
-          "#e66742",
-          "#e59780",
-          "#ebc7bc",
-          "#f8efed"
+          "#0E0A09",
+          "#2C2423",
+          "#4D4240",
+          "#716260",
+          "#948583",
+          "#B6ABA9",
+          "#D8CFCD",
+          "#F3EDEC"
         ]
+      },
+      "info": {
+        "role": "status",
+        "displayName": "Info",
+        "theme": "light",
+        "canonical": "#45495F",
+        "oklch": "oklch(41.1% 0.037 277)",
+        "tonalRamp": [
+          "#0A0B11",
+          "#242631",
+          "#414454",
+          "#60657A",
+          "#84889D",
+          "#A9ADBE",
+          "#CDD0DE",
+          "#ECEEF8"
+        ]
+      },
+      "info-bg": {
+        "role": "status",
+        "displayName": "Info Wash",
+        "theme": "light",
+        "canonical": "#ECEDF1",
+        "oklch": "oklch(94.6% 0.005 275)",
+        "tonalRamp": [
+          "#0B0B0C",
+          "#262628",
+          "#444547",
+          "#656669",
+          "#88898C",
+          "#ADAEB0",
+          "#D0D1D3",
+          "#EEEEF0"
+        ]
+      },
+      "switch-off": {
+        "role": "neutral",
+        "displayName": "Switch Off",
+        "theme": "light",
+        "canonical": "#C9C4BB",
+        "oklch": "oklch(82.2% 0.014 82)",
+        "tonalRamp": [
+          "#0C0B09",
+          "#282622",
+          "#48453F",
+          "#6A665E",
+          "#8D8981",
+          "#B1ADA7",
+          "#D3D1CC",
+          "#F0EEEB"
+        ]
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Scrim",
+        "theme": "light",
+        "canonical": "rgba(30,28,25,.38)"
+      },
+      "toast-ground": {
+        "role": "neutral",
+        "displayName": "Toast Ground",
+        "theme": "light",
+        "canonical": "#24221F",
+        "oklch": "oklch(25.3% 0.006 78)",
+        "tonalRamp": [
+          "#0C0B0A",
+          "#272625",
+          "#464542",
+          "#686662",
+          "#8B8985",
+          "#AFAEAB",
+          "#D2D1CF",
+          "#EFEEED"
+        ]
+      },
+      "toast-text": {
+        "role": "neutral",
+        "displayName": "Toast Text",
+        "theme": "light",
+        "canonical": "#F4F2EE",
+        "oklch": "oklch(96.2% 0.006 85)",
+        "tonalRamp": [
+          "#0C0B0A",
+          "#272625",
+          "#464542",
+          "#676663",
+          "#8A8986",
+          "#AFAEAB",
+          "#D2D1CF",
+          "#EFEEED"
+        ]
+      },
+      "dark-bg": {
+        "role": "neutral",
+        "displayName": "Dark Stone Ground",
+        "theme": "dark",
+        "canonical": "#141311",
+        "oklch": "oklch(18.7% 0.004 85)",
+        "tonalRamp": [
+          "#0B0B0A",
+          "#272625",
+          "#464543",
+          "#676663",
+          "#8A8987",
+          "#AFAEAC",
+          "#D1D1CF",
+          "#EFEEED"
+        ]
+      },
+      "dark-surface": {
+        "role": "neutral",
+        "displayName": "Dark Surface",
+        "theme": "dark",
+        "canonical": "#1D1B18",
+        "oklch": "oklch(22.3% 0.006 78)",
+        "tonalRamp": [
+          "#0C0B0A",
+          "#272624",
+          "#464542",
+          "#686662",
+          "#8B8985",
+          "#AFAEAB",
+          "#D2D1CF",
+          "#EFEEED"
+        ]
+      },
+      "dark-raised": {
+        "role": "neutral",
+        "displayName": "Dark Raised",
+        "theme": "dark",
+        "canonical": "#211F1C",
+        "oklch": "oklch(24.0% 0.006 78)",
+        "tonalRamp": [
+          "#0C0B0A",
+          "#272625",
+          "#464542",
+          "#686662",
+          "#8B8985",
+          "#AFAEAB",
+          "#D2D1CF",
+          "#EFEEED"
+        ]
+      },
+      "dark-sunken": {
+        "role": "neutral",
+        "displayName": "Dark Sunken",
+        "theme": "dark",
+        "canonical": "#181715",
+        "oklch": "oklch(20.5% 0.004 85)",
+        "tonalRamp": [
+          "#0B0B0A",
+          "#272625",
+          "#464543",
+          "#676663",
+          "#8A8987",
+          "#AFAEAC",
+          "#D1D1CF",
+          "#EFEEED"
+        ]
+      },
+      "dark-hover": {
+        "role": "neutral",
+        "displayName": "Dark Hover",
+        "theme": "dark",
+        "canonical": "#25231F",
+        "oklch": "oklch(25.7% 0.008 85)",
+        "tonalRamp": [
+          "#0C0B0A",
+          "#272624",
+          "#464541",
+          "#686661",
+          "#8B8984",
+          "#AFAEAA",
+          "#D2D1CE",
+          "#EFEEEC"
+        ]
+      },
+      "dark-row-hover": {
+        "role": "neutral",
+        "displayName": "Dark Row Hover",
+        "theme": "dark",
+        "canonical": "#22201D",
+        "oklch": "oklch(24.5% 0.006 78)",
+        "tonalRamp": [
+          "#0C0B0A",
+          "#272625",
+          "#464542",
+          "#686662",
+          "#8B8985",
+          "#AFAEAB",
+          "#D2D1CF",
+          "#EFEEED"
+        ]
+      },
+      "dark-line": {
+        "role": "neutral",
+        "displayName": "Dark Line",
+        "theme": "dark",
+        "canonical": "#2E2B27",
+        "oklch": "oklch(29.1% 0.008 75)",
+        "tonalRamp": [
+          "#0C0B0A",
+          "#282624",
+          "#474541",
+          "#696561",
+          "#8C8984",
+          "#B0ADAA",
+          "#D2D1CE",
+          "#F0EEEC"
+        ]
+      },
+      "dark-line-strong": {
+        "role": "neutral",
+        "displayName": "Dark Line Strong",
+        "theme": "dark",
+        "canonical": "#433F38",
+        "oklch": "oklch(36.9% 0.013 82)",
+        "tonalRamp": [
+          "#0C0B09",
+          "#282623",
+          "#48453F",
+          "#6A665E",
+          "#8D8982",
+          "#B1ADA8",
+          "#D3D1CC",
+          "#F0EEEB"
+        ]
+      },
+      "dark-text": {
+        "role": "neutral",
+        "displayName": "Dark Text",
+        "theme": "dark",
+        "canonical": "#EEEBE5",
+        "oklch": "oklch(94.1% 0.009 85)",
+        "tonalRamp": [
+          "#0C0B0A",
+          "#272624",
+          "#474541",
+          "#686661",
+          "#8B8984",
+          "#B0AEAA",
+          "#D2D1CE",
+          "#EFEEEC"
+        ]
+      },
+      "dark-text-secondary": {
+        "role": "neutral",
+        "displayName": "Dark Text Secondary",
+        "theme": "dark",
+        "canonical": "#C6C1B8",
+        "oklch": "oklch(81.2% 0.014 82)",
+        "tonalRamp": [
+          "#0C0B09",
+          "#282622",
+          "#48453F",
+          "#6A665E",
+          "#8D8981",
+          "#B1ADA7",
+          "#D3D1CC",
+          "#F0EEEB"
+        ]
+      },
+      "dark-text-tertiary": {
+        "role": "neutral",
+        "displayName": "Dark Text Tertiary",
+        "theme": "dark",
+        "canonical": "#9D978C",
+        "oklch": "oklch(67.8% 0.017 83)",
+        "tonalRamp": [
+          "#0C0B08",
+          "#292621",
+          "#48443D",
+          "#6B655C",
+          "#8E887F",
+          "#B2ADA6",
+          "#D4D0CB",
+          "#F0EEEA"
+        ]
+      },
+      "dark-iznik-teal": {
+        "role": "primary",
+        "displayName": "Dark Iznik Teal",
+        "theme": "dark",
+        "canonical": "#3FB2A9",
+        "oklch": "oklch(69.7% 0.103 188)",
+        "tonalRamp": [
+          "#00100E",
+          "#002F2B",
+          "#00524C",
+          "#007770",
+          "#3B9B93",
+          "#79BDB6",
+          "#ABDDD7",
+          "#D4F7F3"
+        ]
+      },
+      "dark-iznik-teal-fill": {
+        "role": "primary",
+        "displayName": "Dark Iznik Teal Fill",
+        "theme": "dark",
+        "canonical": "#117A73",
+        "oklch": "oklch(52.4% 0.087 188)",
+        "tonalRamp": [
+          "#000F0D",
+          "#002E2B",
+          "#08504B",
+          "#19756E",
+          "#4C9891",
+          "#82BBB5",
+          "#B1DBD6",
+          "#D8F6F2"
+        ]
+      },
+      "dark-iznik-teal-fill-hover": {
+        "role": "primary",
+        "displayName": "Dark Iznik Teal Fill Hover",
+        "theme": "dark",
+        "canonical": "#14897F",
+        "oklch": "oklch(56.9% 0.096 186)",
+        "tonalRamp": [
+          "#00100D",
+          "#002E2A",
+          "#00514A",
+          "#00766D",
+          "#449A90",
+          "#7DBCB4",
+          "#AEDCD5",
+          "#D6F7F2"
+        ]
+      },
+      "dark-iznik-teal-weak": {
+        "role": "primary",
+        "displayName": "Dark Teal Wash",
+        "theme": "dark",
+        "canonical": "#163634",
+        "oklch": "oklch(30.8% 0.038 190)",
+        "tonalRamp": [
+          "#050D0C",
+          "#1A2A29",
+          "#334A48",
+          "#4F6D6A",
+          "#73908D",
+          "#9CB3B1",
+          "#C4D5D4",
+          "#E5F2F0"
+        ]
+      },
+      "dark-iznik-teal-ink": {
+        "role": "primary",
+        "displayName": "Dark Teal Ink",
+        "theme": "dark",
+        "canonical": "#8FDAD2",
+        "oklch": "oklch(83.7% 0.075 187)",
+        "tonalRamp": [
+          "#000F0D",
+          "#072D2A",
+          "#194F4A",
+          "#2D736D",
+          "#589690",
+          "#89B9B3",
+          "#B6DAD5",
+          "#DBF5F1"
+        ]
+      },
+      "dark-iznik-teal-ring": {
+        "role": "primary",
+        "displayName": "Dark Teal Focus Ring",
+        "theme": "dark",
+        "canonical": "rgba(63,178,169,.28)"
+      },
+      "dark-glaze-grey": {
+        "role": "secondary",
+        "displayName": "Dark Glaze Grey",
+        "theme": "dark",
+        "canonical": "#7FA6A2",
+        "oklch": "oklch(69.5% 0.043 188)",
+        "tonalRamp": [
+          "#040D0C",
+          "#192A29",
+          "#314B48",
+          "#4B6E6A",
+          "#70918D",
+          "#9AB4B1",
+          "#C2D6D4",
+          "#E4F2F0"
+        ]
+      },
+      "dark-ok": {
+        "role": "status",
+        "displayName": "Dark OK",
+        "theme": "dark",
+        "canonical": "#86CF91",
+        "oklch": "oklch(79.0% 0.114 148)",
+        "tonalRamp": [
+          "#011003",
+          "#0C2F14",
+          "#1F512A",
+          "#347642",
+          "#5D9A67",
+          "#8CBC93",
+          "#B8DCBC",
+          "#DDF7DF"
+        ]
+      },
+      "dark-ok-bg": {
+        "role": "status",
+        "displayName": "Dark OK Wash",
+        "theme": "dark",
+        "canonical": "#1B2F1D",
+        "oklch": "oklch(28.2% 0.042 147)",
+        "tonalRamp": [
+          "#070D08",
+          "#1F2A20",
+          "#3A4A3B",
+          "#586C59",
+          "#7B8F7C",
+          "#A3B3A4",
+          "#C8D5C9",
+          "#E8F1E9"
+        ]
+      },
+      "dark-warn": {
+        "role": "status",
+        "displayName": "Dark Warn",
+        "theme": "dark",
+        "canonical": "#E5B357",
+        "oklch": "oklch(79.5% 0.124 81)",
+        "tonalRamp": [
+          "#150800",
+          "#372200",
+          "#5E3E00",
+          "#885D00",
+          "#AB8132",
+          "#CAA96F",
+          "#E6CDA3",
+          "#FEECCE"
+        ]
+      },
+      "dark-warn-bg": {
+        "role": "status",
+        "displayName": "Dark Warn Wash",
+        "theme": "dark",
+        "canonical": "#33270F",
+        "oklch": "oklch(28.1% 0.042 83)",
+        "tonalRamp": [
+          "#0E0B05",
+          "#2C2619",
+          "#4D4432",
+          "#71644D",
+          "#948871",
+          "#B7AD9A",
+          "#D8D0C2",
+          "#F3EEE3"
+        ]
+      },
+      "dark-err": {
+        "role": "status",
+        "displayName": "Dark Error",
+        "theme": "dark",
+        "canonical": "#FF8A7D",
+        "oklch": "oklch(75.9% 0.144 28)",
+        "tonalRamp": [
+          "#1C0202",
+          "#46120F",
+          "#742923",
+          "#A54138",
+          "#CA685E",
+          "#E5968C",
+          "#FDC0B7",
+          "#FFE2DC"
+        ]
+      },
+      "dark-err-bg": {
+        "role": "status",
+        "displayName": "Dark Error Wash",
+        "theme": "dark",
+        "canonical": "#3A1B17",
+        "oklch": "oklch(26.5% 0.050 29)",
+        "tonalRamp": [
+          "#120807",
+          "#33211F",
+          "#573E3A",
+          "#7F5C57",
+          "#A2807A",
+          "#C3A6A2",
+          "#E1CBC8",
+          "#FAEAE8"
+        ]
+      },
+      "dark-info": {
+        "role": "status",
+        "displayName": "Dark Info",
+        "theme": "dark",
+        "canonical": "#B6BAD0",
+        "oklch": "oklch(79.3% 0.031 277)",
+        "tonalRamp": [
+          "#0A0B10",
+          "#24262F",
+          "#424452",
+          "#626577",
+          "#85889A",
+          "#AAADBC",
+          "#CED0DC",
+          "#ECEEF6"
+        ]
+      },
+      "dark-info-bg": {
+        "role": "status",
+        "displayName": "Dark Info Wash",
+        "theme": "dark",
+        "canonical": "#252733",
+        "oklch": "oklch(27.6% 0.022 277)",
+        "tonalRamp": [
+          "#0A0B0F",
+          "#25262D",
+          "#43444E",
+          "#636572",
+          "#868895",
+          "#ABADB8",
+          "#CFD0D9",
+          "#EDEEF4"
+        ]
+      },
+      "dark-switch-off": {
+        "role": "neutral",
+        "displayName": "Dark Switch Off",
+        "theme": "dark",
+        "canonical": "#4A463F",
+        "oklch": "oklch(39.6% 0.013 82)",
+        "tonalRamp": [
+          "#0C0B09",
+          "#282623",
+          "#48453F",
+          "#69665F",
+          "#8C8982",
+          "#B1ADA8",
+          "#D3D1CC",
+          "#F0EEEB"
+        ]
+      },
+      "dark-scrim": {
+        "role": "neutral",
+        "displayName": "Dark Scrim",
+        "theme": "dark",
+        "canonical": "rgba(0,0,0,.55)"
       }
     },
     "typographyMeta": {
-      "display": {
-        "displayName": "Display",
-        "purpose": "The audience count at poster scale."
-      },
       "figure": {
         "displayName": "Figure",
-        "purpose": "Slip cost columns and register sent counts."
+        "purpose": "The matching-people count; KPI values at 22px and recap values at 18px follow the same weight and tracking."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "One h1 per screen."
+        "purpose": "Page titles; 20px at 900px and below."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Section heads and the A/B verdict."
+        "purpose": "Card and empty-state titles; modal 16px, drawer 17px."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Reading text."
+        "purpose": "All copy and controls, tabular figures on."
       },
-      "button": {
-        "displayName": "Button",
-        "purpose": "Pill button labels."
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Subtitles, hints, table headers and counts in text-tertiary (12.5 to 13.5px)."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Slip column labels, table heads, consent tracks."
+        "purpose": "Field labels; drawer section labels at 12.5px 600 in sentence case."
       },
-      "code": {
-        "displayName": "Code",
-        "purpose": "Consignment numbers, ids, dates, counters, percentages."
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Literal values only: campaign numbers, counters, variant tags, preview captions."
       }
     },
     "shadows": [
       {
-        "name": "slip-rule",
-        "value": "inset 0 0 0 1.5px var(--ink)",
-        "purpose": "The send slip, an open rule chip, the secondary button."
+        "name": "sh1",
+        "value": "0 1px 2px rgba(30,28,25,.06)",
+        "dark": "0 1px 2px rgba(0,0,0,.4)",
+        "purpose": "Hairline lift on cards, secondary buttons, active nav and segmented options, step bar."
       },
       {
-        "name": "armed-rule",
-        "value": "inset 0 0 0 3px var(--ink)",
-        "purpose": "The slip while Approve awaits its confirm."
+        "name": "shpop",
+        "value": "0 16px 40px -12px rgba(30,28,25,.28), 0 2px 6px rgba(30,28,25,.08)",
+        "dark": "0 16px 40px -12px rgba(0,0,0,.7), 0 2px 6px rgba(0,0,0,.4)",
+        "purpose": "Overlays only: modal, drawer, toasts, mobile sidebar."
       },
       {
-        "name": "hairline-outline",
-        "value": "inset 0 0 0 1.5px var(--line)",
-        "purpose": "The disabled live action and the draft pill."
+        "name": "focus-ring-input",
+        "value": "0 0 0 3px var(--accent-ring)",
+        "purpose": "Focused text input and select, with a teal border."
       },
       {
-        "name": "postmark-rings",
-        "value": "inset 0 0 0 5px var(--paper), inset 0 0 0 6.5px var(--ink)",
-        "purpose": "The postmark inner ring, inside a 2px ink border."
-      },
-      {
-        "name": "focus-ring",
-        "value": "outline: 2px solid var(--ink); outline-offset: 3px",
-        "purpose": "Every :focus-visible element; fields swap it for an ink border."
+        "name": "armed",
+        "value": "0 0 0 2px var(--accent), var(--sh1)",
+        "purpose": "Composer summary while approval is armed."
       }
     ],
     "motion": [
       {
-        "name": "frank",
-        "value": "220ms cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "The postmark landing on the armed slip: rotate -4deg to -12deg, scale 1.35 to 1, fade in. None under prefers-reduced-motion."
+        "name": "ease-enter",
+        "value": "cubic-bezier(.2,.8,.2,1)",
+        "purpose": "Modal, drawer, toast and feed entrances."
       },
       {
-        "name": "ruler-fill",
-        "value": "width 0.15s",
-        "purpose": "The SMS length ruler. None under prefers-reduced-motion."
+        "name": "duration-color",
+        "value": "120ms",
+        "purpose": "Background, border and colour changes on controls."
       },
       {
-        "name": "press",
-        "value": "translateY(1px)",
-        "purpose": "Buttons on :active."
+        "name": "duration-view",
+        "value": "140ms",
+        "purpose": "Route change: fade plus 4px rise."
+      },
+      {
+        "name": "duration-modal",
+        "value": "160ms opacity / 180ms transform",
+        "purpose": "Modal fade and rise from 98% scale."
+      },
+      {
+        "name": "duration-toast",
+        "value": "220ms",
+        "purpose": "Toast enter (rise 12px) and leave (slide 24px right)."
+      },
+      {
+        "name": "duration-drawer",
+        "value": "240ms",
+        "purpose": "Drawer slide from the right."
+      },
+      {
+        "name": "duration-feed",
+        "value": "300ms",
+        "purpose": "Live feed rows drop in and reflow."
+      },
+      {
+        "name": "loop-skeleton",
+        "value": "1.4s linear infinite",
+        "purpose": "Skeleton shimmer; the sending dot pulses on 1.4s ease-in-out."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation and transition durations 0.001ms, one iteration",
+        "purpose": "Applied globally under prefers-reduced-motion: reduce; skeleton shimmer removed."
       }
     ],
     "breakpoints": [
       {
-        "name": "phone",
-        "value": "640px"
-      },
-      {
-        "name": "register-fold",
-        "value": "720px"
-      },
-      {
         "name": "stack",
-        "value": "860px"
+        "value": "1180px",
+        "purpose": "Two-column grids stack; summary stops sticking."
       },
       {
-        "name": "two-column",
-        "value": "1199px"
+        "name": "mobile",
+        "value": "900px",
+        "purpose": "Off-canvas sidebar, table row cards, composer bottom bar."
+      },
+      {
+        "name": "coarse-pointer",
+        "value": "(pointer:coarse)",
+        "purpose": "Buttons grow to 40px, small buttons 34px."
       }
-    ]
+    ],
+    "theme": {
+      "attribute": "html[data-theme]",
+      "values": [
+        "light",
+        "dark"
+      ],
+      "storageKey": "scc-theme",
+      "fallback": "prefers-color-scheme",
+      "prePaint": "inline script in web/index.html",
+      "module": "web/src/lib/theme.js"
+    }
   },
   "components": [
     {
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Ink pill for ordinary actions.",
-      "html": "<button class=\"ds-btn\">Write drafts</button>",
-      "css": ".ds-btn { font: 700 15px/1 'Figtree', system-ui, sans-serif; padding: 11px 18px; border-radius: 999px; border: 0; cursor: pointer; background: #261a28; color: #fff; } .ds-btn:hover { background: #3d2c40; } .ds-btn:active { transform: translateY(1px); } .ds-btn:focus-visible { outline: 2px solid var(--ink, #261a28); outline-offset: 3px; }"
-    },
-    {
-      "name": "Live Action Button",
-      "kind": "button",
-      "refersTo": "button-live",
-      "description": "Coral pill for the one action that can run now; hairline outline when disabled.",
-      "html": "<button class=\"ds-btn-go\">Approve and send</button> <button class=\"ds-btn-go\" disabled>Approve and send</button>",
-      "css": ".ds-btn-go { font: 700 15px/1 'Figtree', system-ui, sans-serif; padding: 11px 18px; border-radius: 999px; border: 0; cursor: pointer; padding: 14px 24px; font-size: 16px; background: #d4381d; color: #fff; } .ds-btn-go:hover:not(:disabled) { background: #b92f17; } .ds-btn-go:active:not(:disabled) { transform: translateY(1px); } .ds-btn-go:disabled { background: transparent; color: #6b5f6c; box-shadow: inset 0 0 0 1.5px #d9d1c5; cursor: not-allowed; } .ds-btn-go:focus-visible { outline: 2px solid var(--ink, #261a28); outline-offset: 3px; }"
+      "description": "The one filled action per region: approve, create, save.",
+      "html": "<button class=\"ds-btn ds-btn-p\">New campaign</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:6px;border:1px solid transparent;font:500 14px 'Albert Sans',system-ui,sans-serif;cursor:pointer;transition:background .12s,border-color .12s,color .12s}.ds-btn-p{background:var(--accent-fill,#0D6B66);color:#fff}.ds-btn-p:hover{background:var(--accent-fill-h,#0A5853)}.ds-btn:focus-visible{outline:2px solid var(--accent,#0D6B66);outline-offset:2px}.ds-btn:disabled{opacity:.5;cursor:not-allowed}"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Ink-outlined pill; inverts on hover.",
-      "html": "<button class=\"ds-btn-2\">Update audience</button>",
-      "css": ".ds-btn-2 { font: 700 15px/1 'Figtree', system-ui, sans-serif; padding: 11px 18px; border-radius: 999px; border: 0; cursor: pointer; background: transparent; color: #261a28; box-shadow: inset 0 0 0 1.5px #261a28; } .ds-btn-2:hover { background: #261a28; color: #efebe4; } .ds-btn-2:focus-visible { outline: 2px solid var(--ink, #261a28); outline-offset: 3px; }"
+      "description": "Bordered white button for every non-primary action.",
+      "html": "<button class=\"ds-btn-s\">Start from a template</button>",
+      "css": ".ds-btn-s{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:6px;border:1px solid var(--line-2,#D1CDC5);background:var(--surface,#fff);color:var(--text,#1E1C19);box-shadow:0 1px 2px rgba(30,28,25,.06);font:500 14px 'Albert Sans',system-ui,sans-serif;cursor:pointer;transition:background .12s}.ds-btn-s:hover{background:var(--hover,#F2F0EC)}.ds-btn-s:focus-visible{outline:2px solid var(--accent,#0D6B66);outline-offset:2px}"
     },
     {
-      "name": "Pill Navigation",
-      "kind": "nav",
-      "refersTo": "nav-link-current",
-      "description": "Top-bar pill links; the current page is ink.",
-      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">New campaign</a><a href=\"#\">Campaigns</a></nav>",
-      "css": ".ds-nav { display: flex; gap: 4px; background: #efebe4; padding: 8px; } .ds-nav a { font: 600 15px 'Figtree', system-ui, sans-serif; color: #261a28; text-decoration: none; padding: 9px 16px; border-radius: 999px; } .ds-nav a:hover { background: #e6e0d6; } .ds-nav a[aria-current=page] { background: #261a28; color: #efebe4; } .ds-nav a:focus-visible { outline: 2px solid var(--ink, #261a28); outline-offset: 3px; }"
-    },
-    {
-      "name": "Step Bar",
-      "kind": "custom",
-      "refersTo": "step-current",
-      "description": "Progress pills: done in aqua wash, current in ink, upcoming faded.",
-      "html": "<ol class=\"ds-steps\"><li class=\"done\">1 Brief</li><li class=\"done\">2 Audience</li><li class=\"cur\">3 Drafts</li><li>4 Approve</li></ol>",
-      "css": ".ds-steps { list-style: none; margin: 0; padding: 8px; display: flex; gap: 4px; background: #efebe4; } .ds-steps li { font: 600 14px/1 'Figtree', system-ui, sans-serif; padding: 8px 14px; border-radius: 999px; color: #6b5f6c; } .ds-steps li.done { background: #d7f5f1; color: #261a28; } .ds-steps li.cur { background: #261a28; color: #efebe4; }"
-    },
-    {
-      "name": "Status Pills",
-      "kind": "chip",
-      "refersTo": "status-pill-sending",
-      "description": "Campaign state; Sending is the one live state, aqua with ink.",
-      "html": "<span class=\"ds-pill draft\">Draft</span> <span class=\"ds-pill approved\">Approved</span> <span class=\"ds-pill scheduled\">Scheduled</span> <span class=\"ds-pill sending\">Sending</span> <span class=\"ds-pill done\">Done</span>",
-      "css": ".ds-pill { display: inline-block; font: 700 13px/1.5 'Figtree', system-ui, sans-serif; padding: 3px 12px; border-radius: 999px; } .ds-pill.draft { color: #6b5f6c; box-shadow: inset 0 0 0 1.5px #d9d1c5; } .ds-pill.approved { color: #261a28; background: #e6e0d6; } .ds-pill.scheduled { color: #261a28; background: #f7e7b4; } .ds-pill.sending { color: #261a28; background: #4edcce; } .ds-pill.done { color: #efebe4; background: #261a28; }"
-    },
-    {
-      "name": "Rule Chip",
-      "kind": "chip",
-      "refersTo": "rule-chip",
-      "description": "An audience condition read as a sentence on a white pill, with a round remove button.",
-      "html": "<div class=\"ds-chips\"><span class=\"ds-chip\"><button class=\"say\">city is İstanbul</button><button class=\"rm\" aria-label=\"Remove\">&#x2715;</button></span><span class=\"ds-chip\"><button class=\"say\">added to cart in the last 30 days</button><button class=\"rm\" aria-label=\"Remove\">&#x2715;</button></span></div>",
-      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 8px; background: #efebe4; padding: 12px; } .ds-chip { display: flex; align-items: center; gap: 2px; padding: 0 4px 0 14px; border-radius: 999px; background: #fff; font: 600 15px 'Figtree', system-ui, sans-serif; } .ds-chip .say { border: 0; background: none; padding: 8px 0; font: inherit; color: #261a28; cursor: pointer; } .ds-chip .say:hover { text-decoration: underline; text-underline-offset: 3px; } .ds-chip .rm { width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: #6b5f6c; cursor: pointer; } .ds-chip .rm:hover { color: #b42a14; background: #fbe3dc; } .ds-chip button:focus-visible { outline: 2px solid var(--ink, #261a28); outline-offset: 3px; }"
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive confirm in modals and the bulk toolbar only.",
+      "html": "<button class=\"ds-btn-d\">Delete</button>",
+      "css": ".ds-btn-d{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:6px;border:0;background:var(--err,#AE261C);color:#fff;font:500 14px 'Albert Sans',system-ui,sans-serif;cursor:pointer}.ds-btn-d:hover{background:#931E16}.ds-btn-d:focus-visible{outline:2px solid var(--accent,#0D6B66);outline-offset:2px}"
     },
     {
       "name": "Text Field",
       "kind": "input",
-      "refersTo": "field",
-      "description": "Field White with a hairline border; ink border on focus.",
-      "html": "<textarea class=\"ds-field\" rows=\"3\" placeholder=\"Describe the audience, the offer and the tone.\"></textarea>",
-      "css": ".ds-field { width: 100%; font: 400 16px/1.5 'Figtree', system-ui, sans-serif; color: #261a28; background: #fafafa; padding: 12px 14px; border: 1px solid #d9d1c5; border-radius: 6px; } .ds-field:focus { border-color: #261a28; outline: none; }"
+      "refersTo": "input",
+      "description": "36px field with teal border and ring on focus, err border when invalid.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-l\">Segment name</span><input class=\"ds-input\" placeholder=\"Istanbul SMS opt-ins\"><span class=\"ds-field-h\">Saved with the current conditions and channels.</span></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:6px;font-family:'Albert Sans',system-ui,sans-serif}.ds-field-l{font-size:13px;font-weight:600;color:var(--text,#1E1C19)}.ds-field-h{font-size:12.5px;color:var(--text-3,#686359)}.ds-input{height:36px;padding:0 10px;border:1px solid var(--line-2,#D1CDC5);border-radius:6px;background:var(--surface,#fff);color:var(--text,#1E1C19);font:14px 'Albert Sans',system-ui,sans-serif;transition:border-color .12s,box-shadow .12s}.ds-input:hover{border-color:var(--text-3,#686359)}.ds-input:focus{outline:none;border-color:var(--accent,#0D6B66);box-shadow:0 0 0 3px var(--accent-ring,rgba(13,107,102,.16))}.ds-input[aria-invalid=true]{border-color:var(--err,#AE261C)}"
     },
     {
-      "name": "Send Slip",
-      "kind": "custom",
-      "refersTo": "send-slip",
-      "description": "The ink-ruled slip with a perforated stub, punched notches and the coral Approve.",
-      "html": "<div class=\"ds-wrap\"><div class=\"ds-slip\"><dl class=\"cols\"><div><dt>Consignment</dt><dd class=\"code\">No. 0042</dd></div><div><dt>To</dt><dd><span class=\"fig\">1,284</span> people</dd></div><div><dt>SMS</dt><dd><span class=\"fig\">1,102</span> 1 part</dd></div></dl><div class=\"stub\"><button class=\"go\">Approve and send</button></div></div></div>",
-      "css": ".ds-wrap { background: #efebe4; padding: 24px; } .ds-slip { display: grid; grid-template-columns: minmax(0,1fr) auto; background: #fff; border-radius: 14px; box-shadow: inset 0 0 0 1.5px #261a28; color: #261a28; font-family: 'Figtree', system-ui, sans-serif; } .ds-slip .cols { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 0; padding: 14px 24px; } .ds-slip dt { font: 500 12px/1.3 'Red Hat Mono', ui-monospace, monospace; letter-spacing: 0.04em; text-transform: uppercase; color: #6b5f6c; } .ds-slip dd { margin: 0; font-weight: 600; white-space: nowrap; } .ds-slip .fig { font: 800 40px/0.9 'Red Hat Display', system-ui, sans-serif; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; } .ds-slip .code { font: 500 15px/40px 'Red Hat Mono', ui-monospace, monospace; } .ds-slip .stub { position: relative; display: flex; align-items: center; padding: 14px 24px; border-left: 2px dotted #261a28; } .ds-slip .stub::before, .ds-slip .stub::after { content: ''; position: absolute; left: -11px; width: 20px; height: 20px; border-radius: 50%; background: #efebe4; box-shadow: inset 0 0 0 1.5px #261a28; } .ds-slip .stub::before { top: -10px; clip-path: inset(50% 0 0 0); } .ds-slip .stub::after { bottom: -10px; clip-path: inset(0 0 50% 0); } .ds-slip .go { font: 700 16px/1 'Figtree', system-ui, sans-serif; padding: 14px 24px; border: 0; border-radius: 999px; background: #d4381d; color: #fff; cursor: pointer; } .ds-slip .go:hover { background: #b92f17; } .ds-slip .go:focus-visible { outline: 2px solid #261a28; outline-offset: 3px; }"
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Sunken sidebar; the current page lifts to a white chip with a teal icon.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m3 11 18-5v12L3 14v-3z\"/><path d=\"M11.6 16.8a3 3 0 1 1-5.8-1.6\"/></svg>Campaigns<span class=\"ds-count\">12</span></a><a href=\"#\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/></svg>Audiences</a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:2px;width:220px;padding:8px;background:var(--sunken,#EEECE8);font-family:'Albert Sans',system-ui,sans-serif}.ds-nav a{display:flex;align-items:center;gap:12px;height:36px;padding:0 10px;border-radius:6px;color:var(--text-2,#504C45);text-decoration:none;font-weight:500;font-size:14px}.ds-nav a:hover{background:var(--hover,#F2F0EC);color:var(--text,#1E1C19)}.ds-nav a[aria-current=page]{background:var(--surface,#fff);color:var(--text,#1E1C19);box-shadow:0 1px 2px rgba(30,28,25,.06),inset 0 0 0 1px var(--line,#E4E1DB)}.ds-nav a[aria-current=page] svg{color:var(--accent,#0D6B66)}.ds-nav a:focus-visible{outline:2px solid var(--accent,#0D6B66);outline-offset:2px}.ds-count{margin-left:auto;font-size:12.5px;color:var(--text-3,#686359)}"
     },
     {
-      "name": "Postmark",
-      "kind": "custom",
-      "refersTo": "postmark",
-      "description": "The round dated ink stamp; franks in 220ms, no motion under reduced motion.",
-      "html": "<div class=\"ds-pm-wrap\"><div class=\"ds-postmark\"><span>İstanbul</span><b>30 NOV 2026</b><span>No. 0042</span></div></div>",
-      "css": ".ds-pm-wrap { background: #fff; padding: 24px; } .ds-postmark { width: 112px; height: 112px; border-radius: 50%; border: 2px solid #261a28; box-shadow: inset 0 0 0 5px #efebe4, inset 0 0 0 6.5px #261a28; display: grid; place-content: center; text-align: center; color: #261a28; transform: rotate(-12deg); animation: ds-frank 220ms cubic-bezier(0.16, 1, 0.3, 1) both; } .ds-postmark b { font: 800 13px/1.1 'Red Hat Display', system-ui, sans-serif; white-space: nowrap; } .ds-postmark span { font: 500 9.5px/1.25 'Red Hat Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; } @keyframes ds-frank { from { transform: rotate(-4deg) scale(1.35); opacity: 0; } to { transform: rotate(-12deg) scale(1); opacity: 1; } } @media (prefers-reduced-motion: reduce) { .ds-postmark { animation: none; } }"
+      "name": "Status Badges",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Pill per campaign status; the sending dot pulses.",
+      "html": "<span class=\"ds-badge\"><i></i>Draft</span> <span class=\"ds-badge ds-b-warn\"><i></i>Scheduled</span> <span class=\"ds-badge ds-b-info\"><i></i>Approved</span> <span class=\"ds-badge ds-b-accent\"><i></i>Sending</span> <span class=\"ds-badge ds-b-ok\"><i></i>Done</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;font:500 12.5px 'Albert Sans',system-ui,sans-serif;background:var(--sunken,#EEECE8);color:var(--text-2,#504C45)}.ds-badge i{width:6px;height:6px;border-radius:50%;background:currentColor}.ds-b-ok{background:var(--ok-bg,#E6F1E4);color:var(--ok,#2E6A35)}.ds-b-warn{background:var(--warn-bg,#FAF0DA);color:var(--warn,#875200)}.ds-b-info{background:var(--info-bg,#ECEDF1);color:var(--info,#45495F)}.ds-b-accent{background:var(--accent-weak,#E3F0EE);color:var(--accent-ink,#09504C)}.ds-b-accent i{animation:ds-pulse 1.4s ease-in-out infinite}@keyframes ds-pulse{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.ds-b-accent i{animation:none}}"
     },
     {
-      "name": "Register Table",
+      "name": "Card",
       "kind": "card",
-      "refersTo": "sheet",
-      "description": "The ruled tracking register: mono heads, hairline rows, tabular figures, aqua progress.",
-      "html": "<table class=\"ds-reg\"><thead><tr><th>No.</th><th>Brief</th><th>Status</th><th>Done</th></tr></thead><tbody><tr><td class=\"m\">0042</td><td class=\"b\">Weekend cart reminder, İstanbul</td><td><span class=\"p\">Sending</span></td><td class=\"m\">62%<span class=\"bar\"><i style=\"width:62%\"></i></span></td></tr><tr><td class=\"m\">0041</td><td class=\"b\">New-season launch</td><td><span class=\"p d\">Done</span></td><td class=\"m\">100%<span class=\"bar\"><i style=\"width:100%\"></i></span></td></tr></tbody></table>",
-      "css": ".ds-reg { width: 100%; border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden; font: 400 15px/1.5 'Figtree', system-ui, sans-serif; color: #261a28; } .ds-reg th, .ds-reg td { text-align: left; padding: 10px; border-bottom: 1px solid #d9d1c5; vertical-align: top; } .ds-reg th { font: 500 12px 'Red Hat Mono', ui-monospace, monospace; letter-spacing: 0.04em; text-transform: uppercase; color: #6b5f6c; } .ds-reg .m { font: 500 13px 'Red Hat Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; } .ds-reg .b { font-weight: 600; } .ds-reg tbody tr:hover { background: #fafafa; } .ds-reg .bar { display: block; width: 96px; height: 6px; margin-top: 4px; border-radius: 999px; background: #e6e0d6; overflow: hidden; } .ds-reg .bar i { display: block; height: 100%; background: #4edcce; } .ds-reg .p { font: 700 13px/1.5 'Figtree', system-ui, sans-serif; padding: 3px 12px; border-radius: 999px; background: #4edcce; } .ds-reg .p.d { background: #261a28; color: #efebe4; }"
+      "refersTo": "card",
+      "description": "White card with header, body and raised footer.",
+      "html": "<section class=\"ds-card\"><header><h2>Approve</h2><p>What this send commits to</p></header><div class=\"ds-card-b\"><span class=\"ds-big\">1,284</span> people match</div><footer>Nothing is sent until you approve.</footer></section>",
+      "css": ".ds-card{max-width:320px;background:var(--surface,#fff);border:1px solid var(--line,#E4E1DB);border-radius:10px;box-shadow:0 1px 2px rgba(30,28,25,.06);font:14px/1.5 'Albert Sans',system-ui,sans-serif;color:var(--text,#1E1C19);font-feature-settings:'tnum' 1}.ds-card header{padding:16px 16px 0}.ds-card h2{margin:0;font-size:15px;font-weight:600;letter-spacing:-.005em}.ds-card header p{margin:2px 0 0;font-size:13px;color:var(--text-3,#686359)}.ds-card-b{padding:16px;color:var(--text-2,#504C45)}.ds-big{font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.1;color:var(--text,#1E1C19)}.ds-card footer{padding:12px 16px;border-top:1px solid var(--line,#E4E1DB);background:var(--raised,#FBFAF8);border-radius:0 0 10px 10px;font-size:13px;color:var(--text-3,#686359)}"
+    },
+    {
+      "name": "Step Bar",
+      "kind": "custom",
+      "description": "Composer progress: done steps get a teal disc, the current step a teal wash.",
+      "html": "<ol class=\"ds-steps\"><li class=\"done\"><button><span class=\"sn\">&#10003;</span><span>Brief</span></button></li><li><button aria-current=\"step\"><span class=\"sn\">2</span><span>Audience</span></button></li><li><button><span class=\"sn\">3</span><span>Drafts</span></button></li><li><button><span class=\"sn\">4</span><span>Approve</span></button></li></ol>",
+      "css": ".ds-steps{list-style:none;margin:0;display:flex;padding:4px;background:var(--surface,#fff);border:1px solid var(--line,#E4E1DB);border-radius:10px;box-shadow:0 1px 2px rgba(30,28,25,.06);font-family:'Albert Sans',system-ui,sans-serif}.ds-steps li{flex:1;display:flex}.ds-steps button{flex:1;display:flex;align-items:center;gap:10px;border:0;background:none;padding:8px 12px;border-radius:7px;cursor:pointer;color:var(--text-2,#504C45);font-weight:600;font-size:13.5px}.ds-steps button:hover{background:var(--hover,#F2F0EC)}.ds-steps button:focus-visible{outline:2px solid var(--accent,#0D6B66);outline-offset:2px}.ds-steps button[aria-current=step]{background:var(--accent-weak,#E3F0EE);color:var(--accent-ink,#09504C)}.ds-steps .sn{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;border:1.5px solid var(--line-2,#D1CDC5);background:var(--surface,#fff)}.ds-steps [aria-current=step] .sn{border-color:var(--accent,#0D6B66);color:var(--accent,#0D6B66)}.ds-steps .done .sn{background:var(--accent-fill,#0D6B66);border-color:var(--accent-fill,#0D6B66);color:#fff}"
+    },
+    {
+      "name": "Toast with Undo",
+      "kind": "custom",
+      "description": "Dark slab in both themes with one action and a draining teal bar.",
+      "html": "<div class=\"ds-toast\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg><p>2 campaigns deleted</p><button>Undo</button><span class=\"bar\"></span></div>",
+      "css": ".ds-toast{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;width:340px;padding:12px 8px 12px 14px;background:#24221F;color:#F4F2EE;border-radius:10px;box-shadow:0 16px 40px -12px rgba(30,28,25,.28),0 2px 6px rgba(30,28,25,.08);font:13.5px 'Albert Sans',system-ui,sans-serif}.ds-toast svg{flex:none;color:#8FD19A}.ds-toast p{flex:1;margin:0;font-weight:600}.ds-toast button{height:28px;padding:0 10px;border-radius:6px;border:1px solid #57524A;background:none;color:#fff;font:600 13px 'Albert Sans',system-ui,sans-serif;cursor:pointer}.ds-toast button:hover{background:#3A3732}.ds-toast button:focus-visible{outline:2px solid #7FD3CB;outline-offset:2px}.ds-toast .bar{position:absolute;left:0;bottom:0;height:2px;width:100%;background:#7FD3CB;transform-origin:left;animation:ds-bar 5s linear infinite}@keyframes ds-bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}"
     }
   ],
   "narrative": {
-    "northStar": "Registered Post",
-    "overview": "A campaign is a registered consignment. The composer is a counter where the marketer fills in a send slip: who it goes to, what it says, what it costs. Approving franks the slip with a round ink postmark. The campaign list and the dashboard read as the post office's tracking register: ruled rows, tabular figures, mono codes.\n\nThe ground is warm cream paper, the writing is a deep aubergine ink, and the voice is Insider-aligned (palette and faces pinned from `docs/mockups/theme.css`; never the Insider logo or name). Each screen leads with one white sheet; everything else sits directly on the cream. Depth comes from ink rules and tone, never from floating shadows. Coral appears only where the marketer can act right now, so the eye always finds the next commitment.\n\nDensity is that of a working desk: poster-scale figures where a number decides (the audience count, the sent count), and compact mono labels and codes everywhere else.",
+    "northStar": "The Quiet Console",
+    "overview": "**Creative North Star: \"The Quiet Console\"**\n\nA warm-grey operations console in the family of good B2B admin tools: a sunken sidebar, a sticky translucent top bar with breadcrumbs, and content held in white cards on a stone-coloured ground. Nothing decorates. Hierarchy comes from weight, tone and a 1px line, and depth stays shallow. The interface is meant to be read at working speed by a marketer who checks a count, a limit or a consent number and moves on.\n\nOne colour carries intent: İznik teal, the glaze of the tiles, chosen over the default SaaS blue or indigo. It marks the primary action, the current place, focus, and progress. Everything else is warm neutral, and status meaning lives in its own muted tones. Both themes are first-class. The dark theme has its own values, not an inversion, and every text pair is at least 4.5:1.\n\nAlbert Sans sets all prose and numbers, with tabular figures on by default so counts line up. Fragment Mono appears only where a value is literal: campaign numbers, character counters, variant tags, the \"writing\" indicator and preview captions.",
     "keyCharacteristics": [
-      "Cream ground, ink text, one white sheet per screen.",
-      "Coral is reserved for the one live action; aqua is a fill with ink on top.",
-      "Red Hat Display for headings and deciding figures, Figtree for reading, Red Hat Mono for slip labels, codes and table heads.",
-      "Everything interactive is a pill; sheets have 14px corners; fields have 6px.",
-      "Flat: depth is drawn with inset ink rules, a dotted perforation and punched notches.",
-      "One round, rotated ink postmark marks a franked or delivered consignment."
+      "Warm-grey neutrals (bg, surface, sunken, raised) layered by tone and a 1px line, never by colour.",
+      "One accent, İznik teal, in four roles: stroke, fill, weak wash, ink on wash.",
+      "Albert Sans for everything readable; Fragment Mono for literal values only.",
+      "Light and dark themes switched by `data-theme` on `<html>`, set before first paint.",
+      "Compact density: 34px buttons, 36px inputs and nav rows, 14px body."
     ],
     "rules": [
       {
-        "name": "The One Live Action Rule",
-        "body": "Coral marks only an action that can run now, and a screen has at most one. When that action cannot run, it drops to a transparent pill with a 1.5px hairline outline and faded-ink text; it never stays coral while disabled. The brand mark's half-coral disc is the only other coral in the build.",
+        "name": "The One Glaze Rule",
+        "body": "İznik teal is the only hue that means \"act here\", \"you are here\" or \"in progress\". No second accent, no gradient, no tinted cards. Status colours report state; they never decorate.",
         "section": "colors"
       },
       {
-        "name": "The Ink-On-Aqua Rule",
-        "body": "Aqua is a fill, never text or a hairline. Whatever sits on it is ink (9.9:1). Where \"good\" must be read as text, use Ledger Green.",
+        "name": "The Pair Rule",
+        "body": "Teal ink sits only on teal wash, and status text only on its own wash. White text sits only on `iznik-teal-fill` or `err` in light.",
         "section": "colors"
       },
       {
-        "name": "The Tabular Figures Rule",
-        "body": "Every number a marketer compares (counts, ids, dates, percentages, counters) is set with tabular numerals, in Red Hat Display when it decides and Red Hat Mono when it records.",
+        "name": "The Own Values Rule",
+        "body": "Dark is a second palette with its own values, not an inversion. A new token gets both a light and a `:root[data-theme=dark]` value, or it does not ship.",
+        "section": "colors"
+      },
+      {
+        "name": "The Literal Mono Rule",
+        "body": "Fragment Mono marks values a person might copy or compare (ids, counts against a limit, variant keys). It never sets headings or prose.",
         "section": "typography"
       },
       {
-        "name": "The Ruled-Not-Raised Rule",
-        "body": "A surface that needs emphasis gets a thicker ink rule, never a drop shadow.",
+        "name": "The Sentence Case Rule",
+        "body": "Labels, section titles and buttons are sentence case. No uppercase tracking labels above headings.",
+        "section": "typography"
+      },
+      {
+        "name": "The Two Shadows Rule",
+        "body": "At rest a surface gets the hairline or nothing. The pop shadow belongs to overlays only.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** give each screen exactly one white sheet and leave everything else on Cream Paper.",
-      "**Do** keep coral for the one action that can run now, and drop it to a hairline outline when that action is disabled.",
-      "**Do** put ink on top of aqua, and use Ledger Green when \"good\" must be read as text.",
-      "**Do** set every compared number in tabular figures: Red Hat Display 800 when it decides, Red Hat Mono when it records.",
-      "**Do** use mono uppercase 12px labels only as form and column labels (slip columns, table heads, consent tracks).",
-      "**Do** draw emphasis with inset ink rules (1.5px, 3px when armed), never with lift.",
-      "**Do** keep the postmark to franked or delivered consignments, and keep its frank to 220ms with none under reduced motion."
+      "**Do** use `iznik-teal-fill` for filled actions and `iznik-teal` for strokes, focus and progress, swapping both through the dark palette.",
+      "**Do** pair every status or selected text colour with its own wash (`ok`/`ok-bg`, `iznik-teal-ink`/`iznik-teal-weak`).",
+      "**Do** give every focusable element the 2px teal outline at 2px offset; inputs use the teal border plus the 3px ring instead.",
+      "**Do** set literal values (ids, counters, variant keys) in Fragment Mono 12.5px and everything else in Albert Sans with tabular figures.",
+      "**Do** build new screens from page header, cards, the 4px spacing scale and the two radii (6px, 10px).",
+      "**Do** keep loading, empty and error states for every list: skeleton in the real column shape, an empty block with a next action, an error block with Try again.",
+      "**Do** keep motion to 120 to 300ms with `cubic-bezier(.2,.8,.2,1)` for entrances, and let the global reduced-motion rule flatten it."
     ],
     "donts": [
-      "**Don't** use coral for decoration, headings, links, charts or a second button on the same screen.",
-      "**Don't** use aqua as text, as a hairline or as a thin chart stroke on white (1.7:1).",
-      "**Don't** add drop shadows or floating cards; the system is flat.",
-      "**Don't** use the Insider logo or name; the palette and faces are the only borrowed identity.",
-      "**Don't** put a mono label above a heading as a kicker; labels name fields and columns only.",
-      "**Don't** add a second postmark-like stamp or seal to any other surface."
+      "**Don't** introduce a second accent hue, gradients, or tinted card backgrounds.",
+      "**Don't** put the pop shadow on anything that is not an overlay.",
+      "**Don't** use uppercase tracked labels above headings, or mono for prose.",
+      "**Don't** hard-code colours in components; add a token with light and dark values.",
+      "**Don't** use status tones as series or brand colours.",
+      "**Don't** use Insider One's name, logo or marks anywhere in the UI."
+    ],
+    "knownDrift": [
+      "**Dark danger button fails contrast.** `.btn-d` puts white text on `err`, which in dark is `#FF8A7D` (2.29:1). Its hover `#931E16` is hard-coded and does not follow the theme.",
+      "**Three selection idioms.** Campaign filters use teal-wash tabs, the composer's variant and language tabs use a teal underline (`.tabs-u`), and Settings uses the segmented control. Pick by context; do not add a fourth.",
+      "**The toast countdown vanishes under reduced motion.** The `.toast-bar` override's `!important` shorthand resets its duration to zero and outranks the inline duration, so the bar drains at once instead of staying as a timer.",
+      "**Hard-coded values outside tokens:** the dark toast palette, and the phone preview's device colours (intentional, as they depict a device). Several views carry inline styles, including a ghost delete button coloured by `style=\"color: var(--err)\"` instead of a class.",
+      "**Leftovers:** `ThroughputChart.vue` is imported only by its test and still uses old aliases and a green series colour; `--r3` and `--accent-h` are defined but unused; `.verdict` is defined globally and again, differently, in `ABPanel.vue`."
     ]
   }
 }

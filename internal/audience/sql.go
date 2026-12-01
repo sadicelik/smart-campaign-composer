@@ -65,6 +65,30 @@ func Where(r Rule) (clause string, args []any) {
 // transaction reuse its connection instead of taking a second one from the pool.
 type Querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// Person is one matching user as the audience preview shows them, with consent per channel.
+type Person struct {
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+	Age       int    `json:"age"`
+	City      string `json:"city"`
+	Language  string `json:"language"`
+	SMS       bool   `json:"sms"`
+	Email     bool   `json:"email"`
+}
+
+// Sample returns up to n users who match r, in id order, so the marketer sees real matches.
+func Sample(ctx context.Context, db Querier, r Rule, n int) ([]Person, error) {
+	where, args := Where(r)
+	args = append(args, n)
+	rows, err := db.Query(ctx, fmt.Sprintf(`SELECT u.first_name, u.last_name, u.age, u.city, u.language, u.sms_opt_in, u.email_opt_in
+		FROM users u WHERE %s ORDER BY u.id LIMIT $%d`, where, len(args)), args...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Person])
 }
 
 type Counts struct {

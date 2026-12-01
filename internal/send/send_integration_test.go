@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
+	"net/mail"
 	"strings"
 	"sync"
 	"testing"
@@ -66,7 +67,7 @@ func newHarness(t *testing.T, db *pgxpool.Pool, cfg mockprovider.Config, timeout
 	t.Cleanup(srv.Close)
 	return &harness{db: db, mock: srv, workers: &send.Workers{
 		DB: db, P: send.NewHTTPProvider(srv.URL, timeout), PerChannel: 4, Lease: 5 * time.Second,
-		Limiters: map[string]*rate.Limiter{"sms": rate.NewLimiter(100, 1), "email": rate.NewLimiter(100, 1)},
+		Limiters: map[string]*rate.Limiter{"sms": rate.NewLimiter(send.RatePerChannel, 1), "email": rate.NewLimiter(send.RatePerChannel, 1)},
 		Metrics:  send.NewMetrics(),
 	}}
 }
@@ -708,5 +709,101 @@ func TestClickCursorResetsWhenProviderRestarts(t *testing.T) {
 	db.QueryRow(ctx, `SELECT count(*) FILTER (WHERE status='sent'), count(clicked_at) FROM messages WHERE campaign_id=$1`, id3).Scan(&sent, &clicked)
 	if sent <= cursor || clicked != sent {
 		t.Fatalf("after a restart with a burst: clicked %d of %d sent", clicked, sent)
+	}
+}
+
+// Settings changed mid-send never change what an approved campaign sends as.
+func TestSenderTravelsAndIsSnapshotted(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	first := store.Settings{WorkspaceName: "W", SMSSender: "FIRST", EmailFromName: "First", EmailFromAddress: "a@first.example.com"}
+	if _, err := store.PutSettings(ctx, db, first); err != nil {
+		t.Fatal(err)
+	}
+	id, v, _ := draftCampaign(t, db, 120)
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	second := first
+	second.SMSSender, second.EmailFromName = "SECOND", "Second"
+	if _, err := store.PutSettings(ctx, db, second); err != nil {
+		t.Fatal(err)
+	}
+	h := newHarness(t, db, mockprovider.Config{}, 2*time.Second)
+	h.runUntilDone(t, id, 30*time.Second)
+
+	var smsSent, emailSent int
+	db.QueryRow(ctx, `SELECT count(*) FILTER (WHERE channel='sms'), count(*) FILTER (WHERE channel='email') FROM messages WHERE campaign_id=$1 AND status='sent'`, id).Scan(&smsSent, &emailSent)
+	s := h.stats(t)
+	if s.BySender["sms:FIRST"] != smsSent || s.BySender["email:"+(&mail.Address{Name: "First", Address: "a@first.example.com"}).String()] != emailSent || smsSent == 0 || emailSent == 0 {
+		t.Fatalf("by_sender = %v, sent sms=%d email=%d", s.BySender, smsSent, emailSent)
+	}
+	for k := range s.BySender {
+		if strings.Contains(k, "SECOND") || strings.Contains(k, "Second") {
+			t.Fatalf("message sent with the edited sender: %s", k)
+		}
+	}
+	assertNoDuplicates(t, s)
+}
+
+// A campaign approved before migration 005 has no snapshot; the backfill gives it the default sender.
+func TestPreMigrationCampaignStillSends(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, eligible := draftCampaign(t, db, 60, "sms")
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	db.Exec(ctx, `UPDATE campaigns SET sender=NULL WHERE id=$1`, id)
+	if _, err := db.Exec(ctx, store.BackfillSenderSQL); err != nil {
+		t.Fatal(err)
+	}
+	h := newHarness(t, db, mockprovider.Config{}, 2*time.Second)
+	h.runUntilDone(t, id, 30*time.Second)
+	if s := h.stats(t); s.BySender["sms:SHOP"] != eligible {
+		t.Fatalf("by_sender = %v, want sms:SHOP=%d", s.BySender, eligible)
+	}
+}
+
+// A campaign with no sender snapshot (approved by an older binary after migration 005)
+// sends as the current settings on both channels, never as an empty or broken sender.
+func TestNullSenderFallsBackToSettings(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, _ := draftCampaign(t, db, 80)
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	db.Exec(ctx, `UPDATE campaigns SET sender=NULL WHERE id=$1`, id)
+	h := newHarness(t, db, mockprovider.Config{}, 2*time.Second)
+	h.runUntilDone(t, id, 30*time.Second)
+	var smsSent, emailSent, failed int
+	db.QueryRow(ctx, `SELECT count(*) FILTER (WHERE channel='sms' AND status='sent'), count(*) FILTER (WHERE channel='email' AND status='sent'),
+		count(*) FILTER (WHERE status='failed') FROM messages WHERE campaign_id=$1`, id).Scan(&smsSent, &emailSent, &failed)
+	s := h.stats(t)
+	if failed != 0 || s.BySender["sms:SHOP"] != smsSent || s.BySender["email:"+(&mail.Address{Name: "Shop", Address: "news@shop.example.com"}).String()] != emailSent {
+		t.Fatalf("failed=%d by_sender=%v sms=%d email=%d", failed, s.BySender, smsSent, emailSent)
+	}
+}
+
+// The email sender is built as a proper address, so a display name cannot smuggle in a second address.
+func TestEmailSenderIsAQuotedAddress(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	odd := store.Settings{WorkspaceName: "W", SMSSender: "SHOP", EmailFromName: "Shop, Inc <x@evil.com>", EmailFromAddress: "news@shop.example.com"}
+	if _, err := store.PutSettings(ctx, db, odd); err != nil {
+		t.Fatal(err)
+	}
+	id, v, _ := draftCampaign(t, db, 60, "email")
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	h := newHarness(t, db, mockprovider.Config{}, 2*time.Second)
+	h.runUntilDone(t, id, 30*time.Second)
+	for k := range h.stats(t).BySender {
+		a, err := mail.ParseAddress(strings.TrimPrefix(k, "email:"))
+		if err != nil || a.Address != "news@shop.example.com" || a.Name != "Shop, Inc <x@evil.com>" {
+			t.Fatalf("sender %q parsed as %+v, %v", k, a, err)
+		}
 	}
 }

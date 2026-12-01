@@ -44,23 +44,25 @@ const emit = defineEmits(['update:person'])
 </template>
 
 <style scoped>
-.stage { background: var(--cream-2); border-radius: var(--radius-card); padding: 20px; display: grid; gap: 12px; justify-items: center; }
-.person { justify-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; }
-.person input { font: inherit; color: var(--ink); width: 11ch; padding: 4px 10px; border: 0; border-radius: 999px; background: var(--panel); }
-.caption { justify-self: start; margin: 0; color: var(--muted); font-size: 13px; }
+/* Follows the design-20 preview: a dark phone with the SMS bubble, then a mail window. */
+.stage { display: grid; gap: var(--s3); justify-items: center; }
+.person { justify-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--text-3); font-size: 13px; }
+.person input { font: inherit; color: var(--text); width: 10ch; height: 28px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--surface); }
+.caption { justify-self: start; margin: 0; color: var(--text-3); font-size: 12.5px; }
 figure { margin: 0; }
-.phone-wrap { display: grid; gap: 6px; justify-items: center; }
-.phone-wrap figcaption { color: var(--muted); font: 500 12px var(--mono); }
-.phone { width: 248px; background: var(--ink); border-radius: 36px; padding: 10px; }
-.screen { background: var(--field); border-radius: 27px; min-height: 150px; padding: 18px 12px; } /* sized to the message, no empty lower half */
-.bubble { margin: 0; background: var(--bubble); padding: 10px 12px; border-radius: 18px 18px 18px 4px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.inbox { justify-self: stretch; background: var(--panel); border-radius: var(--radius-card); padding: 12px 14px; /* flat: only cards are raised */ display: grid; gap: 6px; }
+.phone-wrap { display: grid; gap: 6px; justify-items: center; width: 100%; }
+.phone-wrap figcaption { color: var(--text-3); font: 12px var(--mono); }
+.phone { width: 100%; max-width: 260px; background: #1E1C19; border-radius: 30px; padding: 9px; box-shadow: var(--sh1); }
+.screen { background: #F3F1ED; border-radius: 22px; min-height: 180px; padding: 16px 12px; display: flex; flex-direction: column; justify-content: flex-end; }
+:root[data-theme=dark] .screen { background: #2A2825; }
+.bubble { margin: 0; align-self: flex-start; max-width: 92%; background: #fff; color: #1E1C19; border: 1px solid #E2DED6; padding: 8px 11px; border-radius: 16px 16px 16px 4px; font-size: 13px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+:root[data-theme=dark] .bubble { background: #33302C; color: var(--text); border-color: #3D3A35; }
+.inbox { justify-self: stretch; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r2); padding: 12px 14px; display: grid; gap: 6px; }
 .inbox p { margin: 0; }
-.meta { color: var(--muted); font-size: 13px; }
-.subject { font: 700 17px/1.3 var(--head); }
-.body { white-space: pre-wrap; max-height: 40vh; overflow: auto; }
-.placeholder .phone, .placeholder .inbox { opacity: 0.35; }
+.meta { color: var(--text-3); font-size: 12.5px; }
+.subject { font-size: 15px; font-weight: 600; line-height: 1.35; }
+.body { white-space: pre-wrap; font-size: 13.5px; line-height: 1.55; max-height: 260px; overflow: auto; }
+.placeholder .phone, .placeholder .inbox { opacity: 0.4; }
 .placeholder .inbox { min-height: 120px; }
-.placeholder .screen { min-height: 200px; }
-.empty { margin: 0; color: var(--muted); }
+.empty { margin: 0; color: var(--text-3); font-size: 13px; }
 </style>

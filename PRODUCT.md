@@ -90,7 +90,7 @@ Recipients are 5,000 seeded fake users. Sends go to a mock provider that injects
 
 **Name:** Smart Campaign Composer.
 
-**Identity:** Insider-aligned (decided by the user on 2026-11-30, replacing the earlier neutral identity). The palette and fonts come from `docs/mockups/theme.css`: cream ground, ink, a coral action colour, aqua fills, Red Hat Display and Figtree. Insider One's logo, name and trademarks are still never used, and the product must not claim to be an official Insider One product.
+**Identity:** a calm B2B console after `design-lab/20-enterprise-console.html` (decided by the user on 2026-12-01, replacing the Insider-aligned "Registered post" look). Warm-grey neutrals with one İznik-tile teal accent, Albert Sans with Fragment Mono for figures, light and dark themes. The interface is English only; message copy stays Turkish and English per recipient. Insider One's logo, name and trademarks are never used, and the product must not claim to be an official Insider One product.
 
 ## Evidence on Hand
 

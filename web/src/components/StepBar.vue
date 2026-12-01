@@ -1,31 +1,38 @@
 <script setup>
-// Where the marketer is in the flow. Progress only: not clickable, and Approve is never done here
-// because approving leaves the composer.
-import { computed } from 'vue'
-
-const props = defineProps({ done: { type: Object, required: true } }) // { brief, audience, drafts }
+// The four steps of the composer. Only the current step is on screen; the later steps
+// open once the campaign exists.
+defineProps({
+  current: { type: String, required: true },
+  done: { type: Object, required: true }, // { brief, audience, drafts }
+  canGo: { type: Function, required: true },
+})
+defineEmits(['go'])
 const steps = [
-  { key: 'brief', name: 'Brief' },
-  { key: 'audience', name: 'Audience' },
-  { key: 'drafts', name: 'Drafts' },
-  { key: 'approve', name: 'Approve' },
+  { key: 'brief', name: 'Brief', hint: 'The intent' },
+  { key: 'audience', name: 'Audience', hint: 'Who gets it' },
+  { key: 'drafts', name: 'Drafts', hint: 'What they read' },
+  { key: 'approve', name: 'Approve', hint: 'Send or schedule' },
 ]
-const current = computed(() => steps.findIndex((s) => !props.done[s.key]))
 </script>
 
 <template>
-  <ol class="steps" :aria-label="`Step ${current + 1} of 4: ${steps[current].name}`">
-    <li v-for="(s, i) in steps" :key="s.key" :class="{ done: done[s.key], current: i === current }">
-      {{ i + 1 }} {{ s.name }}<svg v-if="done[s.key]" class="tick" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="m3 8.5 3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+  <ol class="stepbar steps" aria-label="Campaign steps">
+    <li v-for="(s, i) in steps" :key="s.key" :class="{ done: done[s.key] && current !== s.key }">
+      <button type="button" :aria-current="current === s.key ? 'step' : null" :disabled="!canGo(s.key)" @click="$emit('go', s.key)">
+        <span class="sn" aria-hidden="true">
+          <svg v-if="done[s.key] && current !== s.key" viewBox="0 0 24 24" width="13" height="13"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <template v-else>{{ i + 1 }}</template>
+        </span>
+        <span style="min-width: 0"><span class="sl">{{ s.name }}</span><span class="ss">{{ s.hint }}</span></span>
+      </button>
     </li>
   </ol>
 </template>
 
 <style scoped>
-.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.steps li { font: 600 14px/1 var(--body); padding: 8px 14px; border-radius: 999px; color: var(--muted); }
-.steps li.done { background: var(--aqua-wash); color: var(--ink); }
-.steps li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.steps li.current { background: var(--ink); color: var(--paper); } /* ink = where to act */
-@media (max-width: 640px) { .steps { flex-wrap: nowrap; gap: 2px; } .steps li { padding: 6px 9px; font-size: 13px; gap: 4px; } }
+.steps { list-style: none; }
+.steps li { flex: 1; min-width: 0; display: flex; }
+.steps button { width: 100%; }
+.ss { display: block; }
+@media (max-width: 900px) { .ss { display: none; } .steps button { padding: 6px 8px; gap: 6px; } }
 </style>

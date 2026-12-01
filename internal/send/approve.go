@@ -120,7 +120,10 @@ func Approve(ctx context.Context, db *pgxpool.Pool, campaignID int64, version in
 		}
 		created += int(tag.RowsAffected())
 	}
-	if _, err := tx.Exec(ctx, `UPDATE campaigns SET status=$2, send_at=$3, version=version+1, approved_at=now() WHERE id=$1`,
+	// The sender is snapshotted here: editing Settings later never changes an approved send.
+	if _, err := tx.Exec(ctx, `UPDATE campaigns SET status=$2, send_at=$3, version=version+1, approved_at=now(),
+		sender=(SELECT jsonb_build_object('sms_sender', sms_sender, 'email_from_name', email_from_name, 'email_from_address', email_from_address) FROM settings)
+		WHERE id=$1`,
 		campaignID, newStatus, due); err != nil {
 		return 0, err
 	}

@@ -2,7 +2,9 @@ package store
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"net/mail"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -22,6 +24,8 @@ type Message struct {
 	LeaseToken       string
 	Consent          bool   // the user's consent for this channel at claim time
 	Variant          string // "a" or "b"
+	SenderJSON       []byte // the campaign's sender snapshot, or the current settings when it has none
+	From             string `db:"-"` // derived from SenderJSON: SMS sender ID, or a quoted "Name <address>" for email
 }
 
 // ClaimBatch leases up to n due messages of one channel. SKIP LOCKED lets many
@@ -41,7 +45,10 @@ func ClaimBatch(ctx context.Context, db *pgxpool.Pool, channel string, n int, le
 			FROM due WHERE m.id = due.id
 			RETURNING m.id, m.campaign_id, m.channel, m.recipient, m.subject, m.body, m.attempts, m.throttle_attempts, m.lease_token::text,
 				(SELECT CASE m.channel WHEN 'sms' THEN u.sms_opt_in ELSE u.email_opt_in END FROM users u WHERE u.id = m.user_id),
-				m.variant
+				m.variant,
+				-- No snapshot (approved by an older binary): fall back to the current settings, never to an empty sender.
+				(SELECT COALESCE(c.sender, (SELECT jsonb_build_object('sms_sender', sms_sender, 'email_from_name', email_from_name,
+					'email_from_address', email_from_address) FROM settings)) FROM campaigns c WHERE c.id = m.campaign_id)
 		), started AS (
 			UPDATE campaigns SET status = 'sending'
 			WHERE status IN ('approved', 'scheduled') AND id IN (SELECT campaign_id FROM claimed)
@@ -50,7 +57,22 @@ func ClaimBatch(ctx context.Context, db *pgxpool.Pool, channel string, n int, le
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[Message])
+	ms, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Message])
+	for i := range ms {
+		ms[i].From = senderFor(ms[i].Channel, ms[i].SenderJSON)
+	}
+	return ms, err
+}
+
+// senderFor turns a sender snapshot into what the provider gets. The email form is built by
+// net/mail, so a display name is quoted (or RFC 2047-encoded) and can never add an address.
+func senderFor(channel string, raw []byte) string {
+	var s Sender
+	json.Unmarshal(raw, &s)
+	if channel == "sms" {
+		return s.SMSSender
+	}
+	return (&mail.Address{Name: s.EmailFromName, Address: s.EmailFromAddress}).String()
 }
 
 // ErrLeaseLost means another worker reclaimed the row after this worker's lease expired.
