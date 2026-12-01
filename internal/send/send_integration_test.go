@@ -66,7 +66,7 @@ func newHarness(t *testing.T, db *pgxpool.Pool, cfg mockprovider.Config, timeout
 	t.Cleanup(srv.Close)
 	return &harness{db: db, mock: srv, workers: &send.Workers{
 		DB: db, P: send.NewHTTPProvider(srv.URL, timeout), PerChannel: 4, Lease: 5 * time.Second,
-		Limiters: map[string]*rate.Limiter{"sms": rate.NewLimiter(100, 1), "email": rate.NewLimiter(100, 1)},
+		Limiters: map[string]*rate.Limiter{"sms": rate.NewLimiter(send.RatePerChannel, 1), "email": rate.NewLimiter(send.RatePerChannel, 1)},
 		Metrics:  send.NewMetrics(),
 	}}
 }
