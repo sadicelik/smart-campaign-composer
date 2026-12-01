@@ -36,7 +36,7 @@ func stats(t *testing.T, srv *httptest.Server) Stats {
 	return s
 }
 
-const sms = `{"to":"+905550000001","body":"Merhaba"}`
+const sms = `{"to":"+905550000001","from":"SHOP","body":"Merhaba"}`
 
 func TestDuplicateKeyDeliversOnce(t *testing.T) {
 	srv := httptest.NewServer(New(Config{}))
@@ -60,6 +60,21 @@ func TestMissingKeyOrBadBody(t *testing.T) {
 	}
 	if r := post(t, srv, "/email", "k", `{"to":"a@example.com","body":"x"}`); r.StatusCode != 400 {
 		t.Fatalf("email without subject: status = %d", r.StatusCode)
+	}
+}
+
+// Every message names its sender, like a real provider requires; the stats count them.
+func TestMissingFromRejected(t *testing.T) {
+	srv := httptest.NewServer(New(Config{}))
+	defer srv.Close()
+	if r := post(t, srv, "/sms", "k1", `{"to":"+905550000001","body":"x"}`); r.StatusCode != 400 {
+		t.Fatalf("no from: status = %d", r.StatusCode)
+	}
+	if r := post(t, srv, "/sms", "k2", sms); r.StatusCode != 202 {
+		t.Fatalf("with from: status = %d", r.StatusCode)
+	}
+	if s := stats(t, srv); s.BySender["sms:SHOP"] != 1 {
+		t.Fatalf("by_sender = %v", s.BySender)
 	}
 }
 
@@ -139,7 +154,7 @@ func events(t *testing.T, srv *httptest.Server, after int) []Event {
 }
 
 func tagged(campaign, variant string) string {
-	return `{"to":"+905550000001","body":"Merhaba","tags":{"campaign":"` + campaign + `","variant":"` + variant + `"}}`
+	return `{"to":"+905550000001","from":"SHOP","body":"Merhaba","tags":{"campaign":"` + campaign + `","variant":"` + variant + `"}}`
 }
 
 func TestClickRateStablePerVariant(t *testing.T) {

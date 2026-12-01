@@ -22,6 +22,7 @@ type Message struct {
 	LeaseToken       string
 	Consent          bool   // the user's consent for this channel at claim time
 	Variant          string // "a" or "b"
+	From             string // the campaign's sender snapshot: SMS sender ID, or "Name <address>" for email
 }
 
 // ClaimBatch leases up to n due messages of one channel. SKIP LOCKED lets many
@@ -41,7 +42,10 @@ func ClaimBatch(ctx context.Context, db *pgxpool.Pool, channel string, n int, le
 			FROM due WHERE m.id = due.id
 			RETURNING m.id, m.campaign_id, m.channel, m.recipient, m.subject, m.body, m.attempts, m.throttle_attempts, m.lease_token::text,
 				(SELECT CASE m.channel WHEN 'sms' THEN u.sms_opt_in ELSE u.email_opt_in END FROM users u WHERE u.id = m.user_id),
-				m.variant
+				m.variant,
+				(SELECT COALESCE(CASE m.channel WHEN 'sms' THEN c.sender->>'sms_sender'
+					ELSE format('%s <%s>', c.sender->>'email_from_name', c.sender->>'email_from_address') END, '')
+				 FROM campaigns c WHERE c.id = m.campaign_id)
 		), started AS (
 			UPDATE campaigns SET status = 'sending'
 			WHERE status IN ('approved', 'scheduled') AND id IN (SELECT campaign_id FROM claimed)

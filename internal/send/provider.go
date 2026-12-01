@@ -26,7 +26,7 @@ func NewHTTPProvider(baseURL string, timeout time.Duration) Provider {
 }
 
 func (p *httpProvider) Send(ctx context.Context, m store.Message) Outcome {
-	payload := map[string]any{"to": m.Recipient, "body": m.Body,
+	payload := map[string]any{"to": m.Recipient, "from": m.From, "body": m.Body,
 		// Metadata, like real providers' tags; the mock uses it to simulate clicks per variant.
 		"tags": map[string]string{"campaign": strconv.FormatInt(m.CampaignID, 10), "variant": m.Variant}}
 	if m.Subject != nil {

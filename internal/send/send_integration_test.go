@@ -710,3 +710,56 @@ func TestClickCursorResetsWhenProviderRestarts(t *testing.T) {
 		t.Fatalf("after a restart with a burst: clicked %d of %d sent", clicked, sent)
 	}
 }
+
+// Settings changed mid-send never change what an approved campaign sends as.
+func TestSenderTravelsAndIsSnapshotted(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	first := store.Settings{WorkspaceName: "W", SMSSender: "FIRST", EmailFromName: "First", EmailFromAddress: "a@first.example.com"}
+	if _, err := store.PutSettings(ctx, db, first); err != nil {
+		t.Fatal(err)
+	}
+	id, v, _ := draftCampaign(t, db, 120)
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	second := first
+	second.SMSSender, second.EmailFromName = "SECOND", "Second"
+	if _, err := store.PutSettings(ctx, db, second); err != nil {
+		t.Fatal(err)
+	}
+	h := newHarness(t, db, mockprovider.Config{}, 2*time.Second)
+	h.runUntilDone(t, id, 30*time.Second)
+
+	var smsSent, emailSent int
+	db.QueryRow(ctx, `SELECT count(*) FILTER (WHERE channel='sms'), count(*) FILTER (WHERE channel='email') FROM messages WHERE campaign_id=$1 AND status='sent'`, id).Scan(&smsSent, &emailSent)
+	s := h.stats(t)
+	if s.BySender["sms:FIRST"] != smsSent || s.BySender["email:First <a@first.example.com>"] != emailSent || smsSent == 0 || emailSent == 0 {
+		t.Fatalf("by_sender = %v, sent sms=%d email=%d", s.BySender, smsSent, emailSent)
+	}
+	for k := range s.BySender {
+		if strings.Contains(k, "SECOND") || strings.Contains(k, "Second") {
+			t.Fatalf("message sent with the edited sender: %s", k)
+		}
+	}
+	assertNoDuplicates(t, s)
+}
+
+// A campaign approved before migration 005 has no snapshot; the backfill gives it the default sender.
+func TestPreMigrationCampaignStillSends(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	id, v, eligible := draftCampaign(t, db, 60, "sms")
+	if _, err := send.Approve(ctx, db, id, v, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	db.Exec(ctx, `UPDATE campaigns SET sender=NULL WHERE id=$1`, id)
+	if _, err := db.Exec(ctx, store.BackfillSenderSQL); err != nil {
+		t.Fatal(err)
+	}
+	h := newHarness(t, db, mockprovider.Config{}, 2*time.Second)
+	h.runUntilDone(t, id, 30*time.Second)
+	if s := h.stats(t); s.BySender["sms:SHOP"] != eligible {
+		t.Fatalf("by_sender = %v, want sms:SHOP=%d", s.BySender, eligible)
+	}
+}
