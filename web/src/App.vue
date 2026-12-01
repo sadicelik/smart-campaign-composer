@@ -13,8 +13,8 @@ import UiEmptyState from './components/ui/UiEmptyState.vue'
 
 const views = {
   compose: defineAsyncComponent(() => import('./views/Composer.vue')),
-  campaigns: defineAsyncComponent(() => import('./views/Campaigns.vue')),
-  campaign: defineAsyncComponent(() => import('./views/Campaigns.vue')),
+  campaigns: defineAsyncComponent(() => import('./views/CampaignsView.vue')),
+  campaign: defineAsyncComponent(() => import('./views/CampaignsView.vue')),
   send: defineAsyncComponent(() => import('./views/Dashboard.vue')),
 }
 const titles = { compose: 'Composer', campaigns: 'Campaigns', campaign: 'Campaigns', send: 'Live send', segments: 'Audiences', templates: 'Templates', settings: 'Settings' }
@@ -57,7 +57,7 @@ onMounted(async () => {
       </header>
       <MockBanner />
       <main id="main" class="content">
-        <component :is="views[route.name]" v-if="views[route.name]" :id="route.id ?? undefined" :key="hash" :params="route.params" />
+        <component :is="views[route.name]" v-if="views[route.name]" :id="route.id ?? undefined" :key="route.name === 'campaign' || route.name === 'campaigns' ? 'campaigns' : hash" :params="route.params" />
         <UiEmptyState v-else icon="activity" :title="titles[route.name]" body="This section is on its way." />
       </main>
     </div>
