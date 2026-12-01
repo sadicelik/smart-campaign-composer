@@ -19,6 +19,7 @@ const sel = ref(null) // { id|null, name, rule, count }
 const name = ref('')
 const nameError = ref('')
 const counting = ref(false)
+const staged = ref(false) // chip edits not applied with "Update audience" yet
 const confirmDel = ref(false)
 const blank = () => ({ conditions: [], channels: ['sms', 'email'], unsupported: [] })
 const fmt = (n) => (n ?? 0).toLocaleString('en-US')
@@ -117,11 +118,12 @@ async function remove() {
             <input id="seg-name" v-model="name" class="input" maxlength="60" :aria-invalid="!!nameError" />
             <p v-if="nameError" class="field-e" data-test="seg-error">{{ nameError }}</p>
           </div>
-          <RuleChips :rule="sel.rule" :busy="counting" @apply="recount" />
+          <RuleChips :rule="sel.rule" :busy="counting" @apply="recount" @dirty="staged = $event" />
           <p class="seg-count num" data-test="seg-count" aria-live="polite">{{ countText }}</p>
+          <p v-if="staged" class="field-h">Update the audience to save.</p>
         </div>
         <template #foot>
-          <button type="button" class="btn btn-p" data-test="seg-save" :disabled="!name.trim()" @click="save">Save segment</button>
+          <button type="button" class="btn btn-p" data-test="seg-save" :disabled="!name.trim() || staged" @click="save">Save segment</button>
           <button v-if="sel.id" type="button" class="btn btn-s" data-test="seg-use" @click="useIt">Use in a campaign</button>
           <button v-if="sel.id" type="button" class="btn btn-g" style="margin-left: auto; color: var(--err)" @click="confirmDel = true"><UiIcon name="trash" />Delete</button>
         </template>

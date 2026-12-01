@@ -135,7 +135,7 @@ func TestSettingsAPI(t *testing.T) {
 	set := s["settings"].(map[string]any)
 	valid := map[string]any{"workspace_name": set["workspace_name"], "sms_sender": "MARKA", "email_from_name": "Marka", "email_from_address": "hi@marka.example.com"}
 
-	for field, bad := range map[string]any{"sms_sender": "1BAD", "email_from_address": "a@gmail.com"} {
+	for field, bad := range map[string]any{"sms_sender": "1BAD", "email_from_address": "a@gmail.com", "email_from_name": "Shop\r\nBcc: x@evil.com", "workspace_name": "W\u0000"} {
 		in := map[string]any{}
 		for k, v := range valid {
 			in[k] = v

@@ -53,6 +53,15 @@ describe('SegmentsView', () => {
     expect(w.get('[data-test=seg-error]').text()).toBe('That name is already used.')
   })
 
+  it('will not save while rule edits are staged', async () => {
+    const w = mountView()
+    await flushPromises()
+    await w.get('[data-test=seg-3]').trigger('click')
+    await w.findComponent({ name: 'RuleChips' }).vm.$emit('dirty', true)
+    expect(w.get('[data-test=seg-save]').attributes('disabled')).toBeDefined()
+    expect(w.text()).toContain('Update the audience to save')
+  })
+
   it('uses a segment in a new campaign', async () => {
     const w = mountView()
     await flushPromises()

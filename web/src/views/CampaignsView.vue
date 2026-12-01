@@ -74,6 +74,7 @@ function remove(ids) {
   picked.value = new Set()
   if (ids.includes(props.id)) location.hash = '#/campaigns'
   const token = schedule(ids, {
+    onDeleted: (gone) => (rows.value = rows.value.filter((c) => !gone.includes(c.id))),
     onKept: (kept) => toast.push({ text: `${plural(kept.length, 'campaign')} ${kept.length === 1 ? 'was' : 'were'} kept`, body: 'It is no longer a draft or finished, or the delete failed.', tone: 'error' }),
   })
   toast.push({ text: `${plural(ids.length, 'campaign')} deleted`, action: { label: 'Undo', run: () => undo(token) }, ms: 6000 })

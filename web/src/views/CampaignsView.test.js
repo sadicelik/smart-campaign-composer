@@ -94,6 +94,24 @@ describe('CampaignsView', () => {
     expect(api.deleteCampaigns).toHaveBeenCalledWith([9])
   })
 
+  it('a deleted row stays gone after the delete commits', async () => {
+    const w = mountView()
+    await flushPromises()
+    await w.get('[aria-label="Delete: Taslak"]').trigger('click')
+    await vi.advanceTimersByTimeAsync(6000)
+    await flushPromises()
+    expect(rows(w)).toHaveLength(2)
+  })
+
+  it('a pending delete still commits after the view is closed', async () => {
+    const w = mountView()
+    await flushPromises()
+    await w.get('[aria-label="Delete: Taslak"]').trigger('click')
+    w.unmount()
+    await vi.advanceTimersByTimeAsync(6000)
+    expect(api.deleteCampaigns).toHaveBeenCalledWith([9])
+  })
+
   it('undo brings the row back and deletes nothing', async () => {
     const w = mountView()
     await flushPromises()

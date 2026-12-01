@@ -533,6 +533,23 @@ describe('Composer workspace features', () => {
     expect(w.find('[data-test=confirm-who]').exists()).toBe(false)
   })
 
+  it('stays paused while focus is inside, even when the pointer leaves', async () => {
+    const w = await ready()
+    await approveButton(w).trigger('click')
+    await w.get('footer').trigger('focusin')
+    await w.get('footer').trigger('mouseenter')
+    await w.get('footer').trigger('mouseleave')
+    await vi.advanceTimersByTimeAsync(10000)
+    expect(w.find('[data-test=confirm-who]').exists()).toBe(true)
+  })
+
+  it('cannot save the audience as a segment while rule edits are staged', async () => {
+    const w = await ready()
+    w.findComponent({ name: 'RuleChips' }).vm.$emit('dirty', true)
+    await flushPromises()
+    expect(w.get('[data-test=save-segment]').attributes('disabled')).toBeDefined()
+  })
+
   it("applying a segment keeps the campaign's channels", async () => {
     api.segments.list.mockResolvedValue([{ id: 5, name: 'İzmir', rule: segRule, count: { total: 1, sms: 1, email: 1 } }])
     const w = await ready({ rule: { conditions: [], channels: ['sms'], unsupported: [] } })

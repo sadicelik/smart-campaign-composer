@@ -350,18 +350,19 @@ function cancelConfirm() {
   clearTimeout(confirmTimer)
 }
 // The 8 s window pauses while the approve area has focus or the pointer: reading the recap never times out.
-let holding = false
+// Focus and pointer are tracked apart: the pointer leaving must not restart the timer while focus stays inside.
+const held = { focus: false, pointer: false }
 function armTimer() {
   clearTimeout(confirmTimer)
-  if (holding) return
+  if (held.focus || held.pointer) return
   confirmTimer = setTimeout(() => {
     cancelConfirm()
     timedOut.value = true
   }, 8000)
 }
-function hold(on) {
-  holding = on
-  if (confirming.value) on ? clearTimeout(confirmTimer) : armTimer()
+function hold(kind, on) {
+  held[kind] = on
+  if (confirming.value) armTimer()
 }
 function onApprove() {
   if (!confirming.value) {
@@ -530,7 +531,8 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
                 <option v-for="sg in segments" :key="sg.id" :value="sg.id">{{ sg.name }}</option>
               </select>
             </label>
-            <button type="button" class="btn btn-sm btn-g" data-test="save-segment" @click="segOpen = true"><UiIcon name="bookmark" :size="14" />Save as segment</button>
+            <button type="button" class="btn btn-sm btn-g" data-test="save-segment" :disabled="ruleDirty"
+              :title="ruleDirty ? 'Update the audience first' : null" @click="segOpen = true"><UiIcon name="bookmark" :size="14" />Save as segment</button>
           </div>
           <div v-if="regenerate" class="notice">
             <p>The audience now has different languages than the drafts.</p>
@@ -608,7 +610,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
       </div>
 
       <footer v-if="campaign" id="step-approve" class="card summary" :class="{ armed: confirming }" data-test="summary"
-        @keydown.esc="cancelConfirm" @focusin="hold(true)" @focusout="hold(false)" @mouseenter="hold(true)" @mouseleave="hold(false)">
+        @keydown.esc="cancelConfirm" @focusin="hold('focus', true)" @focusout="hold('focus', false)" @mouseenter="hold('pointer', true)" @mouseleave="hold('pointer', false)">
         <div class="card-h"><div><h2 class="card-t">Approve</h2><p class="card-s">What this send commits to</p></div></div>
         <div class="card-b">
           <p class="sr" data-test="recap">{{ messages(total) }}: {{ recap }}</p>

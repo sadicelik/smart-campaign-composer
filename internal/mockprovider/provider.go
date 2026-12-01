@@ -132,7 +132,7 @@ func (s *Server) send(channel string) http.HandlerFunc {
 			To, From, Subject, Body string
 			Tags                    map[string]string
 		}
-		if key == "" || json.NewDecoder(r.Body).Decode(&msg) != nil || msg.To == "" || msg.From == "" || msg.Body == "" ||
+		if key == "" || json.NewDecoder(r.Body).Decode(&msg) != nil || msg.To == "" || msg.Body == "" ||
 			(channel == "email" && msg.Subject == "") {
 			http.Error(w, `{"error":"bad_request"}`, http.StatusBadRequest)
 			return
@@ -168,7 +168,11 @@ func (s *Server) send(channel string) http.HandlerFunc {
 		s.ids[key] = id
 		s.stats.Deliveries[key]++
 		s.stats.ByRecipient[channel+":"+msg.To]++
-		s.stats.BySender[channel+":"+msg.From]++
+		from := msg.From
+		if from == "" {
+			from = "(none)" // still delivered: an older API mid-deploy must not lose messages for good
+		}
+		s.stats.BySender[channel+":"+from]++
 		rate := s.cfg.ClickRate
 		if rate == 0 {
 			rate = ClickRateFor(msg.Tags["campaign"], msg.Tags["variant"])

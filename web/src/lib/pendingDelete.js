@@ -10,11 +10,13 @@ let seq = 0
 
 export const isPending = (id) => [...pending.values()].some((p) => p.ids.includes(id))
 
-export function schedule(ids, { onKept = () => {} } = {}) {
+// onDeleted lets the open list drop the rows the server removed; onKept brings back what it kept.
+export function schedule(ids, { onKept = () => {}, onDeleted = () => {} } = {}) {
   const token = ++seq
   const timer = setTimeout(async () => {
     try {
-      const { kept = [] } = await api.deleteCampaigns(ids)
+      const { deleted = [], kept = [] } = await api.deleteCampaigns(ids)
+      if (deleted.length) onDeleted(deleted)
       if (kept.length) onKept(kept)
     } catch {
       onKept(ids)

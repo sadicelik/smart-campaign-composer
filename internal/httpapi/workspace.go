@@ -6,6 +6,7 @@ import (
 	"net/mail"
 	"regexp"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/sadicelik/smart-campaign-composer/internal/audience"
@@ -16,9 +17,10 @@ import (
 
 const maxName = 60
 
+// validName allows 1-60 characters and no control characters (no CR/LF reaches a header).
 func validName(s string) bool {
 	n := utf8.RuneCountInString(strings.TrimSpace(s))
-	return n >= 1 && n <= maxName
+	return n >= 1 && n <= maxName && !strings.ContainsFunc(s, unicode.IsControl)
 }
 
 // smsSender follows alphanumeric sender-ID rules: 3-11 characters, starting with a letter.

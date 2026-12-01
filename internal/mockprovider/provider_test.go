@@ -63,17 +63,18 @@ func TestMissingKeyOrBadBody(t *testing.T) {
 	}
 }
 
-// Every message names its sender, like a real provider requires; the stats count them.
-func TestMissingFromRejected(t *testing.T) {
+// A message without a sender is still delivered (an older API mid-deploy must not lose it for good),
+// and counted under "(none)" so a test can see it.
+func TestMissingFromCounted(t *testing.T) {
 	srv := httptest.NewServer(New(Config{}))
 	defer srv.Close()
-	if r := post(t, srv, "/sms", "k1", `{"to":"+905550000001","body":"x"}`); r.StatusCode != 400 {
+	if r := post(t, srv, "/sms", "k1", `{"to":"+905550000001","body":"x"}`); r.StatusCode != 202 {
 		t.Fatalf("no from: status = %d", r.StatusCode)
 	}
 	if r := post(t, srv, "/sms", "k2", sms); r.StatusCode != 202 {
 		t.Fatalf("with from: status = %d", r.StatusCode)
 	}
-	if s := stats(t, srv); s.BySender["sms:SHOP"] != 1 {
+	if s := stats(t, srv); s.BySender["sms:SHOP"] != 1 || s.BySender["sms:(none)"] != 1 {
 		t.Fatalf("by_sender = %v", s.BySender)
 	}
 }
