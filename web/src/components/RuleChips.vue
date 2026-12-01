@@ -4,7 +4,7 @@
 import { reactive, ref, watch } from 'vue'
 
 const props = defineProps({ rule: Object, disabled: Boolean, busy: Boolean })
-const emit = defineEmits(['apply'])
+const emit = defineEmits(['apply', 'dirty'])
 
 const draft = ref(clone(props.rule))
 // Conditions read as sentences; the one being edited shows its controls. Kept outside the
@@ -58,6 +58,8 @@ function addCondition(e) {
 }
 const reset = () => (draft.value = clone(props.rule))
 const dirty = () => JSON.stringify(draft.value) !== JSON.stringify(props.rule)
+// The composer blocks Approve while edits here are staged and not yet applied.
+watch(dirty, (d) => emit('dirty', d), { immediate: true })
 </script>
 
 <template>

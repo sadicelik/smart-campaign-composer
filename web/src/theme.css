@@ -427,6 +427,13 @@ textarea.input{height:auto;padding:8px 10px;line-height:1.5;resize:vertical}
   .skel{animation:none}
   .toast-bar{animation:bar linear forwards!important}
 }
+/* Names older components still use, mapped onto the tokens above (so they follow the theme). */
+:root{
+  --ink:var(--text); --muted:var(--text-3); --panel:var(--surface); --paper:var(--bg); --field:var(--surface);
+  --cream-2:var(--sunken); --aqua:var(--accent); --bubble:var(--accent-weak); --error:var(--err); --error-bg:var(--err-bg);
+  --head:var(--font); --body:var(--font); --radius-card:var(--r2);
+}
+
 /* Dark theme: same structure, its own values (not an inversion). Every text pair is at least 4.5:1. */
 :root[data-theme=dark]{
   --bg:#141311; --surface:#1D1B18; --sunken:#181715; --hover:#25231F; --line:#2E2B27; --line-2:#433F38;

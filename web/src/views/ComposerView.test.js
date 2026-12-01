@@ -13,18 +13,24 @@ const view = (over = {}) => ({
 })
 
 vi.mock('../api.js', () => ({
-  api: { create: vi.fn(), get: vi.fn(), putContent: vi.fn(), putRule: vi.fn(), approve: vi.fn(), cancel: vi.fn(), putBrief: vi.fn() },
+  api: {
+    create: vi.fn(), get: vi.fn(), putContent: vi.fn(), putRule: vi.fn(), approve: vi.fn(), cancel: vi.fn(), putBrief: vi.fn(),
+    segments: { list: vi.fn(async () => []), create: vi.fn() },
+    templates: { list: vi.fn(async () => []) },
+  },
   stream: vi.fn((path, h) => { handlers.generate = h; return () => {} }),
 }))
 import { api } from '../api.js'
-import Composer from './Composer.vue'
+import Composer from './ComposerView.vue'
+import { TOAST_KEY, createToasts } from '../lib/toast.js'
 
 const approveButton = (w) => w.findAll('button').find((b) => b.text().startsWith('Approve and send'))
 
+let toasts
 async function ready(over = {}) {
   api.create.mockResolvedValue(view(over))
   api.get.mockResolvedValue(view({ content, version: 3, ...over }))
-  const w = mount(Composer)
+  const w = mount(Composer, { props: over.props ?? {}, global: { provide: { [TOAST_KEY]: (toasts = createToasts()) }, stubs: { teleport: true } } })
   await w.get('#brief').setValue('sample')
   await w.findAll('button').find((b) => b.text() === 'Create campaign').trigger('click')
   await flushPromises()
@@ -234,7 +240,7 @@ describe('Composer layout', () => {
 
   it('demotes Update from brief once a campaign exists', async () => {
     const w = await ready()
-    expect(w.findAll('button').find((b) => b.text() === 'Update from brief').classes()).toContain('secondary')
+    expect(w.findAll('button').find((b) => b.text() === 'Update from brief').classes()).toContain('btn-s')
   })
 })
 
@@ -495,5 +501,79 @@ describe('Composer A/B regenerate failure', () => {
     await flushPromises()
     expect(w.get('#tr-sms').element.value).toBe('Merhaba {{first_name}}')
     expect(w.findAll('[role=tab]').some((b) => b.text().startsWith('B · tests SMS text'))).toBe(true)
+  })
+})
+
+describe('Composer workspace features', () => {
+  const segRule = { conditions: [{ field: 'city', op: 'eq', value: 'İzmir' }], channels: ['sms', 'email'], unsupported: [] }
+
+  it('blocks approve while rule edits are staged', async () => {
+    const w = await ready()
+    expect(approveButton(w).attributes('disabled')).toBeUndefined()
+    w.findComponent({ name: 'RuleChips' }).vm.$emit('dirty', true)
+    await flushPromises()
+    expect(approveButton(w).attributes('disabled')).toBeDefined()
+    expect(w.get('[data-test=rule-dirty]').text()).toBe('Update the audience to approve.')
+  })
+
+  it('every disabled approve says why', async () => {
+    const w = await ready({ counts: { total: 0, sms: 0, email: 0 } })
+    expect(approveButton(w).attributes('disabled')).toBeDefined()
+    expect(w.get('footer .status').text()).toBe('Nobody to send to. Widen the audience to approve.')
+  })
+
+  it('the confirm timer pauses while the approve area has focus', async () => {
+    const w = await ready()
+    await approveButton(w).trigger('click')
+    await w.get('footer').trigger('focusin')
+    await vi.advanceTimersByTimeAsync(10000)
+    expect(w.find('[data-test=confirm-who]').exists()).toBe(true)
+    await w.get('footer').trigger('focusout')
+    await vi.advanceTimersByTimeAsync(8000)
+    expect(w.find('[data-test=confirm-who]').exists()).toBe(false)
+  })
+
+  it("applying a segment keeps the campaign's channels", async () => {
+    api.segments.list.mockResolvedValue([{ id: 5, name: 'İzmir', rule: segRule, count: { total: 1, sms: 1, email: 1 } }])
+    const w = await ready({ rule: { conditions: [], channels: ['sms'], unsupported: [] } })
+    api.putRule.mockResolvedValue(view({ content, version: 4, rule: { ...segRule, channels: ['sms'] } }))
+    await w.get('[data-test=apply-segment]').setValue('5')
+    await flushPromises()
+    expect(api.putRule).toHaveBeenCalledWith(7, { ...segRule, channels: ['sms'] }, 3)
+  })
+
+  it('saves the audience as a segment, and shows a name clash inline', async () => {
+    const w = await ready()
+    await w.get('[data-test=save-segment]').trigger('click')
+    api.segments.create.mockRejectedValueOnce(Object.assign(new Error('taken'), { code: 'name_taken' }))
+    await w.get('#seg-name').setValue('VIP')
+    await w.get('[data-test=seg-save]').trigger('click')
+    await flushPromises()
+    expect(api.segments.create).toHaveBeenCalledWith('VIP', expect.objectContaining({ channels: ['sms', 'email'] }))
+    expect(w.get('[data-test=seg-error]').text()).toBe('That name is already used.')
+  })
+
+  it('a template prefills the brief', async () => {
+    api.templates.list.mockResolvedValue([{ id: 2, name: 'Win back', brief: 'Bring back lapsed buyers.' }])
+    const w = mount(Composer, { props: { params: { template: 2 } }, global: { provide: { [TOAST_KEY]: createToasts() }, stubs: { teleport: true } } })
+    await flushPromises()
+    expect(w.get('#brief').element.value).toBe('Bring back lapsed buyers.')
+  })
+
+  it('approve navigates to the live view', async () => {
+    const w = await ready()
+    api.approve.mockResolvedValue({ created: 11, status: 'approved' })
+    await approveButton(w).trigger('click')
+    await vi.advanceTimersByTimeAsync(500)
+    await w.findAll('button').find((b) => b.text().startsWith('Confirm:')).trigger('click')
+    await flushPromises()
+    expect(location.hash).toBe('#/send/7')
+  })
+
+  it("a deleted queued segment keeps Claude's audience and says so", async () => {
+    api.segments.list.mockResolvedValue([])
+    await ready({ props: { params: { segment: 99 } } })
+    expect(api.putRule).not.toHaveBeenCalled()
+    expect(toasts.items.value.at(-1).text).toBe("Segment no longer exists; kept Claude's audience")
   })
 })

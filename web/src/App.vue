@@ -12,7 +12,7 @@ import UiToastHost from './components/ui/UiToastHost.vue'
 import UiEmptyState from './components/ui/UiEmptyState.vue'
 
 const views = {
-  compose: defineAsyncComponent(() => import('./views/Composer.vue')),
+  compose: defineAsyncComponent(() => import('./views/ComposerView.vue')),
   campaigns: defineAsyncComponent(() => import('./views/CampaignsView.vue')),
   campaign: defineAsyncComponent(() => import('./views/CampaignsView.vue')),
   send: defineAsyncComponent(() => import('./views/Dashboard.vue')),
