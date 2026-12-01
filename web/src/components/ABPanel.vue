@@ -31,9 +31,11 @@ const lift = computed(() => `${props.ab.lift >= 0 ? '+' : ''}${Math.round(props.
 </template>
 
 <style scoped>
-table { width: 100%; max-width: 560px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
-.verdict { margin: 12px 0 4px; font: 700 22px var(--head); }
-.verdict .stats { color: var(--muted); font-size: 14px; margin-left: 8px; font-variant-numeric: tabular-nums; }
-h2 { margin: 0 0 8px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+th { color: var(--text-3); font-weight: 500; font-size: 12.5px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+.verdict { margin: 12px 0 6px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 15px; font-weight: 600; background: var(--accent-weak); color: var(--accent-ink); padding: 10px 12px; border-radius: var(--r1); }
+.verdict .stats { color: var(--text-2); font-size: 13px; font-weight: 400; }
+.muted { color: var(--text-3); font-size: 12.5px; }
+h2 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
 </style>

@@ -132,7 +132,7 @@ watch(dirty, (d) => emit('dirty', d), { immediate: true })
 .chips { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .chips { display: flex; flex-wrap: wrap; }
 /* A condition reads as a sentence on a pill; clicking it opens the controls in place. */
-.chip { display: flex; align-items: center; gap: 2px; padding: 0 4px 0 14px; border-radius: 999px; background: var(--panel); font-weight: 600; font-size: 15px; }
+.chip { display: flex; align-items: center; gap: 2px; padding: 0 4px 0 14px; border-radius: 999px; background: var(--sunken); border: 1px solid var(--line); font-weight: 500; font-size: 13.5px; }
 .chip.open { flex-basis: 100%; flex-wrap: wrap; gap: 6px; padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 400; }
 .say { border: 0; background: none; padding: 8px 0; font: inherit; color: var(--ink); cursor: pointer; text-align: left; border-radius: 0; }
 button.say:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
@@ -143,7 +143,7 @@ button.say:hover { background: none; text-decoration: underline; text-underline-
 .remove { margin-left: auto; flex: none; display: inline-grid; place-items: center; border: 0; background: none; line-height: 1; color: var(--muted); cursor: pointer; padding: 0; width: 36px; height: 36px; border-radius: 50%; }
 .remove:hover:not(:disabled) { color: var(--error); background: var(--error-bg); }
 .actions { display: flex; gap: 12px; align-items: center; }
-.add { justify-self: start; font: 600 15px var(--body); padding: 8px 14px; border: 1.5px dashed var(--line); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; }
+.add { justify-self: start; font: 500 13.5px var(--body); padding: 8px 14px; border: 1.5px dashed var(--line); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; }
 .everyone { color: var(--muted); }
 .channels { border: 0; padding: 0; margin: 0; display: flex; gap: 16px; align-items: center; }
 .channels legend { float: left; margin-right: 8px; color: var(--muted); }

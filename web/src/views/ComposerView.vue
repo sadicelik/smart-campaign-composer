@@ -679,6 +679,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 
 <style scoped>
 .comp { margin-top: 0; }
+.page-h h1 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .row-actions { display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; margin-top: var(--s3); }
 .tpl-pick .select { width: auto; }
 .example { margin-top: var(--s3); }

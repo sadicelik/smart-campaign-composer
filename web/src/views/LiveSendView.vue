@@ -133,7 +133,7 @@ async function cancelSchedule() {
             <span v-if="rows(c).length" class="extras">{{ rows(c).map((k) => `${n(c.counts[k])} ${labels[k]}`).join(' · ') }}</span>
           </div>
         </UiCard>
-        <UiCard v-if="status?.ab" title="A/B result"><ABPanel :ab="status.ab" /></UiCard>
+        <UiCard v-if="status?.ab"><ABPanel :ab="status.ab" /></UiCard>
         <UiCard v-if="live" title="Throughput" aria-label="Throughput"><ThroughputChart :points="rates" /></UiCard>
       </div>
       <div class="stack">

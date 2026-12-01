@@ -12,7 +12,17 @@ Requirements: Docker with Compose v2.
 docker compose up --build
 ```
 
-Open http://localhost:8080. Click **Use this brief** under the sample, then **Create campaign**.
+Open http://localhost:8080. Click **Use the sample brief**, then **Create campaign**.
+
+The app is a small console with a sidebar:
+- **Campaigns:** every campaign with status, channels and progress, plus edit, duplicate and delete with undo.
+- **Composer:** Brief → Audience → Draft → Approve, with SMS and email previews and an Approve summary.
+- **Live send:** per-channel progress against the 100/s cap, retries, failures and the A/B result.
+- **Audiences:** saved segments, each with a live count.
+- **Templates:** saved briefs.
+- **Settings:** the workspace name, and the sender every message carries.
+
+There is a light and a dark theme.
 
 Postgres, the seed data (5,000 fake users with event history), the mock SMS/email provider, the API and the web app all start with that one command.
 
@@ -93,6 +103,12 @@ web/               Vue 3 app (composer, dashboard, campaigns list)
 | POST | `/api/campaigns/delete` `{ids}` | deletes the listed drafts and finished campaigns (1 to 100 ids) with their messages; 200 `{deleted, kept}`, where `kept` lists the ids that are live or already gone |
 | GET | `/api/campaigns/{id}/events` | SSE: per-channel status counts, recent failures and the A/B result (`ab`, null without B), every second |
 | GET | `/api/stats/stream` | SSE: messages per second per channel |
+| POST | `/api/campaigns/{id}/duplicate` | copies brief, rule, copy and A/B into a new draft (no LLM call); 201 campaign |
+| GET, POST | `/api/segments` `{name, rule}` | saved audience rules with live `count {total, sms, email}`; the rule must pass the whitelist (422 `invalid_rule`), names are unique ignoring case (409 `name_taken`) |
+| PUT, DELETE | `/api/segments/{id}` | rename or replace the rule; delete (204) |
+| POST | `/api/audience/count` `{rule}` | counts a rule under consent, without a campaign |
+| GET, POST, PUT, DELETE | `/api/templates[/{id}]` `{name, brief}` | saved briefs |
+| GET, PUT | `/api/settings` | workspace name, SMS sender, email from name and address (an `example.com` address); GET also returns the read-only sending `rules` |
 | GET | `/api/meta` | `{"llm": "mock"}` or `{"llm": "claude:<model>"}`; drives the mock banner |
 | GET | `/healthz`, `/metrics` | health and Prometheus metrics |
 

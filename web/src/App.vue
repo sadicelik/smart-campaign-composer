@@ -1,6 +1,6 @@
 <script setup>
 // Shell: sidebar, top bar with breadcrumbs, the routed view, and the toast host.
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, provide, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref } from 'vue'
 import { api } from './api.js'
 import { parse, useRoute } from './lib/router.js'
 import { TOAST_KEY, createToasts } from './lib/toast.js'
@@ -10,15 +10,22 @@ import MockBanner from './components/MockBanner.vue'
 import UiIcon from './components/ui/UiIcon.vue'
 import UiToastHost from './components/ui/UiToastHost.vue'
 import UiEmptyState from './components/ui/UiEmptyState.vue'
+import ComposerView from './views/ComposerView.vue'
+import CampaignsView from './views/CampaignsView.vue'
+import LiveSendView from './views/LiveSendView.vue'
+import SegmentsView from './views/SegmentsView.vue'
+import TemplatesView from './views/TemplatesView.vue'
+import SettingsView from './views/SettingsView.vue'
 
+// Imported eagerly: the app is small, and a lazily loaded chunk 404s in any tab left open across a redeploy.
 const views = {
-  compose: defineAsyncComponent(() => import('./views/ComposerView.vue')),
-  campaigns: defineAsyncComponent(() => import('./views/CampaignsView.vue')),
-  campaign: defineAsyncComponent(() => import('./views/CampaignsView.vue')),
-  send: defineAsyncComponent(() => import('./views/LiveSendView.vue')),
-  segments: defineAsyncComponent(() => import('./views/SegmentsView.vue')),
-  templates: defineAsyncComponent(() => import('./views/TemplatesView.vue')),
-  settings: defineAsyncComponent(() => import('./views/SettingsView.vue')),
+  compose: ComposerView,
+  campaigns: CampaignsView,
+  campaign: CampaignsView,
+  send: LiveSendView,
+  segments: SegmentsView,
+  templates: TemplatesView,
+  settings: SettingsView,
 }
 const titles = { compose: 'Composer', campaigns: 'Campaigns', campaign: 'Campaigns', send: 'Live send', segments: 'Audiences', templates: 'Templates', settings: 'Settings' }
 

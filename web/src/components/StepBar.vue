@@ -33,4 +33,5 @@ const current = computed(() => steps.findIndex((s) => !props.done[s.key]))
 .steps li { flex: 1; min-width: 0; display: flex; }
 .steps button { width: 100%; }
 .ss { display: block; }
+@media (max-width: 900px) { .ss { display: none; } .steps button { padding: 6px 8px; gap: 6px; } }
 </style>
