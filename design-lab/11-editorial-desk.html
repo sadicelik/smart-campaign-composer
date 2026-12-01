@@ -1,0 +1,1723 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kampanya Masası · Smart Campaign Composer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..800;1,6..72,400..700&family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
+<style>
+:root {
+  --paper: #fafaf7;
+  --paper-2: #f1f0eb;
+  --ink: #141414;
+  --ink-2: #44423f;
+  --ink-3: #64615c;
+  --hair: #d6d3cc;
+  --news: #8a1a2b;
+  --news-tint: #f5e8e9;
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --sans: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.5 var(--sans); overflow-x: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--news); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums lining-nums; }
+
+/* ---------- buttons ---------- */
+.btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); font: 600 14px/1 var(--sans); letter-spacing: .01em; cursor: pointer; border-radius: 2px; text-decoration: none; }
+.btn:hover { background: #2b2b2b; }
+.btn[disabled] { background: var(--hair); border-color: var(--hair); color: var(--ink-2); cursor: not-allowed; }
+.btn.ghost { background: transparent; color: var(--ink); }
+.btn.ghost:hover { background: var(--paper-2); }
+.btn.news { background: var(--news); border-color: var(--news); }
+.btn.news:hover { background: #6f1422; }
+.btn svg { width: 16px; height: 16px; flex: none; }
+.link { background: none; border: 0; padding: 4px 0; min-height: 32px; font: 600 13px/1 var(--sans); color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
+.link:hover { color: var(--news); }
+.link.danger { color: var(--news); }
+.kicker { font: 700 11.5px/1.2 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--news); }
+.kicker.ink { color: var(--ink-2); }
+.meta { font: 500 13px/1.45 var(--sans); color: var(--ink-3); }
+
+/* ---------- ticker ---------- */
+.ticker { background: var(--ink); color: var(--paper); height: 36px; display: flex; align-items: stretch; overflow: hidden; padding-right: 220px; }
+.ticker-label { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: var(--news); font: 800 11.5px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; }
+.ticker-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--paper); animation: blink 1.2s steps(2, start) infinite; }
+@keyframes blink { to { visibility: hidden; } }
+.ticker ul { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 0; white-space: nowrap; overflow: hidden; flex: 1; min-width: 0; position: relative; }
+.ticker li { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; border-right: 1px solid #3a3a3a; font: 500 13px/1 var(--sans); }
+.ticker li b { font-weight: 700; }
+.ticker li .ch { font: 700 10.5px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; border: 1px solid #8f8f8f; padding: 3px 5px; }
+.ticker li.retry .st { font-style: italic; color: #e9c6cb; }
+.ticker li.failed .st { color: #ffb3bd; font-weight: 700; }
+.tk-enter-from { opacity: 0; transform: translateX(-60px); }
+.tk-enter-active, .tk-move { transition: transform .5s cubic-bezier(.2,.7,.2,1), opacity .5s; }
+.tk-leave-active { display: none; }
+.strip-enter-from, .strip-leave-to { margin-top: -36px; }
+.strip-enter-active, .strip-leave-active { transition: margin-top .35s ease; }
+
+/* ---------- masthead ---------- */
+.page { max-width: 1260px; margin: 0 auto; padding: 0 32px 56px; }
+.mast { padding-top: 14px; }
+.mast-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 40px; padding-right: 196px; }
+.mast-top .meta { color: var(--ink-2); }
+.nameplate { text-align: center; margin: 10px 0 6px; font: 700 76px/0.95 var(--serif); font-optical-sizing: auto; letter-spacing: -.025em; }
+.nameplate a { text-decoration: none; }
+.nameplate i { font-weight: 500; color: var(--news); }
+.mast-motto { text-align: center; font: italic 400 16px/1.3 var(--serif); color: var(--ink-2); margin: 0 0 12px; }
+.mast-rule { border: 0; border-top: 3px solid var(--ink); margin: 0; }
+.mast-rule.thin { border-top: 1px solid var(--ink); margin-top: 3px; }
+.mast-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--ink); flex-wrap: wrap; }
+.mast-nav nav { display: flex; gap: 22px; flex-wrap: wrap; }
+.mast-nav nav a { font: 700 13px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; text-decoration: none; padding: 8px 0; border-bottom: 2px solid transparent; }
+.mast-nav nav a[aria-current="page"] { border-bottom-color: var(--news); color: var(--news); }
+.mast-nav nav a:hover { color: var(--news); }
+.seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 2px; }
+.seg button { border: 0; background: transparent; min-height: 32px; min-width: 40px; padding: 0 10px; font: 700 12px/1 var(--sans); letter-spacing: .06em; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+/* ---------- front page ---------- */
+.front { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 0; margin-top: 22px; }
+.front-main { padding-right: 28px; border-right: 1px solid var(--ink); min-width: 0; }
+.front-side { padding-left: 24px; min-width: 0; }
+.lead h2 { font: 700 60px/1.0 var(--serif); letter-spacing: -.022em; margin: 10px 0 14px; max-width: 18ch; text-wrap: balance; }
+.lead h2 a { text-decoration: none; }
+.lead h2 a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.standfirst { font: italic 400 21px/1.42 var(--serif); color: var(--ink-2); margin: 0 0 14px; max-width: 60ch; }
+.byline { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 10px 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+.lead-foot { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-top: 16px; }
+
+.board { margin-top: 18px; }
+.figs { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; border-top: 3px solid var(--ink); }
+.fig { padding: 12px 14px 12px 0; min-width: 0; }
+.fig + .fig { border-left: 1px solid var(--hair); padding-left: 14px; }
+.fig-label { font: 700 11.5px/1.2 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.fig-value { font: 800 44px/1.05 var(--sans); letter-spacing: -.02em; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.fig.big .fig-value { font-size: 64px; }
+.fig-value small { font: 600 15px/1 var(--sans); color: var(--ink-3); letter-spacing: 0; }
+.fig.alarm .fig-value { color: var(--news); }
+.delta { font: 700 13px/1 var(--sans); color: var(--news); letter-spacing: 0; }
+.delta-enter-from { opacity: 0; transform: translateY(6px); }
+.delta-leave-to { opacity: 0; }
+.delta-enter-active, .delta-leave-active { transition: opacity .3s, transform .3s; }
+.counted { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--ink); padding: 8px 0; }
+.counted strong { font: 800 15px/1.2 var(--sans); }
+.bars { display: grid; gap: 10px; padding: 6px 0 4px; }
+.bar-row { display: grid; grid-template-columns: 70px minmax(0, 1fr) 150px; gap: 12px; align-items: center; }
+.bar-row .lbl { font: 700 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; }
+.bar { height: 14px; background: var(--paper-2); display: flex; border: 1px solid var(--ink); }
+.bar span { display: block; height: 100%; transition: width .6s ease; }
+.bar .s-ok { background: var(--ink); }
+.bar .s-retry { background: repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 5px); }
+.bar .s-fail { background: var(--news); }
+.bar-row .meta { text-align: right; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 12px; height: 10px; border: 1px solid var(--ink); vertical-align: -1px; margin-right: 6px; }
+
+.sect-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-top: 3px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 6px 0; margin-top: 34px; }
+.sect-head h2, .sect-head h3 { margin: 0; font: 700 13px/1.2 var(--sans); letter-spacing: .1em; text-transform: uppercase; }
+.columns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.col { padding: 14px 16px 18px; min-width: 0; border-left: 1px solid var(--hair); display: flex; flex-direction: column; gap: 8px; }
+.col:nth-child(4n+1) { border-left: 0; padding-left: 0; }
+.col:nth-child(n+5) { border-top: 1px solid var(--hair); }
+.col h3 { font: 700 22px/1.12 var(--serif); letter-spacing: -.01em; margin: 0; text-wrap: balance; }
+.col p.ex { font: 400 15px/1.45 var(--serif); color: var(--ink-2); margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.col .actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 4px 14px; padding-top: 6px; border-top: 1px solid var(--hair); }
+.col-enter-from, .col-leave-to { opacity: 0; transform: translateY(10px); }
+.col-enter-active, .col-leave-active { transition: opacity .3s, transform .3s; }
+
+.side-head { border-top: 3px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 6px 0; display: flex; justify-content: space-between; align-items: baseline; }
+.side-head h2 { margin: 0; font: 700 13px/1.2 var(--sans); letter-spacing: .1em; text-transform: uppercase; }
+.coming { list-style: none; margin: 0; padding: 0; }
+.coming li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--hair); }
+.when-day { font: 800 26px/1 var(--sans); letter-spacing: -.02em; }
+.when-mon { font: 700 11.5px/1.3 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--news); }
+.when-time { font: 600 13px/1.3 var(--sans); color: var(--ink-2); }
+.coming h3 { font: 700 18px/1.2 var(--serif); margin: 0 0 4px; }
+.side-note { font: italic 400 16px/1.45 var(--serif); color: var(--ink-2); margin: 16px 0 0; }
+.box-rule { border-top: 1px solid var(--ink); margin-top: 22px; padding-top: 12px; }
+.index-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.index-list li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px dotted var(--hair); font: 500 14px/1.3 var(--sans); }
+
+/* ---------- composer ---------- */
+.desk-head { margin-top: 22px; }
+.headline-input { display: block; width: 100%; border: 0; border-bottom: 1px solid transparent; background: transparent; font: 700 48px/1.05 var(--serif); letter-spacing: -.02em; padding: 6px 0; }
+.headline-input:hover { border-bottom-color: var(--hair); }
+.headline-input:focus { outline: none; border-bottom: 2px solid var(--news); }
+.steps { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.steps li + li { border-left: 1px solid var(--hair); }
+.steps button { width: 100%; text-align: left; background: none; border: 0; padding: 10px 14px 12px; cursor: pointer; display: grid; gap: 2px; border-bottom: 3px solid transparent; min-height: 56px; }
+.steps button:hover { background: var(--paper-2); }
+.steps button[aria-current="step"] { border-bottom-color: var(--news); }
+.steps .n { font: 800 12px/1 var(--sans); color: var(--news); letter-spacing: .06em; }
+.steps .t { font: 700 16px/1.2 var(--serif); }
+.steps .s { font: 500 12px/1.2 var(--sans); color: var(--ink-3); }
+.steps .ok { color: var(--ink-2); font-weight: 700; }
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 0; margin-top: 24px; }
+.desk-main { padding-right: 32px; border-right: 1px solid var(--ink); min-width: 0; }
+.desk-side { padding-left: 24px; min-width: 0; }
+.desk-side .sticky { position: sticky; top: 16px; }
+.step-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--ink); }
+.field-label { display: block; font: 700 11.5px/1.2 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 6px; }
+.help { font: 400 14px/1.45 var(--sans); color: var(--ink-3); margin: 6px 0 0; }
+.standfirst-input { display: block; width: 100%; min-height: 150px; resize: vertical; border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); background: transparent; font: italic 400 25px/1.4 var(--serif); padding: 14px 0; color: var(--ink); }
+.standfirst-input::placeholder { color: var(--ink-3); }
+.standfirst-input:focus { outline: none; border-bottom: 2px solid var(--news); }
+.row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.status-line { margin-top: 14px; font: 500 14px/1.45 var(--sans); color: var(--ink-2); display: flex; gap: 8px; align-items: center; }
+.galley { margin-top: 22px; border: 1px solid var(--ink); padding: 16px 18px; background: #fff; }
+.galley p { margin: 6px 0 0; font: 400 17px/1.45 var(--serif); }
+.caret { display: inline-block; width: 2px; height: 1em; background: var(--news); vertical-align: -2px; animation: blink 1s steps(2, start) infinite; }
+
+/* fact box */
+.factbox { border: 1px solid var(--ink); border-top: 6px solid var(--news); background: #fff; }
+.factbox-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--ink); flex-wrap: wrap; }
+.factbox-head h2 { margin: 0; font: 700 26px/1.1 var(--serif); }
+.fb-count { font: 800 34px/1 var(--sans); letter-spacing: -.02em; }
+.fb-count small { font: 600 14px/1 var(--sans); color: var(--ink-3); letter-spacing: 0; }
+.fb-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; padding: 14px 18px; border-bottom: 1px solid var(--hair); align-items: start; }
+.fb-row > .field-label { margin: 8px 0 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { min-height: 34px; padding: 0 12px; border: 1px solid var(--ink); background: transparent; border-radius: 2px; font: 600 13.5px/1 var(--sans); cursor: pointer; }
+.chip:hover { background: var(--paper-2); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.inp { min-height: 38px; border: 1px solid var(--ink); background: var(--paper); padding: 0 10px; border-radius: 2px; font: 500 14px/1 var(--sans); }
+.inp.n { width: 84px; }
+select.inp { padding-right: 6px; }
+.cond { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px dotted var(--hair); }
+.cond:first-child { padding-top: 0; }
+.cond-enter-from, .cond-leave-to { opacity: 0; transform: translateX(-8px); }
+.cond-enter-active, .cond-leave-active { transition: opacity .25s, transform .25s; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font: 600 14px/1 var(--sans); cursor: pointer; margin-right: 16px; }
+.check input { width: 18px; height: 18px; accent-color: var(--news); }
+.fb-sentence { padding: 14px 18px; font: italic 400 18px/1.45 var(--serif); color: var(--ink-2); border-bottom: 1px solid var(--hair); }
+.fb-note { padding: 12px 18px; font: 500 13px/1.45 var(--sans); color: var(--ink-2); background: var(--paper-2); }
+.sample { width: 100%; border-collapse: collapse; margin-top: 8px; font: 500 14px/1.3 var(--sans); }
+.sample th { text-align: left; font: 700 11px/1.2 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); padding: 8px 8px 8px 0; border-bottom: 1px solid var(--ink); }
+.sample td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--hair); }
+.sample td.name { font: 600 16px/1.2 var(--serif); }
+.consent { font: 700 11px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; margin-right: 8px; }
+.consent.no { color: var(--ink-3); text-decoration: line-through; font-weight: 500; }
+.row-enter-from, .row-leave-to { opacity: 0; }
+.row-enter-active, .row-leave-active { transition: opacity .25s; }
+
+/* copy desk */
+.copy-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--ink); }
+.tabs { display: inline-flex; gap: 0; border-bottom: 0; }
+.tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 14px; min-height: 40px; font: 700 14px/1 var(--sans); cursor: pointer; }
+.tabs button[aria-selected="true"] { border-bottom-color: var(--news); color: var(--news); }
+.pull { margin: 26px 0 6px; padding: 6px 0 6px 26px; border-left: 4px solid var(--news); position: relative; }
+.pull blockquote { margin: 0; font: italic 500 30px/1.28 var(--serif); letter-spacing: -.01em; text-wrap: pretty; }
+.pull blockquote::before { content: "\201C"; color: var(--news); font-style: normal; font-weight: 700; margin-right: 2px; }
+.pull blockquote::after { content: "\201D"; color: var(--news); font-style: normal; font-weight: 700; margin-left: 2px; }
+.pull figcaption { margin-top: 10px; }
+.editor { margin-top: 12px; border-top: 1px dotted var(--hair); padding-top: 12px; }
+.editor textarea, .editor input[type="text"] { display: block; width: 100%; border: 1px solid var(--ink); border-radius: 2px; background: #fff; padding: 10px 12px; font: 400 16px/1.5 var(--sans); resize: vertical; }
+.editor textarea:focus, .editor input:focus { outline: 2px solid var(--news); outline-offset: 0; }
+.editor .meta-row { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.errs { list-style: none; margin: 6px 0 0; padding: 0; color: var(--news); font: 600 13.5px/1.4 var(--sans); }
+.errs li::before { content: "\2014\00a0"; }
+.article { margin-top: 32px; border-top: 3px solid var(--ink); padding-top: 12px; }
+.article h2 { font: 700 36px/1.08 var(--serif); letter-spacing: -.018em; margin: 8px 0 8px; text-wrap: balance; }
+.article .body { columns: 2 260px; column-gap: 32px; column-rule: 1px solid var(--hair); font: 400 18px/1.55 var(--serif); margin-top: 14px; }
+.article .body p { margin: 0 0 .8em; break-inside: avoid-column; }
+.article .body p:first-child::first-letter { float: left; font: 700 3.3em/.8 var(--serif); color: var(--news); padding: 6px 8px 0 0; }
+.ab { margin-top: 34px; border: 1px solid var(--ink); padding: 16px 18px; background: #fff; }
+.ab h2 { margin: 0; font: 700 22px/1.2 var(--serif); }
+.ab-b { margin-top: 12px; display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+.ab-b label { display: block; }
+
+/* approve */
+.recap { width: 100%; border-collapse: collapse; font: 500 15px/1.4 var(--sans); }
+.recap th { text-align: left; width: 150px; font: 700 11.5px/1.3 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); padding: 12px 12px 12px 0; border-bottom: 1px solid var(--hair); vertical-align: top; }
+.recap td { padding: 12px 0; border-bottom: 1px solid var(--hair); }
+.recap td .q { font: italic 400 17px/1.4 var(--serif); }
+.sched { margin-top: 22px; border-top: 3px solid var(--ink); padding-top: 14px; }
+.radio { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin-right: 22px; font: 600 15px/1 var(--sans); cursor: pointer; }
+.radio input { width: 18px; height: 18px; accent-color: var(--news); }
+.blockers { margin-top: 18px; border-left: 4px solid var(--news); padding: 10px 14px; background: var(--news-tint); }
+.blockers h3 { margin: 0 0 4px; font: 700 13px/1.2 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--news); }
+.blockers ul { margin: 0; padding-left: 18px; font: 500 14px/1.5 var(--sans); }
+.rate-note { font: italic 400 16px/1.45 var(--serif); color: var(--ink-2); margin: 18px 0 0; }
+
+/* side note */
+.note-head { font: 700 13px/1.2 var(--sans); letter-spacing: .1em; text-transform: uppercase; border-top: 3px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 6px 0; margin: 0; }
+.side-count { font: 800 42px/1 var(--sans); letter-spacing: -.02em; margin-top: 12px; }
+.side-count + .meta { margin-top: 4px; }
+.checklist { list-style: none; padding: 0; margin: 14px 0 0; }
+.checklist li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px dotted var(--hair); font: 500 14px/1.3 var(--sans); }
+.checklist .bad { color: var(--news); font-weight: 700; }
+
+/* live */
+.live-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; margin-top: 26px; }
+.live-grid > div:first-child { padding-right: 28px; border-right: 1px solid var(--ink); min-width: 0; }
+.live-grid > div:last-child { padding-left: 24px; min-width: 0; }
+.wire { list-style: none; margin: 0; padding: 0; position: relative; }
+.wire li { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--hair); background: var(--paper); }
+.wire .tm { font: 600 12.5px/1.4 var(--sans); color: var(--ink-3); }
+.wire .who { font: 700 15px/1.3 var(--sans); }
+.wire .msg { grid-column: 2 / 4; font: italic 400 16px/1.4 var(--serif); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wire .st { font: 700 11px/1.2 var(--sans); letter-spacing: .08em; text-transform: uppercase; text-align: right; }
+.wire li.retry .st { font-style: italic; color: var(--ink-2); }
+.wire li.failed .st { color: var(--news); }
+.wire-enter-from { opacity: 0; transform: translateY(-14px); background: var(--news-tint); }
+.wire-enter-active { transition: opacity .4s, transform .4s, background 1.6s; }
+.wire-move { transition: transform .4s; }
+.wire-leave-active { transition: opacity .2s; position: absolute; width: 100%; }
+.wire-leave-to { opacity: 0; }
+.verdict { font: 700 30px/1.1 var(--serif); margin: 8px 0 12px; }
+.ab-res { display: grid; gap: 10px; }
+.ab-res .bar { height: 22px; }
+.ab-res .bar-row { grid-template-columns: 24px minmax(0, 1fr) auto; }
+.ab-res .bar-row .meta { grid-column: auto; white-space: nowrap; }
+
+/* dialog + toast */
+.scrim { position: fixed; inset: 0; background: rgba(20, 20, 20, .45); display: grid; place-items: center; padding: 16px; z-index: 50; }
+.dialog { background: var(--paper); border-top: 6px solid var(--news); max-width: 440px; width: 100%; padding: 20px 22px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+.dialog h2 { margin: 0 0 8px; font: 700 26px/1.15 var(--serif); }
+.dialog p { margin: 0 0 18px; font: 400 17px/1.45 var(--serif); color: var(--ink-2); }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
+.fade-enter-active, .fade-leave-active { transition: opacity .2s; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 12px 18px; font: 600 14px/1.3 var(--sans); z-index: 60; max-width: calc(100vw - 32px); }
+.page-enter-from { opacity: 0; transform: translateY(8px); }
+.page-leave-to { opacity: 0; }
+.page-enter-active { transition: opacity .3s, transform .3s; }
+.page-leave-active { transition: opacity .15s; }
+footer.colophon { margin-top: 48px; border-top: 1px solid var(--ink); padding-top: 10px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.empty { font: italic 400 19px/1.45 var(--serif); color: var(--ink-2); padding: 22px 0; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1100px) {
+  .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .col:nth-child(4n+1) { border-left: 1px solid var(--hair); padding-left: 16px; }
+  .col:nth-child(2n+1) { border-left: 0; padding-left: 0; }
+  .col:nth-child(n+3) { border-top: 1px solid var(--hair); }
+  .figs { grid-template-columns: 1fr 1fr; }
+  .fig:nth-child(3) { border-left: 0; padding-left: 0; }
+  .fig:nth-child(n+3) { border-top: 1px solid var(--hair); }
+}
+@media (max-width: 860px) {
+  .page { padding: 0 16px 40px; }
+  .ticker { padding-right: 0; }
+  .mast-top { padding-right: 150px; }
+  .mast-top .edition { display: none; }
+  .nameplate { font-size: 44px; margin-top: 8px; }
+  .mast-motto { font-size: 15px; }
+  .mast-nav nav { gap: 16px; }
+  .front, .desk, .live-grid { grid-template-columns: minmax(0, 1fr); }
+  .front-main, .desk-main, .live-grid > div:first-child { padding-right: 0; border-right: 0; }
+  .front-side, .desk-side, .live-grid > div:last-child { padding-left: 0; margin-top: 30px; }
+  .lead h2 { font-size: 40px; }
+  .standfirst { font-size: 19px; }
+  .fig-value { font-size: 34px; }
+  .fig.big .fig-value { font-size: 44px; }
+  .columns { grid-template-columns: minmax(0, 1fr); }
+  .col, .col:nth-child(n) { border-left: 0; padding-left: 0; padding-right: 0; border-top: 1px solid var(--hair); }
+  .col:first-child { border-top: 0; }
+  .bar-row { grid-template-columns: 56px minmax(0, 1fr); }
+  .bar-row .meta { grid-column: 2; text-align: left; }
+  .headline-input { font-size: 32px; }
+  .steps .s { display: none; }
+  .steps button { padding: 8px 8px 10px; }
+  .steps .t { font-size: 14px; }
+  .fb-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .fb-row > .field-label { margin-top: 0; }
+  .factbox-head > div:last-child { text-align: left !important; }
+  .pull blockquote { font-size: 24px; }
+  .article h2 { font-size: 28px; }
+  .ab-b { grid-template-columns: minmax(0, 1fr); }
+  .desk-side .sticky { position: static; }
+  .recap th { width: 110px; }
+  .sample .hide-sm { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* Icons: inline SVG paths from Lucide (ISC licence, lucide.dev). Fonts: Newsreader, Schibsted Grotesk (SIL OFL). */
+const { createApp, reactive, ref, computed, watch, nextTick, onMounted, onBeforeUnmount, markRaw } = Vue
+
+/* ================= i18n ================= */
+const I18N = {
+  tr: {
+    nameplate1: 'Kampanya', nameplate2: 'Masası', motto: 'Her kampanya bir sayı. Claude yazar, editör onaylar.',
+    edition: 'Sayı {n}', users: '5.000 kullanıcı · İstanbul baskısı', uiLang: 'Arayüz dili',
+    navFront: 'Ön sayfa', navLive: 'Canlı masa', navNew: 'Yeni sayı',
+    tickerLabel: 'Canlı', tickerAria: 'Canlı teslimat akışı',
+    st_draft: 'Taslak', st_scheduled: 'Zamanlandı', st_queued: 'Kuyrukta', st_sending: 'Gönderiliyor', st_finished: 'Bitti',
+    kickerLive: 'Canlı · sayım sürüyor', kickerQueued: 'Kuyrukta · birazdan başlıyor', kickerResult: 'Kesin sonuç', kickerDraft: 'Masada · taslak',
+    people: 'kişi', sms: 'SMS', email: 'E-posta',
+    delivered: 'İletildi', retrying: 'Yeniden deneniyor', failed: 'Başarısız', counted: 'Sayılan', of: '/',
+    countedLine: 'Mesajların %{p} kadarı sayıldı', lastUpdate: 'Son güncelleme {t}', finishedAt: '{t} itibarıyla kesin',
+    legendOk: 'İletildi', legendRetry: 'Yeniden deneniyor', legendFail: 'Başarısız', legendLeft: 'Sırada',
+    openLive: 'Canlı masaya git', report: 'Rapor', edit: 'Düzenle', duplicate: 'Çoğalt', del: 'Sil', cancelSched: 'İptal et',
+    otherIssues: 'Diğer sayılar', comingUp: 'Yaklaşanlar', noneComing: 'Zamanlanmış sayı yok. Taslak bir sayıyı onaylarken "Zamanla"yı seç.',
+    deskIndex: 'Masanın dökümü', inPrint: 'Toplam sayı',
+    confirmDelTitle: 'Bu sayı silinsin mi?', confirmDelBody: '"{name}" kalıcı olarak silinecek. Bu geri alınamaz.', keep: 'Vazgeç',
+    copySuffix: ' (kopya)', toastDup: 'Kopya taslak olarak masaya eklendi.', toastDel: 'Sayı silindi.', toastCancel: 'Zamanlama iptal edildi, sayı taslağa döndü.',
+    toastScheduled: 'Zamanlandı: {t}', in: '{t} sonra', soon: 'birazdan',
+    s1: 'Brief', s1s: 'Spot', s2: 'Kitle', s2s: 'Bilgi kutusu', s3: 'Taslak', s3s: 'SMS ve e-posta metni', s4: 'Onay', s4s: 'Baskıya onay', stepsAria: 'Yazım adımları',
+    headlineLabel: 'Sayı başlığı', headlinePh: 'Sayıya bir başlık yaz',
+    briefLabel: 'Brief: sayının spotu', briefPh: 'Kampanyayı düz Türkçe ya da İngilizce anlat…',
+    briefHelp: 'Claude bu spottan kitle kuralını ve SMS + e-posta metnini çıkarır. Kural yalnızca izinli alanlardan kurulur; izin filtresi kodda uygulanır.',
+    useSample: 'Örnek brief', askClaude: "Claude'a gönder", rewrite: "Claude'a yeniden yazdır",
+    writingRule: 'Claude kitle kuralını yazıyor…', writingCopy: 'Claude metni yazıyor…',
+    validated: 'Yanıt doğrulandı: {n} koşul, hepsi izinli alanlarda. Metin TR ve EN olarak hazır.',
+    galley: 'Prova', next: 'Devam', back: 'Geri', toFactBox: 'Bilgi kutusuna geç',
+    factBox: 'Bilgi kutusu', whoGets: 'Kimlere gidiyor',
+    city: 'Şehir', allCities: 'Tüm şehirler', age: 'Yaş', ageMin: 'En az', ageMax: 'En çok', lang: 'Dil', any: 'Hepsi', tr: 'Türkçe', en: 'İngilizce',
+    behaviour: 'Davranış', did: 'yaptı', didnot: 'yapmadı', inLast: 'son', days: 'gün', daysAria: 'Gün sayısı (1–365)',
+    ev_cart_add: 'sepete ekleme', ev_purchase: 'satın alma', ev_product_view: 'ürün görüntüleme',
+    addCond: 'Davranış koşulu ekle', remove: 'Kaldır', channels: 'Kanallar',
+    consentNote: 'İzin filtresi kodda uygulanır: SMS izni olmayana SMS, e-posta izni olmayana e-posta gitmez. Sayılar bunu zaten düşer.',
+    sampleTitle: 'Eşleşenlerden örnekler', colName: 'Ad', colCity: 'Şehir', colAge: 'Yaş', colLang: 'Dil', colConsent: 'İzin',
+    noConsent: 'izin yok', noMatch: 'Bu kurala uyan kimse yok. Bir koşulu gevşet.',
+    sentenceAll: 'Herkes', copyLang: 'Metin dili', previewAs: 'Önizleme: {name}, {city}', nextPerson: 'Başka kişi',
+    smsKicker: 'SMS · alıntı', emailKicker: 'E-posta · makale', smsText: 'SMS metni', subject: 'Konu', body: 'Gövde',
+    from: 'Kimden: Mağaza ekibi · Kime: {name}',
+    smsMeta: '{enc} · {len}/{max} karakter · {parts} parça faturalanır',
+    smsHelp: 'Türkçe harfler (ş ğ ı ç ö ü İ) UCS-2 kodlamasına geçirir: tek parça 70, sonra parça başı 67 karakter. Sınır, kitledeki en uzun ad ve şehirle ölçülür.',
+    subjMeta: '{len}/{max} karakter', bodyMeta: '{len}/{max} karakter',
+    showing: 'Gösterilen', variantA: 'A', variantB: 'B',
+    abTitle: 'A/B testi', abOn: 'B varyantı ekle', abVaries: "B'de değişen tek öğe", abSplit: 'Kitle 50/50 bölünür; diğer her şey A ile aynı kalır.',
+    el_sms_body: 'SMS metni', el_email_subject: 'E-posta konusu', el_email_body: 'E-posta gövdesi',
+    bText: 'Varyant B · {lang}', abSame: "B, {lang} metninde A'dan farklı olmalı.",
+    signoff: 'Baskıya onay', rHeadline: 'Başlık', rAudience: 'Kitle', rSms: 'SMS (TR)', rSubject: 'Konu (TR)', rAb: 'A/B', rWhen: 'Ne zaman', abOff: 'Yok',
+    abOnRecap: '{el} değişiyor, 50/50',
+    when: 'Ne zaman gönderilsin', now: 'Hemen gönder', later: 'Zamanla', dtLabel: 'Tarih ve saat (İstanbul)',
+    tzNote: 'İstanbul saati (UTC+3). En erken 1 dakika, en geç 30 gün sonrası.',
+    schedPast: 'Zaman en az 1 dakika sonrası olmalı.', schedFar: 'Zaman en fazla 30 gün sonrası olabilir.', schedEmpty: 'Bir tarih ve saat seç.',
+    approveSend: 'Onayla ve gönder', approveSchedule: 'Onayla ve zamanla', blockers: 'Onaydan önce düzelt',
+    rateNote: 'Gönderim kuyruktan gider: kanal başına saniyede en fazla 100 mesaj. Sağlayıcı hataları ve 429 yanıtları artan beklemeyle yeniden denenir. Aynı kişiye aynı mesaj iki kez gitmez.',
+    errEmpty: 'Buraya bir şey yaz.', errPh: 'Yer tutucuyu düzelt: yalnızca {{first_name}} ya da {{city}}.', errUnknown: '{ph} yok. {{first_name}} ya da {{city}} kullan.',
+    errLong: 'En uzun gerçek adla {n} karakter fazla.', errName: 'Sayıya bir başlık ver.', errAud: 'Kitle boş: kimse eşleşmiyor.', errCh: 'En az bir kanal seç.', errConsent: 'Seçili kanallarda izni olan kimse yok.',
+    deskNote: 'Masa notu', ready: 'hazır', fix: 'düzelt', stepAud: 'Kitle', stepSms: 'SMS', stepEmail: 'E-posta', stepAb: 'A/B', stepWhen: 'Zaman',
+    notDraftTitle: 'Bu sayı baskıda', notDraftBody: 'Yalnızca taslaklar düzenlenir. Zamanlanmış bir sayıyı düzenlemek için önce zamanlamayı iptal et ya da sayıyı çoğalt.',
+    notFound: 'Bu sayı masada yok.', backFront: 'Ön sayfaya dön',
+    liveKicker: 'Canlı masa', wireTitle: 'Teslimat akışı', wireEmpty: 'Akış gönderim başlayınca dolar.',
+    st_ok: 'iletildi', st_retry: '{code} · yeniden', st_failedShort: 'başarısız',
+    rate: 'Hız', perSec: '/sn', cap: 'tavan 100/sn', dedup: 'Tekil alıcı',
+    abResult: 'A/B sonucu', ctr: 'tıklama oranı', verdictA: 'A kazandı, {d} puan önde', verdictB: 'B kazandı, {d} puan önde', verdictClose: 'Fark çok az, karar yok', verdictCounting: 'Sayım sürüyor',
+    clicks: '{c} tık / {d} teslim', scheduledFor: '{t} için zamanlandı', draftLive: 'Bu sayı henüz onaylanmadı.', continueEdit: 'Masada düzenle',
+    noLive: 'Şu an gönderilen bir sayı yok.', rule: 'Kural', when2: 'Zaman',
+    leadEmpty: 'Bugün baskıya giden sayı yok.', credits: 'İkonlar: Lucide (ISC). Yazılar: Newsreader, Schibsted Grotesk (OFL). Veriler sahte, tohumlu.',
+    sampleBrief: 'Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul\'daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun.',
+    newName: 'Adsız sayı', closeDialog: 'Kapat',
+  },
+  en: {
+    nameplate1: 'The Campaign', nameplate2: 'Desk', motto: 'Every campaign is an issue. Claude writes, the editor signs off.',
+    edition: 'Issue {n}', users: '5,000 users · Istanbul edition', uiLang: 'Interface language',
+    navFront: 'Front page', navLive: 'Live desk', navNew: 'New issue',
+    tickerLabel: 'Live', tickerAria: 'Live delivery feed',
+    st_draft: 'Draft', st_scheduled: 'Scheduled', st_queued: 'Queued', st_sending: 'Sending', st_finished: 'Finished',
+    kickerLive: 'Live · count in progress', kickerQueued: 'Queued · starting shortly', kickerResult: 'Final result', kickerDraft: 'On the desk · draft',
+    people: 'people', sms: 'SMS', email: 'Email',
+    delivered: 'Delivered', retrying: 'Retrying', failed: 'Failed', counted: 'Counted', of: '/',
+    countedLine: '{p}% of messages counted', lastUpdate: 'Last update {t}', finishedAt: 'Final as of {t}',
+    legendOk: 'Delivered', legendRetry: 'Retrying', legendFail: 'Failed', legendLeft: 'Queued',
+    openLive: 'Open the live desk', report: 'Report', edit: 'Edit', duplicate: 'Duplicate', del: 'Delete', cancelSched: 'Cancel',
+    otherIssues: 'Other issues', comingUp: 'Coming up', noneComing: 'Nothing scheduled. Choose "Schedule" when you sign off a draft.',
+    deskIndex: 'Desk index', inPrint: 'Issues in total',
+    confirmDelTitle: 'Delete this issue?', confirmDelBody: '"{name}" will be deleted for good. This cannot be undone.', keep: 'Keep it',
+    copySuffix: ' (copy)', toastDup: 'Copy added to the desk as a draft.', toastDel: 'Issue deleted.', toastCancel: 'Schedule cancelled; the issue is a draft again.',
+    toastScheduled: 'Scheduled for {t}', in: 'in {t}', soon: 'shortly',
+    s1: 'Brief', s1s: 'Standfirst', s2: 'Audience', s2s: 'Fact box', s3: 'Draft', s3s: 'SMS and email copy', s4: 'Approve', s4s: 'Sign-off', stepsAria: 'Editing steps',
+    headlineLabel: 'Issue headline', headlinePh: 'Give the issue a headline',
+    briefLabel: 'Brief: the standfirst', briefPh: 'Describe the campaign in plain Turkish or English…',
+    briefHelp: 'Claude turns this standfirst into an audience rule and SMS + email copy. The rule uses only allowed fields; the consent filter is applied in code.',
+    useSample: 'Sample brief', askClaude: 'Send to Claude', rewrite: 'Ask Claude again',
+    writingRule: 'Claude is writing the audience rule…', writingCopy: 'Claude is writing the copy…',
+    validated: 'Answer validated: {n} conditions, all on allowed fields. Copy ready in TR and EN.',
+    galley: 'Galley proof', next: 'Continue', back: 'Back', toFactBox: 'On to the fact box',
+    factBox: 'Fact box', whoGets: 'Who it goes to',
+    city: 'City', allCities: 'All cities', age: 'Age', ageMin: 'From', ageMax: 'To', lang: 'Language', any: 'Any', tr: 'Turkish', en: 'English',
+    behaviour: 'Behaviour', did: 'did', didnot: 'did not', inLast: 'in the last', days: 'days', daysAria: 'Number of days (1–365)',
+    ev_cart_add: 'cart add', ev_purchase: 'purchase', ev_product_view: 'product view',
+    addCond: 'Add a behaviour condition', remove: 'Remove', channels: 'Channels',
+    consentNote: 'The consent filter is applied in code: no SMS without SMS consent, no email without email consent. The counts already leave those people out.',
+    sampleTitle: 'A sample of the matches', colName: 'Name', colCity: 'City', colAge: 'Age', colLang: 'Lang', colConsent: 'Consent',
+    noConsent: 'no consent', noMatch: 'Nobody matches this rule. Loosen one condition.',
+    sentenceAll: 'Everyone', copyLang: 'Copy language', previewAs: 'Preview as {name}, {city}', nextPerson: 'Another person',
+    smsKicker: 'SMS · pull quote', emailKicker: 'Email · article', smsText: 'SMS text', subject: 'Subject', body: 'Body',
+    from: 'From: the store team · To: {name}',
+    smsMeta: '{enc} · {len}/{max} chars · {parts} billed part(s)',
+    smsHelp: 'Turkish letters (ş ğ ı ç ö ü İ) switch to UCS-2: 70 characters for one part, then 67 per part. Limits are measured with the longest real name and city in the audience.',
+    subjMeta: '{len}/{max} chars', bodyMeta: '{len}/{max} chars',
+    showing: 'Showing', variantA: 'A', variantB: 'B',
+    abTitle: 'A/B test', abOn: 'Add variant B', abVaries: 'The one element B changes', abSplit: 'The audience splits 50/50; everything else stays as in A.',
+    el_sms_body: 'SMS text', el_email_subject: 'Email subject', el_email_body: 'Email body',
+    bText: 'Variant B · {lang}', abSame: 'B must differ from A in the {lang} copy.',
+    signoff: 'Sign-off', rHeadline: 'Headline', rAudience: 'Audience', rSms: 'SMS (TR)', rSubject: 'Subject (TR)', rAb: 'A/B', rWhen: 'When', abOff: 'None',
+    abOnRecap: '{el} varies, 50/50',
+    when: 'When to send', now: 'Send now', later: 'Schedule', dtLabel: 'Date and time (Istanbul)',
+    tzNote: 'Istanbul time (UTC+3). From 1 minute to 30 days ahead.',
+    schedPast: 'The time must be at least 1 minute ahead.', schedFar: 'The time can be at most 30 days ahead.', schedEmpty: 'Pick a date and time.',
+    approveSend: 'Approve and send', approveSchedule: 'Approve and schedule', blockers: 'Fix before sign-off',
+    rateNote: 'The send goes through a queue: at most 100 messages per second per channel. Provider errors and 429 answers are retried with backoff. Nobody gets the same message twice.',
+    errEmpty: 'Write something here.', errPh: 'Fix the placeholder: use exactly {{first_name}} or {{city}}.', errUnknown: '{ph} is not available. Use {{first_name}} or {{city}}.',
+    errLong: '{n} characters too long with the longest real name filled in.', errName: 'Give the issue a headline.', errAud: 'The audience is empty: nobody matches.', errCh: 'Choose at least one channel.', errConsent: 'Nobody in the audience has consent for the chosen channels.',
+    deskNote: 'Desk note', ready: 'ready', fix: 'fix', stepAud: 'Audience', stepSms: 'SMS', stepEmail: 'Email', stepAb: 'A/B', stepWhen: 'Timing',
+    notDraftTitle: 'This issue is in print', notDraftBody: 'Only drafts can be edited. To edit a scheduled issue, cancel the schedule first or duplicate it.',
+    notFound: 'This issue is not on the desk.', backFront: 'Back to the front page',
+    liveKicker: 'Live desk', wireTitle: 'Delivery wire', wireEmpty: 'The wire fills once the send starts.',
+    st_ok: 'delivered', st_retry: '{code} · retry', st_failedShort: 'failed',
+    rate: 'Rate', perSec: '/s', cap: 'cap 100/s', dedup: 'Unique recipients',
+    abResult: 'A/B result', ctr: 'click-through', verdictA: 'A wins by {d} pts', verdictB: 'B wins by {d} pts', verdictClose: 'Too close to call', verdictCounting: 'Still counting',
+    clicks: '{c} clicks / {d} delivered', scheduledFor: 'Scheduled for {t}', draftLive: 'This issue has not been approved yet.', continueEdit: 'Edit on the desk',
+    noLive: 'Nothing is being sent right now.', rule: 'Rule', when2: 'Time',
+    leadEmpty: 'Nothing goes to print today.', credits: 'Icons: Lucide (ISC). Type: Newsreader, Schibsted Grotesk (OFL). Data is fake and seeded.',
+    sampleBrief: 'Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul\'daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun.',
+    newName: 'Untitled issue', closeDialog: 'Close',
+  },
+}
+
+/* ================= data ================= */
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+const CITIES = [['İstanbul', .30], ['Ankara', .12], ['İzmir', .10], ['Bursa', .07], ['Antalya', .07], ['Adana', .06], ['Konya', .05], ['Gaziantep', .05], ['Kayseri', .04], ['Eskişehir', .04], ['Trabzon', .05], ['Samsun', .05]]
+const CITY_NAMES = CITIES.map(c => c[0])
+const FEMALE = ['Ayşe', 'Zeynep', 'Elif', 'Fatma', 'Emine', 'Merve', 'Esra', 'Büşra', 'Selin', 'Deniz', 'Ece', 'İrem', 'Gizem', 'Tuğçe', 'Cansu', 'Damla', 'Özge', 'Melike', 'Şeyma', 'Hande', 'Pınar', 'Sibel', 'Yasemin', 'Ceren', 'Aslı', 'Derya', 'Gülşen', 'Nesrin']
+const MALE = ['Mehmet', 'Mustafa', 'Ahmet', 'Ali', 'Hüseyin', 'Hasan', 'İbrahim', 'Murat', 'Emre', 'Burak', 'Can', 'Kerem', 'Oğuz', 'Serkan', 'Tolga', 'Barış', 'Uğur', 'Çağlar', 'Onur', 'Yusuf', 'Ömer', 'Halil', 'Selim', 'Kaan', 'Erkan', 'Gökhan', 'Abdurrahman']
+const LAST = ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Yıldırım', 'Öztürk', 'Aydın', 'Özdemir', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç', 'Kurt', 'Özkan', 'Şimşek', 'Polat', 'Güneş', 'Aksoy', 'Bulut', 'Tekin', 'Ünal', 'Acar', 'Korkmaz', 'Karaca', 'Erdem']
+const EVENTS = ['cart_add', 'purchase', 'product_view']
+const ascii = s => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[̀-ͯ]/g, '')
+
+function seedUsers() {
+  const r = mulberry32(20261130)
+  const pick = a => a[Math.floor(r() * a.length)]
+  const users = []
+  for (let i = 0; i < 5000; i++) {
+    let x = r(), city = CITIES[0][0]
+    for (const [c, w] of CITIES) { if (x < w) { city = c; break } x -= w }
+    const female = r() < .52
+    const first = pick(female ? FEMALE : MALE), last = pick(LAST)
+    const last_ = { cart_add: 9999, purchase: 9999, product_view: 9999 }
+    const n = Math.floor(r() * 9)
+    for (let k = 0; k < n; k++) {
+      const y = r(), ev = y < .58 ? 'product_view' : y < .84 ? 'cart_add' : 'purchase'
+      const d = Math.floor(Math.pow(r(), 1.6) * 365)
+      if (d < last_[ev]) last_[ev] = d
+    }
+    users.push({
+      id: i + 1, first, last: last, city, age: 18 + Math.floor(r() * 53), lang: r() < .84 ? 'tr' : 'en',
+      sms: r() < .72, mail: r() < .82, events: last_,
+      email: `${ascii(first)}.${ascii(last)}${i % 97}@example.com`,
+      phone: `+90 5${30 + Math.floor(r() * 30)} ${100 + Math.floor(r() * 900)} ${10 + Math.floor(r() * 90)} ${10 + Math.floor(r() * 90)}`,
+    })
+  }
+  return users
+}
+
+/* ================= content rules (mirrors web/src/lib/sms.js) ================= */
+const GSM_BASIC = '@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà'
+const GSM_EXT = '^{}\\[~]|€\f'
+const MAX = { sms: 160, subject: 80, body: 5000 }
+const parts = (n, single, multi) => (n === 0 ? 0 : n <= single ? 1 : Math.ceil(n / multi))
+function encoding(text) {
+  let septets = 0
+  for (const ch of text) {
+    if (GSM_BASIC.includes(ch)) septets += 1
+    else if (GSM_EXT.includes(ch)) septets += 2
+    else return { enc: 'UCS-2', segments: parts(text.length, 70, 67) }
+  }
+  return { enc: 'GSM-7', segments: parts(septets, 160, 153) }
+}
+const TOKEN = /\{\{([a-z_]+)\}\}/g
+const render = (text, vals) => (text || '').replace(TOKEN, (_, k) => vals[k] ?? '')
+function fieldErrors(text, max, longest) {
+  const errs = []
+  if (!text || !text.trim()) { errs.push(t('errEmpty')); return errs }
+  const names = [...new Set([...text.matchAll(TOKEN)].map(m => m[1]))]
+  if (/[{}]/.test(text.replace(TOKEN, ''))) errs.push(t('errPh'))
+  for (const n of names) if (n !== 'first_name' && n !== 'city') errs.push(t('errUnknown', { ph: '{{' + n + '}}' }))
+  const len = [...render(text, longest)].length
+  if (len > max) errs.push(t('errLong', { n: len - max }))
+  return errs
+}
+const longLen = (text, longest) => [...render(text, longest)].length
+
+/* ================= copy library (what the fake Claude writes) ================= */
+function copyFor(kind, pct) {
+  const C = {
+    cart: {
+      tr: { sms: `{{first_name}}, sepetin hâlâ burada. Bugüne özel %${pct} indirimle tamamla: kmp.link/sepet`, subject: `{{first_name}}, sepetin hâlâ burada: %${pct} indirim seni bekliyor`, body: `Merhaba {{first_name}},\n\nSepetine eklediğin ürünleri senin için ayırdık. Fikrin değişmediyse şimdi tam zamanı: bugüne özel tüm sepette %${pct} indirim var.\n\n{{city}} adresine kargo yine bizden. İndirim 48 saat geçerli, sonra fiyatlar eski haline döner.\n\nSevgiyle,\nMağaza ekibi` },
+      en: { sms: `{{first_name}}, your cart is waiting. Finish today with ${pct}% off: kmp.link/cart`, subject: `{{first_name}}, your cart is still here, with ${pct}% off`, body: `Hi {{first_name}},\n\nWe kept the things you added to your cart. If you still want them, now is the moment: ${pct}% off the whole cart, today only.\n\nShipping to {{city}} is on us. The discount lasts 48 hours, then prices go back.\n\nWarmly,\nThe store team` },
+    },
+    winter: {
+      tr: { sms: `{{first_name}}, kış koleksiyonu {{city}} mağazalarında ve sitede. İlk siparişe %15 indirim: kmp.link/kis`, subject: `Kış geldi {{first_name}}: yeni koleksiyon ve %15 indirim`, body: `Merhaba {{first_name}},\n\nMontlar, triko ve botlar raflarda. Son iki haftada baktığın ürünlerin çoğu yeni renklerle geri döndü.\n\nİlk siparişine %15 indirim, {{city}} mağazasından ücretsiz teslim al.\n\nMağaza ekibi` },
+      en: { sms: `{{first_name}}, the winter collection is in {{city}} stores and online. 15% off your first order: kmp.link/winter`, subject: `Winter is here, {{first_name}}: new collection, 15% off`, body: `Hi {{first_name}},\n\nCoats, knitwear and boots are on the shelves. Most of what you looked at recently is back in new colours.\n\n15% off your first order, with free pickup in {{city}}.\n\nThe store team` },
+    },
+    shipping: {
+      tr: { sms: `{{first_name}}, bu hafta sonu {{city}} için kargo bedava. Alt limit yok: kmp.link/kargo`, subject: `Hafta sonu kargo bizden, {{first_name}}`, body: `Merhaba {{first_name}},\n\nCumartesi ve pazar günü {{city}} adresine verilen tüm siparişlerde kargo ücretsiz. Alt limit yok.\n\nMağaza ekibi` },
+      en: { sms: `{{first_name}}, free shipping to {{city}} this weekend. No minimum: kmp.link/ship`, subject: `Shipping is on us this weekend, {{first_name}}`, body: `Hi {{first_name}},\n\nEvery order to {{city}} ships free on Saturday and Sunday. No minimum basket.\n\nThe store team` },
+    },
+    welcome: {
+      tr: { sms: `Hoş geldin {{first_name}}! İlk alışverişine özel %10 indirim kodun: MERHABA10`, subject: `Aramıza hoş geldin, {{first_name}}`, body: `Merhaba {{first_name}},\n\nÜyeliğin hazır. İlk alışverişinde MERHABA10 koduyla %10 indirim senin.\n\n{{city}} için tahmini teslim süresi 1–2 gün.\n\nMağaza ekibi` },
+      en: { sms: `Welcome, {{first_name}}! 10% off your first order with code HELLO10`, subject: `Welcome aboard, {{first_name}}`, body: `Hi {{first_name}},\n\nYour account is ready. Use HELLO10 for 10% off your first order.\n\nDelivery to {{city}} usually takes 1–2 days.\n\nThe store team` },
+    },
+    bf: {
+      tr: { sms: `{{first_name}}, Black Friday senin için 24 saat erken açılıyor. Liste hazır: kmp.link/bf`, subject: `Erken erişim: Black Friday senin için bugün başlıyor`, body: `Merhaba {{first_name}},\n\nSon 90 günde bizden alışveriş yaptığın için indirimleri herkesten 24 saat önce açıyoruz.\n\nStoklar sınırlı. {{city}} siparişleri aynı gün kargoda.\n\nMağaza ekibi` },
+      en: { sms: `{{first_name}}, Black Friday opens 24 hours early for you. Your list is ready: kmp.link/bf`, subject: `Early access: Black Friday starts today for you`, body: `Hi {{first_name}},\n\nYou shopped with us in the last 90 days, so the sale opens for you 24 hours before everyone else.\n\nStock is limited. Orders to {{city}} ship the same day.\n\nThe store team` },
+    },
+    gift: {
+      tr: { sms: `{{first_name}}, yılbaşı hediye rehberi yayında. 250 TL altı 40 fikir: kmp.link/hediye`, subject: `Yılbaşı hediye rehberi: 40 fikir, hepsi 250 TL altı`, body: `Merhaba {{first_name}},\n\nHediye aramayı kısalttık: 250 TL altında 40 fikri tek sayfada topladık.\n\n20 Aralık'a kadar verilen siparişler yılbaşından önce {{city}} adresinde.\n\nMağaza ekibi` },
+      en: { sms: `{{first_name}}, our new year gift guide is out. 40 ideas under 250 TL: kmp.link/gift`, subject: `The new year gift guide: 40 ideas under 250 TL`, body: `Hi {{first_name}},\n\nWe made gift hunting shorter: 40 ideas under 250 TL on one page.\n\nOrder by 20 December and it reaches {{city}} before the new year.\n\nThe store team` },
+    },
+    winback: {
+      tr: { sms: `{{first_name}}, seni özledik. Geri dönüşüne özel %${pct} indirim 3 gün geçerli: kmp.link/don`, subject: `Bir süredir görüşemedik, {{first_name}}`, body: `Merhaba {{first_name}},\n\nUzun zamandır uğramadın. Bu sürede yeni markalar ve daha hızlı teslimat ekledik.\n\nGeri dönüşüne özel %${pct} indirim üç gün boyunca geçerli. {{city}} siparişlerinde kargo ücretsiz.\n\nMağaza ekibi` },
+      en: { sms: `{{first_name}}, we missed you. ${pct}% off to welcome you back, valid 3 days: kmp.link/back`, subject: `It has been a while, {{first_name}}`, body: `Hi {{first_name}},\n\nYou have not visited for some time. Since then we added new brands and faster delivery.\n\n${pct}% off to welcome you back, valid for three days. Shipping to {{city}} is free.\n\nThe store team` },
+    },
+    store: {
+      tr: { sms: `{{first_name}}, Bursa mağazamız cumartesi açılıyor. İlk 200 ziyaretçiye hediye çanta.`, subject: `Bursa mağazamız açılıyor, {{first_name}}`, body: `Merhaba {{first_name}},\n\nCumartesi saat 10.00'da Bursa Nilüfer'deki yeni mağazamızın kapılarını açıyoruz.\n\nİlk 200 ziyaretçiye hediye çanta, gün boyu %20 indirim.\n\nMağaza ekibi` },
+      en: { sms: `{{first_name}}, our Bursa store opens on Saturday. A free tote for the first 200 visitors.`, subject: `Our Bursa store is opening, {{first_name}}`, body: `Hi {{first_name}},\n\nOn Saturday at 10:00 we open our new store in Nilüfer, Bursa.\n\nA free tote for the first 200 visitors and 20% off all day.\n\nThe store team` },
+    },
+    generic: {
+      tr: { sms: `{{first_name}}, sana özel %${pct} indirim bugün başladı. Kaçırma: kmp.link/firsat`, subject: `{{first_name}}, %${pct} indirim senin için açıldı`, body: `Merhaba {{first_name}},\n\nBugün sana özel %${pct} indirim tanımladık. Sepetteki her üründe geçerli.\n\n{{city}} adresine kargo ücretsiz.\n\nMağaza ekibi` },
+      en: { sms: `{{first_name}}, your ${pct}% discount starts today. Do not miss it: kmp.link/deal`, subject: `{{first_name}}, ${pct}% off is open for you`, body: `Hi {{first_name}},\n\nWe set up a ${pct}% discount just for you, valid on everything in your cart.\n\nShipping to {{city}} is free.\n\nThe store team` },
+    },
+  }
+  const c = C[kind] || C.generic
+  return { tr: { ...c.tr }, en: { ...c.en } }
+}
+
+/* The fake model: reads the brief and returns a rule + copy, as the real endpoint would after validation. */
+function fakeClaude(brief) {
+  const b = ascii(brief)
+  const cities = CITY_NAMES.filter(c => b.includes(ascii(c)))
+  const dm = b.match(/(\d{1,3})\s*(gun|day)/)
+  const days = Math.min(365, Math.max(1, dm ? +dm[1] : 30))
+  const pm = brief.match(/%\s?(\d{1,2})|(\d{1,2})\s?%/)
+  const pct = pm ? +(pm[1] || pm[2]) : 20
+  const events = []
+  const cart = /sepet|cart|basket/.test(b)
+  if (cart) events.push({ did: true, event: 'cart_add', days })
+  const neg = /(alisveris|satin|siparis|purchase|buy|bought|order)[a-z]*\s*(yapmayan|almayan|vermeyen|etmeyen)|(not|n't|without|no)\s+(purchas|buy|order)/.test(b)
+  if (neg) events.push({ did: false, event: 'purchase', days })
+  else if (/(alisveris yapan|satin alan|purchased|bought)/.test(b)) events.push({ did: true, event: 'purchase', days })
+  if (/(goruntuleyen|bakan|viewed|browsed)/.test(b)) events.push({ did: true, event: 'product_view', days })
+  const am = b.match(/(\d{2})\s*[-–]\s*(\d{2})/)
+  const lang = /(ingilizce|english)/.test(b) ? 'en' : 'any'
+  const rule = { cities, ageMin: am ? +am[1] : null, ageMax: am ? +am[2] : null, lang, events, channels: ['sms', 'email'] }
+  const kind = cart ? 'cart' : neg ? 'winback' : 'generic'
+  const name = (cities.length === 1 ? cities[0] + ' · ' : '') + (cart ? 'sepet hatırlatması' : neg ? 'geri dönüş' : 'kampanya') + ` %${pct}`
+  return { rule, content: copyFor(kind, pct), name: name.charAt(0).toLocaleUpperCase('tr') + name.slice(1) }
+}
+
+/* ================= store ================= */
+const store = reactive({ ui: 'tr', users: markRaw(seedUsers()), campaigns: [], wire: [], ticker: [], now: Date.now(), toast: '', nextNo: 216 })
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function t(key, p) {
+  let s = I18N[store.ui][key] ?? I18N.tr[key] ?? key
+  if (p) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in p ? p[k] : m))
+  return s
+}
+const loc = () => (store.ui === 'tr' ? 'tr-TR' : 'en-GB')
+const fmtN = n => Number(n || 0).toLocaleString(loc())
+const fmtT = (ms, o) => new Intl.DateTimeFormat(loc(), { timeZone: 'Europe/Istanbul', ...o }).format(ms)
+const TZ = 3 * 3600e3 // Istanbul is UTC+3 all year (no DST since 2016)
+const istString = ms => new Date(ms + TZ).toISOString().slice(0, 16)
+function istParse(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(s || '')
+  return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) - TZ : NaN
+}
+function relTime(ms) {
+  const d = ms - store.now
+  if (d < 60e3) return t('soon')
+  const rtf = new Intl.RelativeTimeFormat(loc(), { numeric: 'auto' })
+  if (d < 3600e3) return rtf.format(Math.round(d / 60e3), 'minute')
+  if (d < 48 * 3600e3) return rtf.format(Math.round(d / 3600e3), 'hour')
+  return rtf.format(Math.round(d / 864e5), 'day')
+}
+
+function matches(u, r) {
+  if (r.cities.length && !r.cities.includes(u.city)) return false
+  if (r.ageMin != null && r.ageMin !== '' && u.age < r.ageMin) return false
+  if (r.ageMax != null && r.ageMax !== '' && u.age > r.ageMax) return false
+  if (r.lang !== 'any' && u.lang !== r.lang) return false
+  for (const e of r.events) if ((u.events[e.event] <= e.days) !== e.did) return false
+  return true
+}
+const countCache = new Map()
+function audienceOf(rule) {
+  const key = JSON.stringify(rule)
+  if (countCache.has(key)) return countCache.get(key)
+  const list = store.users.filter(u => matches(u, rule))
+  const sms = rule.channels.includes('sms') ? list.filter(u => u.sms).length : 0
+  const email = rule.channels.includes('email') ? list.filter(u => u.mail).length : 0
+  const longest = { first_name: list.reduce((a, u) => (u.first.length > a.length ? u.first : a), ''), city: list.reduce((a, u) => (u.city.length > a.length ? u.city : a), '') }
+  const res = markRaw({ list, total: list.length, sms, email, longest })
+  if (countCache.size > 200) countCache.clear()
+  countCache.set(key, res)
+  return res
+}
+function describeRule(r) {
+  const bits = []
+  if (r.cities.length) bits.push(r.cities.join(', '))
+  if (r.ageMin && r.ageMax) bits.push(`${t('age')} ${r.ageMin}–${r.ageMax}`)
+  else if (r.ageMin) bits.push(`${t('age')} ≥ ${r.ageMin}`)
+  else if (r.ageMax) bits.push(`${t('age')} ≤ ${r.ageMax}`)
+  if (r.lang !== 'any') bits.push(t(r.lang))
+  for (const e of r.events) bits.push(store.ui === 'tr'
+    ? `son ${e.days} günde ${t('ev_' + e.event)} ${e.did ? t('did') : t('didnot')}`
+    : `${e.did ? t('did') : t('didnot')} ${t('ev_' + e.event)} ${t('inLast')} ${e.days} ${t('days')}`)
+  return bits.length ? bits.join(' · ') : t('sentenceAll')
+}
+const ELEMENTS = ['sms_body', 'email_subject', 'email_body']
+const EL_FIELD = { sms_body: 'sms', email_subject: 'subject', email_body: 'body' }
+const EL_MAX = { sms_body: MAX.sms, email_subject: MAX.subject, email_body: MAX.body }
+
+function contentFor(c, lang, variant) {
+  const base = { ...c.content[lang] }
+  if (variant === 'b' && c.ab.on) base[EL_FIELD[c.ab.varies]] = c.ab.b[lang]
+  return base
+}
+
+function blockersFor(c) {
+  const out = []
+  const aud = audienceOf(c.rule)
+  if (!c.name.trim()) out.push({ step: 0, msg: t('errName') })
+  if (!c.rule.channels.length) out.push({ step: 1, msg: t('errCh') })
+  else if (!aud.total) out.push({ step: 1, msg: t('errAud') })
+  else if (!aud.sms && !aud.email) out.push({ step: 1, msg: t('errConsent') })
+  const L = aud.longest.first_name ? aud.longest : { first_name: 'Abdurrahman', city: 'Eskişehir' }
+  for (const lang of ['tr', 'en']) {
+    const k = c.content[lang], tag = lang.toUpperCase()
+    if (c.rule.channels.includes('sms')) for (const e of fieldErrors(k.sms, MAX.sms, L)) out.push({ step: 2, area: 'sms', msg: `${tag} · SMS: ${e}` })
+    if (c.rule.channels.includes('email')) {
+      for (const e of fieldErrors(k.subject, MAX.subject, L)) out.push({ step: 2, area: 'email', msg: `${tag} · ${t('subject')}: ${e}` })
+      for (const e of fieldErrors(k.body, MAX.body, L)) out.push({ step: 2, area: 'email', msg: `${tag} · ${t('body')}: ${e}` })
+    }
+    if (c.ab.on) {
+      const b = c.ab.b[lang]
+      for (const e of fieldErrors(b, EL_MAX[c.ab.varies], L)) out.push({ step: 2, area: 'ab', msg: `${tag} · B: ${e}` })
+      if (b && b.trim() === (k[EL_FIELD[c.ab.varies]] || '').trim()) out.push({ step: 2, area: 'ab', msg: t('abSame', { lang: tag }) })
+    }
+  }
+  if (c.schedule.mode === 'later') {
+    const at = istParse(c.schedule.at)
+    if (isNaN(at)) out.push({ step: 3, area: 'when', msg: t('schedEmpty') })
+    else if (at < store.now + 60e3) out.push({ step: 3, area: 'when', msg: t('schedPast') })
+    else if (at > store.now + 30 * 864e5) out.push({ step: 3, area: 'when', msg: t('schedFar') })
+  }
+  return out
+}
+
+/* ================= campaigns ================= */
+let uid = 1
+function blankStats() { return { sms: { total: 0, delivered: 0, retrying: 0, failed: 0, rate: 0 }, email: { total: 0, delivered: 0, retrying: 0, failed: 0, rate: 0 }, a: { dlv: 0, clk: 0 }, b: { dlv: 0, clk: 0 }, startAt: 0, finishedAt: 0, ctrA: .038, ctrB: .051 } }
+function mkCampaign(o) {
+  return {
+    id: 'c' + (uid++), no: o.no ?? store.nextNo++, name: o.name || '', brief: o.brief || '', status: o.status || 'draft',
+    rule: o.rule || { cities: [], ageMin: null, ageMax: null, lang: 'any', events: [], channels: ['sms', 'email'] },
+    content: o.content || { tr: { sms: '', subject: '', body: '' }, en: { sms: '', subject: '', body: '' } },
+    ab: o.ab || { on: false, varies: 'sms_body', b: { tr: '', en: '' } },
+    schedule: o.schedule || { mode: 'now', at: '', atMs: 0 },
+    stats: o.stats || blankStats(), step: o.step ?? 0, updated: o.updated || Date.now(), generated: !!o.content,
+  }
+}
+function finishedStats(rule, seed, ab) {
+  const a = audienceOf(rule), r = mulberry32(seed), s = blankStats()
+  for (const ch of ['sms', 'email']) {
+    const total = a[ch], failed = Math.round(total * (.004 + r() * .01))
+    Object.assign(s[ch], { total, delivered: total - failed, failed })
+  }
+  const dl = s.sms.delivered + s.email.delivered
+  s.ctrA = .03 + r() * .02; s.ctrB = ab ? s.ctrA + (r() - .3) * .025 : s.ctrA
+  const half = ab ? Math.round(dl / 2) : dl
+  s.a = { dlv: half, clk: Math.round(half * s.ctrA) }
+  s.b = ab ? { dlv: dl - half, clk: Math.round((dl - half) * s.ctrB) } : { dlv: 0, clk: 0 }
+  return s
+}
+function seedCampaigns() {
+  const day = 864e5, now = Date.now()
+  const R = (o) => ({ cities: [], ageMin: null, ageMax: null, lang: 'any', events: [], channels: ['sms', 'email'], ...o })
+  const tomorrow10 = istParse(istString(now + day).slice(0, 11) + '10:00')
+  const dec20 = istParse(istString(now + 20 * day).slice(0, 11) + '09:30')
+  const list = [
+    { no: 213, name: 'İç Anadolu kış koleksiyonu', status: 'sending', brief: 'Ankara, Konya, Kayseri ve Eskişehir\'de son 30 günde ürün görüntüleyen 25–50 yaş arası kullanıcılara yeni kış koleksiyonunu duyur, ilk siparişe %15 indirim.', rule: R({ cities: ['Ankara', 'Konya', 'Kayseri', 'Eskişehir'], ageMin: 25, ageMax: 50, events: [{ did: true, event: 'product_view', days: 30 }] }), content: copyFor('winter'), ab: { on: true, varies: 'email_subject', b: { tr: '{{first_name}}, kış koleksiyonu {{city}} mağazasında seni bekliyor', en: '{{first_name}}, the winter collection is waiting in {{city}}' } }, updated: now - 600e3 },
+    { no: 211, name: 'İstanbul sepet hatırlatması %30', status: 'finished', brief: I18N.tr.sampleBrief, rule: R({ cities: ['İstanbul'], events: [{ did: true, event: 'cart_add', days: 30 }, { did: false, event: 'purchase', days: 30 }] }), content: copyFor('cart', 30), ab: { on: true, varies: 'sms_body', b: { tr: '{{first_name}}, sepetini unuttun mu? %30 indirim bugün bitiyor: kmp.link/sepet', en: '{{first_name}}, forgot your cart? 30% off ends today: kmp.link/cart' } }, updated: now - 2 * day, seed: 11 },
+    { no: 212, name: 'Black Friday erken erişim', status: 'scheduled', brief: 'Son 90 günde alışveriş yapan herkese Black Friday indirimlerini 24 saat erken aç.', rule: R({ events: [{ did: true, event: 'purchase', days: 90 }] }), content: copyFor('bf'), schedule: { mode: 'later', at: istString(tomorrow10), atMs: tomorrow10 }, updated: now - 3 * 3600e3 },
+    { no: 214, name: 'Yılbaşı hediye rehberi', status: 'scheduled', brief: 'Tüm kullanıcılara yılbaşı hediye rehberini gönder, 250 TL altı fikirler.', rule: R({}), content: copyFor('gift'), schedule: { mode: 'later', at: istString(dec20), atMs: dec20 }, updated: now - 5 * 3600e3 },
+    { no: 209, name: 'İzmir ve Antalya hafta sonu kargo', status: 'finished', brief: 'İzmir ve Antalya\'da son 60 günde sepete ürün ekleyenlere hafta sonu ücretsiz kargo haberi ver.', rule: R({ cities: ['İzmir', 'Antalya'], events: [{ did: true, event: 'cart_add', days: 60 }] }), content: copyFor('shipping'), updated: now - 9 * day, seed: 9 },
+    { no: 215, name: 'Yeni üyelere hoş geldin', status: 'draft', brief: 'Son 7 günde ilk kez ürün görüntüleyen ve hiç alışveriş yapmamış kullanıcılara hoş geldin mesajı, %10 kod.', rule: R({ events: [{ did: true, event: 'product_view', days: 7 }, { did: false, event: 'purchase', days: 365 }] }), content: copyFor('welcome'), step: 2, updated: now - 40 * 60e3 },
+    { no: 207, name: '90 gündür sessiz olanlar', status: 'finished', brief: 'Son 90 günde hiç alışveriş yapmayan 30 yaş üstü kullanıcılara %25 geri dönüş indirimi.', rule: R({ ageMin: 30, events: [{ did: false, event: 'purchase', days: 90 }] }), content: copyFor('winback', 25), updated: now - 16 * day, seed: 7 },
+    { no: 210, name: 'Bursa mağaza açılışı', status: 'draft', brief: 'Bursa\'daki kullanıcılara yeni mağaza açılışını duyur, cumartesi 10.00.', rule: R({ cities: ['Bursa'] }), content: copyFor('store'), step: 1, updated: now - 6 * day },
+  ]
+  for (const o of list) {
+    if (o.status === 'finished') o.stats = finishedStats(o.rule, o.seed, o.ab?.on)
+    const c = reactive(mkCampaign(o))
+    if (o.status === 'finished') c.stats.finishedAt = o.updated
+    store.campaigns.push(c)
+    if (o.status === 'sending') startSend(c, .34)
+  }
+}
+
+/* ================= the send (queue + mock provider) ================= */
+const queues = new Map()
+let wireKey = 1
+function startSend(c, preDone = 0) {
+  const aud = audienceOf(c.rule)
+  const q = { sms: [], email: [] }
+  const seen = new Set() // one person never gets the same message twice
+  aud.list.forEach((u, i) => {
+    const v = c.ab.on && i % 2 ? 'b' : 'a'
+    for (const ch of c.rule.channels) {
+      if ((ch === 'sms' && !u.sms) || (ch === 'email' && !u.mail)) continue
+      const k = u.id + ':' + ch
+      if (seen.has(k)) continue
+      seen.add(k)
+      q[ch].push({ u, ch, v, att: 0, due: 0, bad: Math.random() < .012 })
+    }
+  })
+  const s = blankStats()
+  const r = mulberry32(c.no * 31)
+  s.ctrA = .03 + r() * .02; s.ctrB = c.ab.on ? s.ctrA + (r() - .3) * .03 : s.ctrA
+  for (const ch of ['sms', 'email']) {
+    s[ch].total = q[ch].length
+    const pre = Math.floor(q[ch].length * preDone)
+    for (const m of q[ch].splice(0, pre)) { s[ch].delivered++; s[m.v].dlv++; if (Math.random() < (m.v === 'b' ? s.ctrB : s.ctrA)) s[m.v].clk++ }
+  }
+  s.startAt = Date.now() + (preDone ? 0 : 1500)
+  c.stats = s
+  c.status = preDone ? 'sending' : 'queued'
+  c.updated = Date.now()
+  queues.set(c.id, q)
+}
+function pushWire(c, m, st, code) {
+  const k = contentFor(c, m.u.lang, m.v)
+  const vals = { first_name: m.u.first, city: m.u.city }
+  const item = { key: wireKey++, cid: c.id, no: c.no, time: Date.now(), name: `${m.u.first} ${m.u.last.charAt(0)}.`, city: m.u.city, ch: m.ch, st, code, v: m.v, text: render(m.ch === 'sms' ? k.sms : k.subject, vals) }
+  store.wire.unshift(item)
+  if (store.wire.length > 60) store.wire.length = 60
+  return item
+}
+const TICK = 400
+function tick() {
+  const now = Date.now()
+  store.now = now
+  for (const c of store.campaigns) {
+    if (c.status === 'scheduled' && c.schedule.atMs <= now) startSend(c)
+    if (c.status === 'queued' && now >= c.stats.startAt) c.status = 'sending'
+    if (c.status !== 'sending') continue
+    const q = queues.get(c.id)
+    if (!q) { c.status = 'finished'; continue }
+    let shown = null
+    for (const ch of ['sms', 'email']) {
+      const list = q[ch], st = c.stats[ch]
+      let budget = 3 + Math.floor(Math.random() * 4), done = 0
+      for (let i = 0; i < list.length && budget > 0;) {
+        const m = list[i]
+        if (m.due > now) { i++; continue }
+        budget--
+        const r = Math.random()
+        if (!m.bad && r < .86) {
+          list.splice(i, 1)
+          if (m.att) st.retrying--
+          st.delivered++; done++
+          c.stats[m.v].dlv++
+          if (Math.random() < (m.v === 'b' ? c.stats.ctrB : c.stats.ctrA)) c.stats[m.v].clk++
+          const it = pushWire(c, m, 'ok')
+          if (!shown || shown.st !== 'ok') shown = it
+        } else {
+          m.att++
+          const code = r < .93 || m.bad ? 429 : 503
+          if (m.att >= 4) { list.splice(i, 1); st.retrying--; st.failed++; shown = pushWire(c, m, 'failed', code) }
+          else { if (m.att === 1) st.retrying++; m.due = now + 300 * 2 ** m.att + Math.random() * 300; i++; const it = pushWire(c, m, 'retry', code); if (!shown) shown = it }
+        }
+      }
+      st.rate = Math.round(st.rate * .6 + (done * 1000 / TICK) * .4)
+    }
+    if (shown) { store.ticker.unshift({ ...shown, tkey: shown.key }); if (store.ticker.length > 14) store.ticker.length = 14 }
+    if (!q.sms.length && !q.email.length) {
+      c.status = 'finished'; c.stats.finishedAt = now; c.stats.sms.rate = 0; c.stats.email.rate = 0; c.updated = now
+      queues.delete(c.id)
+    }
+  }
+}
+setInterval(tick, TICK)
+
+/* ================= router ================= */
+const hash = ref(location.hash || '#/')
+addEventListener('hashchange', () => { hash.value = location.hash || '#/' })
+const route = computed(() => {
+  const p = hash.value.replace(/^#\/?/, '').split('/')
+  if (p[0] === 'compose' && p[1]) return { name: 'compose', id: p[1] }
+  if (p[0] === 'live') return { name: 'live', id: p[1] || '' }
+  return { name: 'front' }
+})
+const go = h => { location.hash = h }
+let toastTimer
+function toast(msg) { store.toast = msg; clearTimeout(toastTimer); toastTimer = setTimeout(() => { store.toast = '' }, 3200) }
+function newIssue() {
+  const c = reactive(mkCampaign({ name: '' }))
+  store.campaigns.unshift(c)
+  go('#/compose/' + c.id)
+}
+function duplicate(c) {
+  const d = reactive(mkCampaign({ name: c.name + t('copySuffix'), brief: c.brief, rule: JSON.parse(JSON.stringify(c.rule)), content: JSON.parse(JSON.stringify(c.content)), ab: JSON.parse(JSON.stringify(c.ab)), step: 1 }))
+  store.campaigns.unshift(d)
+  toast(t('toastDup'))
+}
+function cancelSchedule(c) { c.status = 'draft'; c.schedule = { mode: 'now', at: '', atMs: 0 }; c.updated = Date.now(); toast(t('toastCancel')) }
+const canDelete = c => c.status === 'draft' || c.status === 'finished'
+
+/* ================= icons (Lucide) ================= */
+const IC = {
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  pencil: '<path d="M21.17 6.81a1 1 0 0 0-3.98-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  arrowR: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  arrowL: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.497.497 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  sparkle: '<path d="M9.94 14.06 4 20"/><path d="M15 4V2"/><path d="M15 16v-2"/><path d="M8 9h2"/><path d="M20 9h2"/><path d="M17.8 11.8 19 13"/><path d="M15 9h0"/><path d="M17.8 6.2 19 5"/><path d="m3 21 9-9"/><path d="M12.2 6.2 11 5"/>',
+}
+
+/* ================= app ================= */
+const app = createApp({
+  setup() {
+    const views = { front: 'FrontPage', compose: 'Composer', live: 'LiveDesk' }
+    const view = computed(() => views[route.value.name])
+    const anySending = computed(() => store.campaigns.some(c => c.status === 'sending'))
+    const main = ref(null)
+    let first = true
+    watch(() => hash.value, async () => {
+      scrollTo(0, 0)
+      await nextTick()
+      if (!first) main.value?.focus({ preventScroll: true })
+      first = false
+    }, { immediate: true })
+    watch(() => store.ui, l => { document.documentElement.lang = l }, { immediate: true })
+    return { store, route, view, anySending, main }
+  },
+  template: `
+    <Transition name="strip"><TickerStrip v-if="anySending && store.ticker.length" :items="store.ticker" /></Transition>
+    <div class="page">
+      <MastHead v-model:lang="store.ui" :route="route.name" />
+      <main ref="main" tabindex="-1" style="outline:none">
+        <Transition name="page" mode="out-in">
+          <component :is="view" :key="route.name + (route.id || '')" :id="route.id" />
+        </Transition>
+      </main>
+      <footer class="colophon meta"><span>{{ t('credits') }}</span><span>Smart Campaign Composer</span></footer>
+    </div>
+    <Transition name="fade"><div v-if="store.toast" class="toast" role="status">{{ store.toast }}</div></Transition>
+  `,
+})
+app.config.globalProperties.t = t
+app.config.globalProperties.fmtN = fmtN
+app.config.globalProperties.S = store
+
+app.component('Icon', {
+  props: { name: String },
+  computed: { svg() { return IC[this.name] } },
+  template: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="svg"></svg>`,
+})
+
+app.component('TickerStrip', {
+  props: { items: Array },
+  methods: { tm(ms) { return fmtT(ms, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) } },
+  template: `
+    <section class="ticker" :aria-label="t('tickerAria')">
+      <a class="ticker-label" href="#/live" style="text-decoration:none;color:inherit"><span class="ticker-dot"></span>{{ t('tickerLabel') }}</a>
+      <TransitionGroup tag="ul" name="tk" aria-hidden="true">
+        <li v-for="it in items" :key="it.tkey" :class="it.st">
+          <span class="num" style="opacity:.75">{{ tm(it.time) }}</span>
+          <span class="ch">{{ it.ch === 'sms' ? 'SMS' : t('email') }}</span>
+          <b>{{ it.name }}</b><span>{{ it.city }}</span>
+          <span class="st">{{ it.st === 'ok' ? t('st_ok') : it.st === 'retry' ? t('st_retry', { code: it.code }) : t('st_failedShort') }}</span>
+        </li>
+      </TransitionGroup>
+    </section>`,
+})
+
+app.component('LangSwitch', {
+  props: { modelValue: String, label: String, options: { type: Array, default: () => ['tr', 'en'] } },
+  emits: ['update:modelValue'],
+  template: `
+    <div class="seg" role="group" :aria-label="label">
+      <button v-for="o in options" :key="o" type="button" :aria-pressed="String(modelValue === o)" @click="$emit('update:modelValue', o)">{{ o.toUpperCase() }}</button>
+    </div>`,
+})
+
+app.component('MastHead', {
+  props: { lang: String, route: String },
+  emits: ['update:lang'],
+  setup() {
+    const today = computed(() => fmtT(store.now, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))
+    const liveId = computed(() => (store.campaigns.find(c => c.status === 'sending' || c.status === 'queued') || {}).id)
+    return { today, newIssue, liveId }
+  },
+  template: `
+    <header class="mast">
+      <div class="mast-top">
+        <span class="meta edition">{{ t('edition', { n: S.nextNo }) }} · {{ today }}</span>
+        <LangSwitch :model-value="lang" @update:model-value="$emit('update:lang', $event)" :label="t('uiLang')" />
+      </div>
+      <p class="nameplate"><a href="#/">{{ t('nameplate1') }} <i>{{ t('nameplate2') }}</i></a></p>
+      <p class="mast-motto">{{ t('motto') }}</p>
+      <hr class="mast-rule"><hr class="mast-rule thin">
+      <div class="mast-nav">
+        <nav :aria-label="t('navFront')">
+          <a href="#/" :aria-current="route === 'front' ? 'page' : null">{{ t('navFront') }}</a>
+          <a :href="'#/live/' + (liveId || '')" :aria-current="route === 'live' ? 'page' : null">{{ t('navLive') }}</a>
+        </nav>
+        <div class="row">
+          <span class="meta">{{ t('users') }}</span>
+          <button class="btn news" type="button" @click="newIssue"><Icon name="plus" />{{ t('navNew') }}</button>
+        </div>
+      </div>
+    </header>`,
+})
+
+/* Counts that tick like an election night board. */
+app.component('CountFigure', {
+  props: { value: Number, label: String, unit: String, big: Boolean, alarm: Boolean },
+  setup(props) {
+    const shown = ref(props.value), delta = ref(0), dkey = ref(0)
+    let raf, from = props.value
+    watch(() => props.value, (v, old) => {
+      cancelAnimationFrame(raf)
+      if (v > old) { delta.value = v - old; dkey.value++ }
+      if (reduced) { shown.value = v; return }
+      from = shown.value
+      const t0 = performance.now()
+      const step = now => {
+        const k = Math.min(1, (now - t0) / 380)
+        shown.value = Math.round(from + (v - from) * (1 - Math.pow(1 - k, 3)))
+        if (k < 1) raf = requestAnimationFrame(step)
+      }
+      raf = requestAnimationFrame(step)
+    })
+    onBeforeUnmount(() => cancelAnimationFrame(raf))
+    return { shown, delta, dkey }
+  },
+  template: `
+    <div class="fig" :class="{ big, alarm }">
+      <div class="fig-label">{{ label }}</div>
+      <div class="fig-value num">{{ fmtN(shown) }}<small v-if="unit">{{ unit }}</small>
+        <Transition name="delta" mode="out-in"><span class="delta" :key="dkey" v-if="delta" aria-hidden="true">+{{ fmtN(delta) }}</span></Transition>
+      </div>
+    </div>`,
+})
+
+app.component('CountBoard', {
+  props: { c: Object },
+  setup(props) {
+    const s = computed(() => props.c.stats)
+    const total = computed(() => s.value.sms.total + s.value.email.total)
+    const delivered = computed(() => s.value.sms.delivered + s.value.email.delivered)
+    const failed = computed(() => s.value.sms.failed + s.value.email.failed)
+    const retrying = computed(() => s.value.sms.retrying + s.value.email.retrying)
+    const pct = computed(() => total.value ? Math.floor((delivered.value + failed.value) / total.value * 100) : 0)
+    const chans = computed(() => props.c.rule.channels.map(ch => ({ ch, ...s.value[ch] })))
+    const w = (n, d) => (d ? (n / d * 100).toFixed(2) : 0) + '%'
+    const stamp = computed(() => props.c.status === 'finished'
+      ? t('finishedAt', { t: fmtT(s.value.finishedAt || store.now, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })
+      : t('lastUpdate', { t: fmtT(store.now, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) }))
+    return { total, delivered, failed, retrying, pct, chans, w, stamp }
+  },
+  template: `
+    <div class="board">
+      <div class="figs">
+        <CountFigure big :label="t('delivered')" :value="delivered" :unit="' / ' + fmtN(total)" />
+        <CountFigure :label="t('counted') + ' (%)'" :value="pct" />
+        <CountFigure :label="t('retrying')" :value="retrying" />
+        <CountFigure :label="t('failed')" :value="failed" :alarm="failed > 0" />
+      </div>
+      <div class="counted meta"><strong>{{ t('countedLine', { p: pct }) }}</strong><span class="num">{{ stamp }}</span></div>
+      <div class="bars">
+        <div class="bar-row" v-for="r in chans" :key="r.ch">
+          <span class="lbl">{{ r.ch === 'sms' ? 'SMS' : t('email') }}</span>
+          <div class="bar" role="img" :aria-label="(r.ch === 'sms' ? 'SMS' : t('email')) + ': ' + r.delivered + ' / ' + r.total">
+            <span class="s-ok" :style="{ width: w(r.delivered, r.total) }"></span>
+            <span class="s-retry" :style="{ width: w(r.retrying, r.total) }"></span>
+            <span class="s-fail" :style="{ width: w(r.failed, r.total) }"></span>
+          </div>
+          <span class="meta num">{{ fmtN(r.delivered) }} / {{ fmtN(r.total) }}<template v-if="r.rate"> · {{ fmtN(r.rate) }}{{ t('perSec') }}</template></span>
+        </div>
+      </div>
+      <div class="legend meta">
+        <span><i style="background:var(--ink)"></i>{{ t('legendOk') }}</span>
+        <span><i style="background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 5px)"></i>{{ t('legendRetry') }}</span>
+        <span><i style="background:var(--news)"></i>{{ t('legendFail') }}</span>
+        <span><i style="background:var(--paper-2)"></i>{{ t('legendLeft') }}</span>
+      </div>
+    </div>`,
+})
+
+app.component('AbResult', {
+  props: { c: Object },
+  setup(props) {
+    const s = computed(() => props.c.stats)
+    const ctr = v => (s.value[v].dlv ? s.value[v].clk / s.value[v].dlv * 100 : 0)
+    const rows = computed(() => ['a', 'b'].map(v => ({ v, ctr: ctr(v), ...s.value[v] })))
+    const max = computed(() => Math.max(...rows.value.map(r => r.ctr), 1))
+    const verdict = computed(() => {
+      if (props.c.status !== 'finished') return t('verdictCounting')
+      const d = rows.value[1].ctr - rows.value[0].ctr
+      if (Math.abs(d) < .5) return t('verdictClose')
+      return t(d > 0 ? 'verdictB' : 'verdictA', { d: Math.abs(d).toLocaleString(loc(), { maximumFractionDigits: 1 }) })
+    })
+    const pct = n => n.toLocaleString(loc(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    return { rows, max, verdict, pct }
+  },
+  template: `
+    <div>
+      <p class="kicker">{{ t('abResult') }} · {{ t('el_' + c.ab.varies) }}</p>
+      <p class="verdict">{{ verdict }}</p>
+      <div class="ab-res">
+        <div class="bar-row" v-for="r in rows" :key="r.v">
+          <span class="lbl">{{ r.v.toUpperCase() }}</span>
+          <div class="bar" role="img" :aria-label="r.v.toUpperCase() + ' ' + pct(r.ctr) + '%'"><span :class="r.v === 'b' ? 's-fail' : 's-ok'" :style="{ width: (r.ctr / max * 100) + '%' }"></span></div>
+          <span class="meta num">%{{ pct(r.ctr) }} {{ t('ctr') }}</span>
+        </div>
+      </div>
+      <p class="meta num" style="margin:8px 0 0">A: {{ t('clicks', { c: fmtN(rows[0].clk), d: fmtN(rows[0].dlv) }) }} · B: {{ t('clicks', { c: fmtN(rows[1].clk), d: fmtN(rows[1].dlv) }) }}</p>
+    </div>`,
+})
+
+app.component('ConfirmDialog', {
+  props: { title: String, body: String, confirmLabel: String },
+  emits: ['confirm', 'cancel'],
+  setup(_, { emit }) {
+    const cancelBtn = ref(null), box = ref(null)
+    const onKey = e => {
+      if (e.key === 'Escape') emit('cancel')
+      if (e.key === 'Tab') { // keep focus inside the dialog
+        const f = box.value.querySelectorAll('button'), first = f[0], last = f[f.length - 1]
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+      }
+    }
+    onMounted(() => { cancelBtn.value.focus(); addEventListener('keydown', onKey) })
+    onBeforeUnmount(() => removeEventListener('keydown', onKey))
+    return { cancelBtn, box }
+  },
+  template: `
+    <div class="scrim" @click.self="$emit('cancel')">
+      <div class="dialog" ref="box" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-b">
+        <h2 id="dlg-t">{{ title }}</h2>
+        <p id="dlg-b">{{ body }}</p>
+        <div class="row" style="justify-content:flex-end">
+          <button ref="cancelBtn" class="btn ghost" type="button" @click="$emit('cancel')">{{ t('keep') }}</button>
+          <button class="btn news" type="button" @click="$emit('confirm')">{{ confirmLabel }}</button>
+        </div>
+      </div>
+    </div>`,
+})
+
+/* ---------- front page ---------- */
+app.component('LeadStory', {
+  props: { c: Object },
+  setup(props) {
+    const aud = computed(() => audienceOf(props.c.rule))
+    const kicker = computed(() => ({ sending: t('kickerLive'), queued: t('kickerQueued'), finished: t('kickerResult') }[props.c.status] || t('kickerDraft')))
+    return { aud, kicker, describeRule }
+  },
+  template: `
+    <article class="lead">
+      <p class="kicker">{{ kicker }} · {{ t('edition', { n: c.no }) }}</p>
+      <h2><a :href="'#/live/' + c.id">{{ c.name }}</a></h2>
+      <p class="standfirst">{{ c.brief }}</p>
+      <div class="byline meta">
+        <span>{{ describeRule(c.rule) }}</span>
+        <span class="num"><b style="color:var(--ink)">{{ fmtN(aud.total) }} {{ t('people') }}</b> · SMS {{ fmtN(aud.sms) }} · {{ t('email') }} {{ fmtN(aud.email) }}</span>
+      </div>
+      <CountBoard :c="c" />
+      <div v-if="c.ab.on" class="box-rule"><AbResult :c="c" /></div>
+      <div class="lead-foot"><a class="btn" :href="'#/live/' + c.id">{{ t('openLive') }}<Icon name="arrowR" /></a></div>
+    </article>`,
+})
+
+app.component('IssueColumn', {
+  props: { c: Object },
+  emits: ['delete'],
+  setup(props) {
+    const aud = computed(() => audienceOf(props.c.rule))
+    const date = computed(() => fmtT(props.c.updated, { day: 'numeric', month: 'short' }))
+    const ctr = computed(() => {
+      const s = props.c.stats, d = s.a.dlv + s.b.dlv
+      return d ? ((s.a.clk + s.b.clk) / d * 100).toLocaleString(loc(), { maximumFractionDigits: 1 }) : null
+    })
+    const edit = () => go('#/compose/' + props.c.id)
+    return { aud, date, ctr, edit, duplicate, canDelete }
+  },
+  template: `
+    <article class="col">
+      <p class="kicker" :class="{ ink: c.status !== 'sending' }">{{ t('st_' + c.status) }} · {{ date }} · No. {{ c.no }}</p>
+      <h3>{{ c.name || t('newName') }}</h3>
+      <p class="ex">{{ c.brief }}</p>
+      <p class="meta num" style="margin:0">
+        <template v-if="c.status === 'finished'">{{ t('delivered') }} {{ fmtN(c.stats.sms.delivered + c.stats.email.delivered) }} · {{ t('failed') }} {{ fmtN(c.stats.sms.failed + c.stats.email.failed) }}<template v-if="ctr"> · CTR %{{ ctr }}</template></template>
+        <template v-else>{{ fmtN(aud.total) }} {{ t('people') }} · SMS {{ fmtN(aud.sms) }} · {{ t('email') }} {{ fmtN(aud.email) }}</template>
+      </p>
+      <div class="actions">
+        <button v-if="c.status === 'draft'" class="link" type="button" @click="edit">{{ t('edit') }}</button>
+        <a v-else class="link" :href="'#/live/' + c.id">{{ t('report') }}</a>
+        <button class="link" type="button" @click="duplicate(c)">{{ t('duplicate') }}</button>
+        <button v-if="canDelete(c)" class="link danger" type="button" @click="$emit('delete', c)">{{ t('del') }}</button>
+      </div>
+    </article>`,
+})
+
+app.component('ComingUp', {
+  props: { list: Array },
+  setup() {
+    const day = ms => fmtT(ms, { day: 'numeric' })
+    const mon = ms => fmtT(ms, { month: 'short' })
+    const hm = ms => fmtT(ms, { hour: '2-digit', minute: '2-digit' })
+    return { day, mon, hm, relTime, cancelSchedule, audienceOf }
+  },
+  template: `
+    <section>
+      <div class="side-head"><h2>{{ t('comingUp') }}</h2><span class="meta num">{{ list.length }}</span></div>
+      <TransitionGroup v-if="list.length" tag="ul" name="col" class="coming">
+        <li v-for="c in list" :key="c.id">
+          <div><div class="when-day num">{{ day(c.schedule.atMs) }}</div><div class="when-mon">{{ mon(c.schedule.atMs) }}</div><div class="when-time num">{{ hm(c.schedule.atMs) }}</div></div>
+          <div>
+            <h3>{{ c.name }}</h3>
+            <p class="meta" style="margin:0 0 6px">{{ relTime(c.schedule.atMs) }} · {{ fmtN(audienceOf(c.rule).total) }} {{ t('people') }}</p>
+            <div class="row" style="gap:4px 14px">
+              <a class="link" :href="'#/live/' + c.id">{{ t('report') }}</a>
+              <button class="link danger" type="button" @click="cancelSchedule(c)">{{ t('cancelSched') }}</button>
+            </div>
+          </div>
+        </li>
+      </TransitionGroup>
+      <p v-else class="side-note">{{ t('noneComing') }}</p>
+    </section>`,
+})
+
+app.component('FrontPage', {
+  setup() {
+    const order = { sending: 0, queued: 1 }
+    const lead = computed(() => {
+      const live = store.campaigns.filter(c => c.status in order)
+      if (live.length) return live.sort((a, b) => order[a.status] - order[b.status])[0]
+      return store.campaigns.filter(c => c.status === 'finished').sort((a, b) => b.updated - a.updated)[0]
+    })
+    const others = computed(() => store.campaigns.filter(c => c !== lead.value && c.status !== 'scheduled').sort((a, b) => b.updated - a.updated))
+    const coming = computed(() => store.campaigns.filter(c => c.status === 'scheduled').sort((a, b) => a.schedule.atMs - b.schedule.atMs))
+    const counts = computed(() => ['draft', 'scheduled', 'sending', 'finished'].map(s => ({ s, n: store.campaigns.filter(c => c.status === s || (s === 'sending' && c.status === 'queued')).length })))
+    const doomed = ref(null)
+    function confirmDelete() {
+      const i = store.campaigns.indexOf(doomed.value)
+      if (i >= 0 && canDelete(doomed.value)) store.campaigns.splice(i, 1)
+      doomed.value = null
+      toast(t('toastDel'))
+    }
+    return { lead, others, coming, counts, doomed, confirmDelete, newIssue }
+  },
+  template: `
+    <div class="front">
+      <div class="front-main">
+        <LeadStory v-if="lead" :c="lead" :key="lead.id" />
+        <div v-else class="empty">{{ t('leadEmpty') }} <button class="link" type="button" @click="newIssue">{{ t('navNew') }}</button></div>
+        <div class="sect-head"><h2>{{ t('otherIssues') }}</h2><span class="meta num">{{ others.length }}</span></div>
+        <TransitionGroup tag="div" name="col" class="columns">
+          <IssueColumn v-for="c in others" :key="c.id" :c="c" @delete="doomed = $event" />
+        </TransitionGroup>
+      </div>
+      <aside class="front-side">
+        <ComingUp :list="coming" />
+        <div class="box-rule">
+          <h2 class="kicker ink" style="margin:0">{{ t('deskIndex') }}</h2>
+          <ul class="index-list">
+            <li v-for="r in counts" :key="r.s"><span>{{ t('st_' + r.s) }}</span><span class="num">{{ r.n }}</span></li>
+            <li><b>{{ t('inPrint') }}</b><b class="num">{{ S.campaigns.length }}</b></li>
+          </ul>
+        </div>
+      </aside>
+      <Transition name="fade">
+        <ConfirmDialog v-if="doomed" :title="t('confirmDelTitle')" :body="t('confirmDelBody', { name: doomed.name || t('newName') })" :confirm-label="t('del')" @confirm="confirmDelete" @cancel="doomed = null" />
+      </Transition>
+    </div>`,
+})
+
+/* ---------- composer ---------- */
+app.component('StepBar', {
+  props: { modelValue: Number, done: Array },
+  emits: ['update:modelValue'],
+  setup() { return { steps: [['s1', 's1s'], ['s2', 's2s'], ['s3', 's3s'], ['s4', 's4s']] } },
+  template: `
+    <ol class="steps" :aria-label="t('stepsAria')">
+      <li v-for="(s, i) in steps" :key="i">
+        <button type="button" :aria-current="modelValue === i ? 'step' : null" @click="$emit('update:modelValue', i)">
+          <span class="n num">{{ String(i + 1).padStart(2, '0') }}<span v-if="done[i]" class="ok"> · {{ t('ready') }}</span></span>
+          <span class="t">{{ t(s[0]) }}</span><span class="s">{{ t(s[1]) }}</span>
+        </button>
+      </li>
+    </ol>`,
+})
+
+app.component('StandfirstEditor', {
+  props: { modelValue: String, busy: String, galley: Object, conds: Number },
+  emits: ['update:modelValue', 'generate'],
+  template: `
+    <section>
+      <label class="field-label" for="brief">{{ t('briefLabel') }}</label>
+      <textarea id="brief" class="standfirst-input" :value="modelValue" @input="$emit('update:modelValue', $event.target.value)" :placeholder="t('briefPh')" aria-describedby="brief-help"></textarea>
+      <p id="brief-help" class="help">{{ t('briefHelp') }}</p>
+      <div class="row" style="margin-top:14px">
+        <button class="btn news" type="button" :disabled="!!busy || !modelValue.trim()" @click="$emit('generate')"><Icon name="sparkle" />{{ galley ? t('rewrite') : t('askClaude') }}</button>
+        <button class="btn ghost" type="button" :disabled="!!busy" @click="$emit('update:modelValue', t('sampleBrief'))">{{ t('useSample') }}</button>
+      </div>
+      <p class="status-line" role="status" aria-live="polite"><template v-if="busy">{{ busy === 'rule' ? t('writingRule') : t('writingCopy') }}</template><template v-else-if="galley && conds !== null">{{ t('validated', { n: conds }) }}</template></p>
+      <div v-if="galley" class="galley">
+        <p class="kicker">{{ t('galley') }}</p>
+        <p><b style="font-family:var(--sans);font-size:13px;letter-spacing:.06em;text-transform:uppercase">{{ t('rule') }}</b> · {{ galley.rule }}</p>
+        <p style="font-style:italic">“{{ galley.sms }}<span v-if="busy" class="caret"></span>”</p>
+      </div>
+    </section>`,
+})
+
+app.component('AudienceFilter', {
+  props: { modelValue: Object, aud: Object },
+  emits: ['update:modelValue'],
+  setup(props, { emit }) {
+    const r = computed(() => props.modelValue)
+    const patch = p => emit('update:modelValue', { ...props.modelValue, ...p })
+    const toggleCity = c => patch({ cities: r.value.cities.includes(c) ? r.value.cities.filter(x => x !== c) : [...r.value.cities, c] })
+    const toggleCh = ch => patch({ channels: r.value.channels.includes(ch) ? r.value.channels.filter(x => x !== ch) : [...r.value.channels, ch] })
+    const setAge = (k, v) => { const n = v === '' ? null : Math.max(18, Math.min(70, Math.round(+v))); patch({ [k]: n }) }
+    const setEv = (i, p) => patch({ events: r.value.events.map((e, j) => (j === i ? { ...e, ...p } : e)) })
+    const addEv = () => patch({ events: [...r.value.events, { did: true, event: 'purchase', days: 30, k: Math.random() }] })
+    const rmEv = i => patch({ events: r.value.events.filter((_, j) => j !== i) })
+    const clampDays = v => Math.max(1, Math.min(365, Math.round(+v) || 1))
+    const sample = computed(() => props.aud.list.slice(0, 8))
+    return { r, patch, toggleCity, toggleCh, setAge, setEv, addEv, rmEv, clampDays, sample, CITY_NAMES, EVENTS, describeRule }
+  },
+  template: `
+    <section class="factbox" aria-labelledby="fb-h">
+      <div class="factbox-head">
+        <div><p class="kicker" style="margin:0">{{ t('factBox') }}</p><h2 id="fb-h">{{ t('whoGets') }}</h2></div>
+        <div style="text-align:right" aria-live="polite">
+          <div class="fb-count num">{{ fmtN(aud.total) }} <small>{{ t('people') }}</small></div>
+          <div class="meta num">SMS {{ fmtN(aud.sms) }} · {{ t('email') }} {{ fmtN(aud.email) }}</div>
+        </div>
+      </div>
+      <p class="fb-sentence">{{ describeRule(r) }}</p>
+      <div class="fb-row">
+        <span class="field-label" id="lbl-city">{{ t('city') }}</span>
+        <div class="chips" role="group" aria-labelledby="lbl-city">
+          <button class="chip" type="button" :aria-pressed="String(!r.cities.length)" @click="patch({ cities: [] })">{{ t('allCities') }}</button>
+          <button v-for="c in CITY_NAMES" :key="c" class="chip" type="button" :aria-pressed="String(r.cities.includes(c))" @click="toggleCity(c)">{{ c }}</button>
+        </div>
+      </div>
+      <div class="fb-row">
+        <span class="field-label">{{ t('age') }}</span>
+        <div class="row">
+          <label class="meta">{{ t('ageMin') }} <input class="inp n num" type="number" min="18" max="70" :value="r.ageMin ?? ''" @change="setAge('ageMin', $event.target.value)"></label>
+          <label class="meta">{{ t('ageMax') }} <input class="inp n num" type="number" min="18" max="70" :value="r.ageMax ?? ''" @change="setAge('ageMax', $event.target.value)"></label>
+        </div>
+      </div>
+      <div class="fb-row">
+        <span class="field-label" id="lbl-lang">{{ t('lang') }}</span>
+        <div class="chips" role="group" aria-labelledby="lbl-lang">
+          <button v-for="l in ['any','tr','en']" :key="l" class="chip" type="button" :aria-pressed="String(r.lang === l)" @click="patch({ lang: l })">{{ t(l) }}</button>
+        </div>
+      </div>
+      <div class="fb-row">
+        <span class="field-label">{{ t('behaviour') }}</span>
+        <div>
+          <TransitionGroup tag="div" name="cond">
+            <div class="cond" v-for="(e, i) in r.events" :key="e.k || (e.event + i)">
+              <select class="inp" :aria-label="t('did') + ' / ' + t('didnot')" :value="String(e.did)" @change="setEv(i, { did: $event.target.value === 'true' })">
+                <option value="true">{{ t('did') }}</option><option value="false">{{ t('didnot') }}</option>
+              </select>
+              <select class="inp" :aria-label="t('behaviour')" :value="e.event" @change="setEv(i, { event: $event.target.value })">
+                <option v-for="ev in EVENTS" :key="ev" :value="ev">{{ t('ev_' + ev) }}</option>
+              </select>
+              <span class="meta">{{ t('inLast') }}</span>
+              <input class="inp n num" type="number" min="1" max="365" :aria-label="t('daysAria')" :value="e.days" @change="setEv(i, { days: clampDays($event.target.value) })">
+              <span class="meta">{{ t('days') }}</span>
+              <button class="link danger" type="button" @click="rmEv(i)">{{ t('remove') }}</button>
+            </div>
+          </TransitionGroup>
+          <button class="link" type="button" @click="addEv" style="margin-top:6px">+ {{ t('addCond') }}</button>
+        </div>
+      </div>
+      <div class="fb-row">
+        <span class="field-label">{{ t('channels') }}</span>
+        <div>
+          <label class="check"><input type="checkbox" :checked="r.channels.includes('sms')" @change="toggleCh('sms')"> SMS</label>
+          <label class="check"><input type="checkbox" :checked="r.channels.includes('email')" @change="toggleCh('email')"> {{ t('email') }}</label>
+        </div>
+      </div>
+      <p class="fb-note">{{ t('consentNote') }}</p>
+      <div style="padding:14px 18px">
+        <p class="kicker ink" style="margin:0">{{ t('sampleTitle') }}</p>
+        <table class="sample" v-if="sample.length">
+          <thead><tr><th>{{ t('colName') }}</th><th>{{ t('colCity') }}</th><th class="hide-sm">{{ t('colAge') }}</th><th class="hide-sm">{{ t('colLang') }}</th><th>{{ t('colConsent') }}</th></tr></thead>
+          <TransitionGroup tag="tbody" name="row">
+            <tr v-for="u in sample" :key="u.id">
+              <td class="name">{{ u.first }} {{ u.last }}</td><td>{{ u.city }}</td><td class="hide-sm num">{{ u.age }}</td><td class="hide-sm">{{ u.lang.toUpperCase() }}</td>
+              <td><span class="consent" :class="{ no: !u.sms }" :aria-label="u.sms ? 'SMS' : 'SMS: ' + t('noConsent')">SMS</span><span class="consent" :class="{ no: !u.mail }" :aria-label="u.mail ? t('email') : t('email') + ': ' + t('noConsent')">{{ t('email') }}</span></td>
+            </tr>
+          </TransitionGroup>
+        </table>
+        <p v-else class="empty" style="padding:10px 0">{{ t('noMatch') }}</p>
+      </div>
+    </section>`,
+})
+
+app.component('SmsPullQuote', {
+  props: { modelValue: String, shown: String, person: Object, longest: Object, label: String, fid: String },
+  emits: ['update:modelValue'],
+  setup(props) {
+    const filled = computed(() => render(props.shown ?? props.modelValue, { first_name: props.person.first, city: props.person.city }))
+    const worst = computed(() => render(props.modelValue, props.longest))
+    const meta = computed(() => { const e = encoding(worst.value); return { enc: e.enc, parts: e.segments, len: [...worst.value].length } })
+    const errs = computed(() => fieldErrors(props.modelValue, MAX.sms, props.longest))
+    return { filled, meta, errs, MAX }
+  },
+  template: `
+    <figure class="pull" style="margin-left:0;margin-right:0">
+      <p class="kicker" style="margin:0 0 8px">{{ t('smsKicker') }}</p>
+      <blockquote>{{ filled }}</blockquote>
+      <figcaption class="meta num">{{ t('smsMeta', { enc: meta.enc, len: meta.len, max: MAX.sms, parts: meta.parts }) }}</figcaption>
+      <div class="editor">
+        <label class="field-label" :for="fid">{{ label }}</label>
+        <textarea :id="fid" rows="3" :value="modelValue" @input="$emit('update:modelValue', $event.target.value)" :aria-describedby="fid + '-h'" :aria-invalid="String(errs.length > 0)"></textarea>
+        <ul class="errs" v-if="errs.length"><li v-for="e in errs" :key="e">{{ e }}</li></ul>
+        <p :id="fid + '-h'" class="help">{{ t('smsHelp') }}</p>
+      </div>
+    </figure>`,
+})
+
+app.component('EmailArticle', {
+  props: { subject: String, body: String, shownSubject: String, shownBody: String, person: Object, longest: Object, fid: String },
+  emits: ['update:subject', 'update:body'],
+  setup(props) {
+    const vals = computed(() => ({ first_name: props.person.first, city: props.person.city }))
+    const paras = computed(() => render(props.shownBody ?? props.body, vals.value).split(/\n{2,}/).filter(Boolean))
+    const sErr = computed(() => fieldErrors(props.subject, MAX.subject, props.longest))
+    const bErr = computed(() => fieldErrors(props.body, MAX.body, props.longest))
+    const sLen = computed(() => longLen(props.subject, props.longest))
+    const bLen = computed(() => longLen(props.body, props.longest))
+    return { vals, paras, sErr, bErr, sLen, bLen, render, MAX }
+  },
+  template: `
+    <article class="article">
+      <p class="kicker" style="margin:0">{{ t('emailKicker') }}</p>
+      <h2>{{ render(shownSubject ?? subject, vals) }}</h2>
+      <p class="meta">{{ t('from', { name: person.first + ' ' + person.last }) }}</p>
+      <div class="body"><p v-for="(p, i) in paras" :key="i" style="white-space:pre-line">{{ p }}</p></div>
+      <div class="editor">
+        <label class="field-label" :for="fid + '-s'">{{ t('subject') }}</label>
+        <input :id="fid + '-s'" type="text" :value="subject" @input="$emit('update:subject', $event.target.value)" :aria-invalid="String(sErr.length > 0)">
+        <div class="meta-row"><ul class="errs" v-if="sErr.length"><li v-for="e in sErr" :key="e">{{ e }}</li></ul><span v-else></span><span class="meta num">{{ t('subjMeta', { len: sLen, max: MAX.subject }) }}</span></div>
+        <label class="field-label" :for="fid + '-b'" style="margin-top:12px">{{ t('body') }}</label>
+        <textarea :id="fid + '-b'" rows="8" :value="body" @input="$emit('update:body', $event.target.value)" :aria-invalid="String(bErr.length > 0)"></textarea>
+        <div class="meta-row"><ul class="errs" v-if="bErr.length"><li v-for="e in bErr" :key="e">{{ e }}</li></ul><span v-else></span><span class="meta num">{{ t('bodyMeta', { len: fmtN(bLen), max: fmtN(MAX.body) }) }}</span></div>
+      </div>
+    </article>`,
+})
+
+app.component('AbPanel', {
+  props: { modelValue: Object, content: Object, longest: Object },
+  emits: ['update:modelValue'],
+  setup(props, { emit }) {
+    const patch = p => emit('update:modelValue', { ...props.modelValue, ...p })
+    const fieldOf = el => EL_FIELD[el]
+    function setOn(on) {
+      const b = props.modelValue.b
+      patch({ on, b: on && !b.tr && !b.en ? { tr: props.content.tr[fieldOf(props.modelValue.varies)], en: props.content.en[fieldOf(props.modelValue.varies)] } : b })
+    }
+    const setVaries = el => patch({ varies: el, b: { tr: props.content.tr[fieldOf(el)], en: props.content.en[fieldOf(el)] } })
+    const setB = (lang, v) => patch({ b: { ...props.modelValue.b, [lang]: v } })
+    const errs = lang => {
+      const v = props.modelValue.b[lang], out = fieldErrors(v, EL_MAX[props.modelValue.varies], props.longest)
+      if (v && v.trim() === (props.content[lang][fieldOf(props.modelValue.varies)] || '').trim()) out.push(t('abSame', { lang: lang.toUpperCase() }))
+      return out
+    }
+    return { setOn, setVaries, setB, errs, ELEMENTS }
+  },
+  template: `
+    <section class="ab" aria-labelledby="ab-h">
+      <div class="row" style="justify-content:space-between">
+        <h2 id="ab-h">{{ t('abTitle') }}</h2>
+        <label class="check" style="margin:0"><input type="checkbox" :checked="modelValue.on" @change="setOn($event.target.checked)"> {{ t('abOn') }}</label>
+      </div>
+      <template v-if="modelValue.on">
+        <p class="help">{{ t('abSplit') }}</p>
+        <fieldset style="border:0;padding:0;margin:10px 0 0">
+          <legend class="field-label">{{ t('abVaries') }}</legend>
+          <label class="radio" v-for="el in ELEMENTS" :key="el"><input type="radio" name="ab-el" :checked="modelValue.varies === el" @change="setVaries(el)"> {{ t('el_' + el) }}</label>
+        </fieldset>
+        <div class="ab-b editor">
+          <div v-for="lang in ['tr','en']" :key="lang">
+            <label class="field-label" :for="'ab-' + lang">{{ t('bText', { lang: lang.toUpperCase() }) }}</label>
+            <textarea :id="'ab-' + lang" :rows="modelValue.varies === 'email_body' ? 6 : 3" :value="modelValue.b[lang]" @input="setB(lang, $event.target.value)" :aria-invalid="String(errs(lang).length > 0)"></textarea>
+            <ul class="errs" v-if="errs(lang).length"><li v-for="e in errs(lang)" :key="e">{{ e }}</li></ul>
+          </div>
+        </div>
+      </template>
+    </section>`,
+})
+
+app.component('ScheduleField', {
+  props: { modelValue: Object },
+  emits: ['update:modelValue'],
+  setup(props, { emit }) {
+    const min = computed(() => istString(store.now + 120e3))
+    const max = computed(() => istString(store.now + 30 * 864e5))
+    function setMode(mode) {
+      const at = props.modelValue.at || istString(istParse(istString(store.now + 864e5).slice(0, 11) + '10:00'))
+      emit('update:modelValue', { ...props.modelValue, mode, at })
+    }
+    const setAt = at => emit('update:modelValue', { ...props.modelValue, at })
+    return { min, max, setMode, setAt }
+  },
+  template: `
+    <fieldset class="sched" style="border-left:0;border-right:0;border-bottom:0;margin:22px 0 0;padding-left:0;padding-right:0">
+      <legend class="field-label" style="padding:0 8px 0 0">{{ t('when') }}</legend>
+      <label class="radio"><input type="radio" name="when" :checked="modelValue.mode === 'now'" @change="setMode('now')"> {{ t('now') }}</label>
+      <label class="radio"><input type="radio" name="when" :checked="modelValue.mode === 'later'" @change="setMode('later')"> {{ t('later') }}</label>
+      <div v-if="modelValue.mode === 'later'" style="margin-top:10px">
+        <label class="field-label" for="when-at">{{ t('dtLabel') }}</label>
+        <input id="when-at" class="inp num" type="datetime-local" :min="min" :max="max" :value="modelValue.at" @input="setAt($event.target.value)" aria-describedby="when-h">
+        <p id="when-h" class="help">{{ t('tzNote') }}</p>
+      </div>
+    </fieldset>`,
+})
+
+app.component('ApproveDesk', {
+  props: { c: Object, aud: Object, blockers: Array },
+  emits: ['approve', 'goto'],
+  setup(props) {
+    const smsTr = computed(() => render(props.c.content.tr.sms, { first_name: 'Ayşe', city: 'İstanbul' }))
+    const subjTr = computed(() => render(props.c.content.tr.subject, { first_name: 'Ayşe', city: 'İstanbul' }))
+    const whenText = computed(() => props.c.schedule.mode === 'now' ? t('now') : (isNaN(istParse(props.c.schedule.at)) ? '—' : fmtT(istParse(props.c.schedule.at), { dateStyle: 'full', timeStyle: 'short' })))
+    return { smsTr, subjTr, whenText, describeRule }
+  },
+  template: `
+    <section>
+      <p class="kicker">{{ t('signoff') }}</p>
+      <table class="recap"><tbody>
+        <tr><th scope="row">{{ t('rHeadline') }}</th><td><span class="q" style="font-style:normal;font-weight:700">{{ c.name || '—' }}</span></td></tr>
+        <tr><th scope="row">{{ t('rAudience') }}</th><td>{{ describeRule(c.rule) }}<br><b class="num">{{ fmtN(aud.total) }} {{ t('people') }}</b> <span class="meta num">· SMS {{ fmtN(aud.sms) }} · {{ t('email') }} {{ fmtN(aud.email) }}</span></td></tr>
+        <tr v-if="c.rule.channels.includes('sms')"><th scope="row">{{ t('rSms') }}</th><td><span class="q">“{{ smsTr }}”</span></td></tr>
+        <tr v-if="c.rule.channels.includes('email')"><th scope="row">{{ t('rSubject') }}</th><td><span class="q">{{ subjTr }}</span></td></tr>
+        <tr><th scope="row">{{ t('rAb') }}</th><td>{{ c.ab.on ? t('abOnRecap', { el: t('el_' + c.ab.varies) }) : t('abOff') }}</td></tr>
+        <tr><th scope="row">{{ t('rWhen') }}</th><td>{{ whenText }}</td></tr>
+      </tbody></table>
+      <ScheduleField v-model="c.schedule" />
+      <div v-if="blockers.length" class="blockers" role="alert">
+        <h3>{{ t('blockers') }}</h3>
+        <ul><li v-for="(b, i) in blockers" :key="i"><button class="link" type="button" style="text-align:left;font-weight:500" @click="$emit('goto', b.step)">{{ b.msg }}</button></li></ul>
+      </div>
+      <div class="row" style="margin-top:18px">
+        <button class="btn news" type="button" :disabled="blockers.length > 0" @click="$emit('approve')"><Icon :name="c.schedule.mode === 'now' ? 'send' : 'clock'" />{{ c.schedule.mode === 'now' ? t('approveSend') : t('approveSchedule') }}</button>
+      </div>
+      <p class="rate-note">{{ t('rateNote') }}</p>
+    </section>`,
+})
+
+app.component('Composer', {
+  props: { id: String },
+  setup(props) {
+    const c = computed(() => store.campaigns.find(x => x.id === props.id))
+    const aud = computed(() => c.value ? audienceOf(c.value.rule) : null)
+    const longest = computed(() => aud.value?.longest.first_name ? aud.value.longest : { first_name: 'Abdurrahman', city: 'Eskişehir' })
+    const copyLang = ref('tr'), showVariant = ref('a'), pi = ref(0)
+    const people = computed(() => {
+      const l = aud.value?.list || []
+      const pool = l.filter(u => u.lang === copyLang.value)
+      const ayse = pool.findIndex(u => u.first === 'Ayşe' && u.city === 'İstanbul')
+      const list = pool.length ? pool : l
+      if (ayse > 0) return [list[ayse], ...list.slice(0, 20)]
+      return list.length ? list.slice(0, 21) : [{ first: 'Ayşe', last: 'Yılmaz', city: 'İstanbul' }]
+    })
+    const person = computed(() => people.value[pi.value % people.value.length])
+    const shownContent = computed(() => contentFor(c.value, copyLang.value, showVariant.value))
+    const blockers = computed(() => c.value ? blockersFor(c.value) : [])
+    const done = computed(() => [0, 1, 2, 3].map(s => c.value && (s === 3 ? !blockers.value.length : (s === 0 ? !!c.value.brief.trim() && !!c.value.name.trim() : !blockers.value.some(b => b.step === s)) && (s !== 2 || c.value.generated))))
+    const checklist = computed(() => {
+      const b = blockers.value
+      return [['stepAud', b.some(x => x.step === 1)], ['stepSms', b.some(x => x.area === 'sms')], ['stepEmail', b.some(x => x.area === 'email')], ['stepAb', b.some(x => x.area === 'ab')], ['stepWhen', b.some(x => x.area === 'when')]]
+    })
+
+    // the fake Claude call: rule first, then copy streams in
+    const busy = ref(''), galley = ref(null), conds = ref(null)
+    let timer
+    function generate() {
+      const res = fakeClaude(c.value.brief)
+      busy.value = 'rule'; conds.value = null
+      galley.value = { rule: '…', sms: '' }
+      clearInterval(timer)
+      setTimeout(() => {
+        c.value.rule = res.rule
+        if (!c.value.name.trim()) c.value.name = res.name
+        galley.value.rule = describeRule(res.rule)
+        busy.value = 'copy'
+        const target = render(res.content[copyLang.value].sms, { first_name: person.value.first, city: person.value.city })
+        let i = 0
+        const finish = () => {
+          clearInterval(timer)
+          c.value.content = res.content
+          c.value.generated = true
+          galley.value.sms = target
+          conds.value = res.rule.cities.length ? 1 + res.rule.events.length + (res.rule.ageMin ? 1 : 0) + (res.rule.lang !== 'any' ? 1 : 0) : res.rule.events.length + (res.rule.ageMin ? 1 : 0) + (res.rule.lang !== 'any' ? 1 : 0)
+          busy.value = ''
+          c.value.updated = Date.now()
+        }
+        if (reduced) return finish()
+        timer = setInterval(() => { i += 3; galley.value.sms = target.slice(0, i); if (i >= target.length) finish() }, 28)
+      }, reduced ? 0 : 900)
+    }
+    onBeforeUnmount(() => clearInterval(timer))
+
+    function approve() {
+      const x = c.value
+      if (blockersFor(x).length) return
+      if (x.schedule.mode === 'now') { startSend(x); go('#/live/' + x.id) }
+      else {
+        x.schedule.atMs = istParse(x.schedule.at)
+        x.status = 'scheduled'; x.updated = Date.now()
+        toast(t('toastScheduled', { t: fmtT(x.schedule.atMs, { dateStyle: 'medium', timeStyle: 'short' }) }))
+        go('#/')
+      }
+    }
+    const setStep = s => { c.value.step = s; scrollTo(0, 0) }
+    watch(copyLang, () => { pi.value = 0 })
+    return { c, aud, longest, copyLang, showVariant, pi, person, shownContent, blockers, done, checklist, busy, galley, conds, generate, approve, setStep, duplicate }
+  },
+  template: `
+    <div v-if="!c" class="empty">{{ t('notFound') }} <a class="link" href="#/">{{ t('backFront') }}</a></div>
+    <div v-else-if="c.status !== 'draft'" class="desk-head">
+      <p class="kicker">{{ t('st_' + c.status) }} · No. {{ c.no }}</p>
+      <h1 class="headline-input" style="border:0">{{ t('notDraftTitle') }}</h1>
+      <p class="standfirst">{{ t('notDraftBody') }}</p>
+      <div class="row"><a class="btn" :href="'#/live/' + c.id">{{ t('report') }}</a><button class="btn ghost" type="button" @click="duplicate(c)">{{ t('duplicate') }}</button></div>
+    </div>
+    <div v-else>
+      <div class="desk-head">
+        <p class="kicker">{{ t('kickerDraft') }} · No. {{ c.no }}</p>
+        <label class="sr" for="hl">{{ t('headlineLabel') }}</label>
+        <input id="hl" class="headline-input" v-model="c.name" :placeholder="t('headlinePh')">
+        <StepBar v-model="c.step" :done="done" />
+      </div>
+      <div class="desk">
+        <div class="desk-main">
+          <Transition name="page" mode="out-in">
+            <StandfirstEditor v-if="c.step === 0" key="s0" v-model="c.brief" :busy="busy" :galley="galley" :conds="conds" @generate="generate" />
+            <AudienceFilter v-else-if="c.step === 1" key="s1" v-model="c.rule" :aud="aud" />
+            <section v-else-if="c.step === 2" key="s2">
+              <div class="copy-bar">
+                <div class="tabs" role="tablist" :aria-label="t('copyLang')">
+                  <button v-for="l in ['tr','en']" :key="l" role="tab" type="button" :aria-selected="String(copyLang === l)" @click="copyLang = l">{{ t(l) }}</button>
+                </div>
+                <div class="row">
+                  <span class="meta">{{ t('previewAs', { name: person.first, city: person.city }) }}</span>
+                  <button class="link" type="button" @click="pi++">{{ t('nextPerson') }}</button>
+                  <LangSwitch v-if="c.ab.on" v-model="showVariant" :options="['a','b']" :label="t('showing')" />
+                </div>
+              </div>
+              <SmsPullQuote v-if="c.rule.channels.includes('sms')" :key="'sms' + copyLang" :fid="'sms-' + copyLang" :label="t('smsText') + ' · ' + copyLang.toUpperCase()" :shown="shownContent.sms" v-model="c.content[copyLang].sms" :person="person" :longest="longest" />
+              <EmailArticle v-if="c.rule.channels.includes('email')" :key="'em' + copyLang" :fid="'em-' + copyLang" v-model:subject="c.content[copyLang].subject" v-model:body="c.content[copyLang].body" :shown-subject="shownContent.subject" :shown-body="shownContent.body" :person="person" :longest="longest" />
+              <AbPanel v-model="c.ab" :content="c.content" :longest="longest" />
+            </section>
+            <ApproveDesk v-else key="s3" :c="c" :aud="aud" :blockers="blockers" @approve="approve" @goto="setStep" />
+          </Transition>
+          <div class="step-nav">
+            <button class="btn ghost" type="button" :disabled="c.step === 0" @click="setStep(c.step - 1)"><Icon name="arrowL" />{{ t('back') }}</button>
+            <button v-if="c.step < 3" class="btn" type="button" @click="setStep(c.step + 1)">{{ c.step === 0 ? t('toFactBox') : t('next') }}<Icon name="arrowR" /></button>
+          </div>
+        </div>
+        <aside class="desk-side">
+          <div class="sticky">
+            <h2 class="note-head">{{ t('deskNote') }}</h2>
+            <div class="side-count num" aria-live="polite">{{ fmtN(aud.total) }}</div>
+            <p class="meta num" style="margin:0">{{ t('people') }} · SMS {{ fmtN(aud.sms) }} · {{ t('email') }} {{ fmtN(aud.email) }}</p>
+            <ul class="checklist">
+              <li v-for="[k, bad] in checklist" :key="k"><span>{{ t(k) }}</span><span :class="{ bad }">{{ bad ? t('fix') : t('ready') }}</span></li>
+            </ul>
+            <p class="side-note">“{{ c.brief || t('briefPh') }}”</p>
+          </div>
+        </aside>
+      </div>
+    </div>`,
+})
+
+/* ---------- live desk ---------- */
+app.component('LiveDesk', {
+  props: { id: String },
+  setup(props) {
+    const c = computed(() => store.campaigns.find(x => x.id === props.id)
+      || (!props.id && (store.campaigns.find(x => x.status === 'sending' || x.status === 'queued') || store.campaigns.filter(x => x.status === 'finished').sort((a, b) => b.updated - a.updated)[0])))
+    const wire = computed(() => store.wire.filter(w => w.cid === c.value?.id).slice(0, 12))
+    const aud = computed(() => c.value ? audienceOf(c.value.rule) : null)
+    const tm = ms => fmtT(ms, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    const kicker = computed(() => ({ sending: t('kickerLive'), queued: t('kickerQueued'), finished: t('kickerResult'), scheduled: t('st_scheduled'), draft: t('kickerDraft') }[c.value?.status]))
+    const unique = computed(() => aud.value ? aud.value.list.filter(u => (c.value.rule.channels.includes('sms') && u.sms) || (c.value.rule.channels.includes('email') && u.mail)).length : 0)
+    return { c, wire, aud, tm, kicker, unique, describeRule, cancelSchedule, fmtT, duplicate }
+  },
+  template: `
+    <div v-if="!c" class="empty">{{ t('noLive') }} <a class="link" href="#/">{{ t('backFront') }}</a></div>
+    <div v-else>
+      <div class="lead" style="margin-top:22px">
+        <p class="kicker">{{ t('liveKicker') }} · {{ kicker }} · No. {{ c.no }}</p>
+        <h1 style="font:700 52px/1.02 var(--serif);letter-spacing:-.02em;margin:10px 0 12px;max-width:20ch;text-wrap:balance">{{ c.name }}</h1>
+        <p class="standfirst">{{ c.brief }}</p>
+      </div>
+      <template v-if="c.status === 'scheduled'">
+        <p class="verdict">{{ t('scheduledFor', { t: fmtT(c.schedule.atMs, { dateStyle: 'full', timeStyle: 'short' }) }) }}</p>
+        <div class="row"><button class="btn ghost" type="button" @click="cancelSchedule(c)">{{ t('cancelSched') }}</button></div>
+      </template>
+      <template v-else-if="c.status === 'draft'">
+        <p class="verdict">{{ t('draftLive') }}</p>
+        <a class="btn" :href="'#/compose/' + c.id">{{ t('continueEdit') }}</a>
+      </template>
+      <div v-else class="live-grid">
+        <div>
+          <CountBoard :c="c" />
+          <div class="sect-head"><h2>{{ t('wireTitle') }}</h2><span class="meta">{{ t('cap') }}</span></div>
+          <TransitionGroup v-if="wire.length" tag="ul" name="wire" class="wire" aria-live="off">
+            <li v-for="w in wire" :key="w.key" :class="w.st">
+              <span class="tm num">{{ tm(w.time) }}</span>
+              <span class="who">{{ w.name }} · <span style="font-weight:500">{{ w.city }}</span> <span class="meta">· {{ w.ch === 'sms' ? 'SMS' : t('email') }}<template v-if="c.ab.on"> · {{ w.v.toUpperCase() }}</template></span></span>
+              <span class="st">{{ w.st === 'ok' ? t('st_ok') : w.st === 'retry' ? t('st_retry', { code: w.code }) : t('st_failedShort') }}</span>
+              <span class="msg">“{{ w.text }}”</span>
+            </li>
+          </TransitionGroup>
+          <p v-else class="empty">{{ t('wireEmpty') }}</p>
+        </div>
+        <div>
+          <div class="side-head"><h2>{{ t('factBox') }}</h2></div>
+          <p class="side-note" style="margin-top:10px">{{ describeRule(c.rule) }}</p>
+          <ul class="index-list">
+            <li><span>{{ t('dedup') }}</span><b class="num">{{ fmtN(unique) }}</b></li>
+            <li><span>SMS</span><span class="num">{{ fmtN(c.stats.sms.total) }}</span></li>
+            <li><span>{{ t('email') }}</span><span class="num">{{ fmtN(c.stats.email.total) }}</span></li>
+            <li><span>{{ t('rate') }} SMS</span><span class="num">{{ fmtN(c.stats.sms.rate) }}{{ t('perSec') }}</span></li>
+            <li><span>{{ t('rate') }} {{ t('email') }}</span><span class="num">{{ fmtN(c.stats.email.rate) }}{{ t('perSec') }}</span></li>
+          </ul>
+          <div v-if="c.ab.on" class="box-rule"><AbResult :c="c" /></div>
+          <p class="rate-note">{{ t('rateNote') }}</p>
+          <div class="row" style="margin-top:14px"><button class="btn ghost" type="button" @click="duplicate(c)"><Icon name="copy" />{{ t('duplicate') }}</button></div>
+        </div>
+      </div>
+    </div>`,
+})
+
+seedCampaigns()
+app.mount('#app')
+</script>
+<script src="notes.js" defer></script>
+</body>
+</html>

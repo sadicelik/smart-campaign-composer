@@ -1,0 +1,1097 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kampanya Masası</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<style>
+:root{
+  --wall:#d6dbd3; --paper:#fbfaf7; --paper-2:#f1f2ee; --ink:#1c2220; --ink-2:#47504c; --ink-3:#5f6863;
+  --line:#cfd4cd; --line-2:#e3e6e1;
+  --sms:#b8461a; --email:#2b569b; --ok:#2c7246; --warn:#8a5a00; --bad:#ad2a1f;
+  --raw:#b6ad9c;
+  --r:6px;
+  --font:"Familjen Grotesk",system-ui,sans-serif; --mono:"Martian Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--wall);color:var(--ink);font:15px/1.45 var(--font);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.mono{font-family:var(--mono);font-size:.86em;letter-spacing:-.01em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* header */
+header{height:64px;display:flex;align-items:center;gap:20px;padding:0 220px 0 20px;background:var(--paper);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;flex:none}
+.brand svg{width:30px;height:30px;flex:none}
+.brand b{display:block;font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.1}
+.brand small{display:block;font-size:11.5px;color:var(--ink-3);letter-spacing:.02em}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+nav::-webkit-scrollbar{display:none}
+nav a{flex:none;padding:8px 11px;border-radius:var(--r);color:var(--ink-2);text-decoration:none;font-weight:500;font-size:14.5px;white-space:nowrap}
+nav a:hover{background:var(--paper-2);color:var(--ink)}
+nav a[aria-current=page]{color:var(--ink);background:var(--wall);box-shadow:inset 0 -2px 0 var(--ink)}
+.lang{display:flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;flex:none}
+.lang button{border:0;background:transparent;padding:5px 9px;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink-2)}
+.lang button[aria-pressed=true]{background:var(--ink);color:#fff}
+
+/* layout */
+main{display:grid;grid-template-columns:minmax(0,1fr) 460px;height:calc(100vh - 64px);min-height:560px}
+#stage{position:relative;overflow:hidden;background:var(--wall)}
+#stage canvas{display:block;width:100%;height:100%}
+#panel{background:var(--paper);border-left:1px solid var(--line);overflow-y:auto;overflow-x:hidden}
+.view{padding:22px 24px 40px}
+
+/* stage overlays */
+.ov{position:absolute;z-index:3}
+#readout{left:16px;top:14px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;max-width:calc(100% - 32px)}
+#readout .big{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+#readout .big span{font-size:14px;font-weight:500;color:var(--ink-2);letter-spacing:0}
+#readout .ch{display:flex;gap:12px;font-size:13.5px;margin-top:3px;color:var(--ink-2)}
+#readout .ch i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0}
+#readout .ch .off{text-decoration:line-through;opacity:.75}
+#hint{right:16px;top:14px;font-size:13px;color:var(--ink-2);background:rgba(251,250,247,.86);padding:6px 10px;border-radius:var(--r)}
+#legend{left:16px;bottom:14px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:9px 12px;font-size:12.5px;color:var(--ink-2);width:250px}
+#legend .bar{height:8px;border-radius:2px;margin:5px 0 3px;background:linear-gradient(90deg,var(--email),#8a6e74,var(--sms))}
+#legend .ends{display:flex;justify-content:space-between}
+#legend .raw{display:flex;align-items:center;gap:6px;margin-top:6px}
+#legend .raw i{width:12px;height:8px;border-radius:2px;background:var(--raw)}
+#camctl{right:16px;bottom:14px;display:flex;gap:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 14px;border-radius:var(--r);border:1px solid var(--line);background:var(--paper);font-weight:600;font-size:14px;cursor:pointer;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--ink-3)}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.pri:hover{background:#333b38}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.small{min-height:32px;padding:0 10px;font-size:13px}
+.btn.danger{color:var(--bad)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.tags{position:absolute;inset:0;pointer-events:none;z-index:2}
+.tag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:2px 6px;font-size:12px;line-height:1.25;white-space:nowrap;text-align:center;will-change:transform}
+.tag b{display:block;font-family:var(--mono);font-size:11.5px;font-weight:500}
+.tag.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tag.dim{color:var(--ink-3)}
+.tag.hub{background:#6e5c35;border-color:#6e5c35;color:#fff;font-size:11.5px}
+#tip{position:absolute;z-index:4;pointer-events:none;background:var(--ink);color:#fff;font-size:13px;padding:7px 10px;border-radius:var(--r);display:none;max-width:240px}
+#fallback svg{width:100%;height:100%}
+#fallback .city{cursor:pointer}
+#fallback .city:focus-visible rect{stroke:var(--ink);stroke-width:3}
+
+/* panel pieces */
+h1{font-size:24px;line-height:1.15;letter-spacing:-.02em;margin:0 0 4px;font-weight:700}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-2);margin:22px 0 8px;font-weight:600}
+.lede{color:var(--ink-2);margin:0 0 14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.between{display:flex;justify-content:space-between;align-items:center;gap:10px}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin:0 0 5px}
+textarea,input[type=text],input[type=number],input[type=datetime-local],select{width:100%;border:1px solid var(--line);border-radius:var(--r);background:#fff;padding:9px 11px;font-size:14.5px}
+textarea{resize:vertical;min-height:84px;line-height:1.5}
+textarea:focus,input:focus,select:focus{border-color:var(--ink-3)}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.chip{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 9px;border:1px solid var(--line);border-radius:var(--r);background:#fff;cursor:pointer;font-size:13.5px;text-align:left;min-height:38px}
+.chip i{width:8px;height:22px;border-radius:2px;flex:none}
+.chip .n{font-family:var(--mono);font-size:11.5px;color:var(--ink-3)}
+.chip[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.chip span.nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff}
+.seg button{border:0;background:transparent;padding:7px 13px;cursor:pointer;font-size:14px;font-weight:500;color:var(--ink-2)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.dual{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input[type=range]{width:100%;accent-color:var(--ink)}
+.cond{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;padding:8px;border:1px solid var(--line-2);background:var(--paper-2);border-radius:var(--r);margin-bottom:6px}
+.cond select{padding:7px 8px;font-size:13.5px}
+.cond .days{grid-column:1/-1;display:grid;grid-template-columns:1fr 76px;gap:8px;align-items:center;font-size:13px;color:var(--ink-2)}
+.cond .days input[type=number]{padding:6px 8px}
+.iconbtn{width:34px;height:34px;border:1px solid transparent;background:transparent;border-radius:var(--r);cursor:pointer;display:grid;place-items:center;color:var(--ink-2)}
+.iconbtn:hover{border-color:var(--line);background:#fff}
+.iconbtn svg{width:16px;height:16px}
+.toggle{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r);background:#fff;cursor:pointer;font-weight:500}
+.toggle input{width:17px;height:17px;accent-color:var(--ink);margin:0}
+.rule{font-family:var(--mono);font-size:12px;line-height:1.7;background:var(--paper-2);border:1px solid var(--line-2);border-radius:var(--r);padding:10px 12px;color:var(--ink);word-break:break-word}
+.rule em{font-style:normal;color:var(--ink-3)}
+.people{list-style:none;margin:0;padding:0;border-top:1px solid var(--line-2)}
+.people li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 2px;border-bottom:1px solid var(--line-2);font-size:14px}
+.people .sub{grid-column:1;color:var(--ink-3);font-size:12.5px}
+.people .cons{grid-row:1/span 2;grid-column:2;display:flex;gap:4px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:3px;border:1px solid currentColor;white-space:nowrap}
+.pill.no{color:var(--ink-3);text-decoration:line-through;border-style:dashed}
+.pill.sms{color:var(--sms)} .pill.email{color:var(--email)}
+.st{font-size:12px;font-weight:600;padding:2px 8px;border-radius:3px;background:var(--paper-2);border:1px solid var(--line);white-space:nowrap}
+.st.finished{color:var(--ok)} .st.scheduled{color:var(--email)} .st.sending,.st.queued{color:var(--sms)} .st.draft{color:var(--ink-2)}
+.err{color:var(--bad);font-size:13px;margin:4px 0 0}
+.okm{color:var(--ok);font-size:13px;margin:4px 0 0}
+.meter{font-size:12.5px;color:var(--ink-2);display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.meter b{color:var(--ink);font-weight:600}
+.meter .bad{color:var(--bad)}
+
+/* stepper */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0 18px;counter-reset:s}
+.steps button{border:0;background:transparent;border-top:3px solid var(--line);padding:7px 2px 0;text-align:left;font-size:13px;font-weight:600;color:var(--ink-3);cursor:pointer}
+.steps button::before{counter-increment:s;content:counter(s) " ";font-family:var(--mono);font-size:11px}
+.steps button.done{border-color:var(--ink-3);color:var(--ink-2)}
+.steps button[aria-current=step]{border-color:var(--ink);color:var(--ink)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.tabs button{border:0;background:transparent;padding:8px 12px;font-weight:600;font-size:14px;color:var(--ink-3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.stream{font-family:var(--mono);font-size:11.5px;background:#20262a;color:#e8ece6;border-radius:var(--r);padding:10px 12px;min-height:72px;white-space:pre-wrap;word-break:break-word;margin-top:10px}
+.log{list-style:none;padding:0;margin:8px 0 0;font-size:13px;color:var(--ink-2)}
+.log li{padding:2px 0}
+
+/* campaigns */
+.camps{list-style:none;margin:0;padding:0}
+.camps li{border:1px solid var(--line);border-radius:var(--r);background:#fff;padding:12px 14px;margin-bottom:8px}
+.camps .t{font-weight:600;font-size:15.5px}
+.camps .m{color:var(--ink-3);font-size:13px;margin:3px 0 8px}
+.camps .acts{display:flex;gap:4px;flex-wrap:wrap;margin-left:-6px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:2px 0 8px}
+.stats div{font-size:11.5px;color:var(--ink-3)}
+.stats b{display:block;font-family:var(--mono);font-size:13px;color:var(--ink);font-weight:500}
+
+/* previews */
+.prev{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:start}
+.phone{width:200px;border-radius:26px;background:#20262a;padding:9px;justify-self:center}
+.phone .scr{background:#eef0ec;border-radius:19px;height:300px;padding:30px 10px 10px;overflow:hidden;display:flex;flex-direction:column;gap:6px}
+.phone .from{font-size:11px;text-align:center;color:var(--ink-3);margin-bottom:4px}
+.bubble{align-self:flex-start;background:#fff;border-radius:14px 14px 14px 4px;padding:8px 10px;font-size:12.5px;line-height:1.4;max-width:92%;word-break:break-word;border:1px solid var(--line-2)}
+.bubble.new{animation:pop .4s ease-out}
+@keyframes pop{from{transform:translateY(8px);opacity:0}}
+.mail{border:1px solid var(--line);border-radius:var(--r);background:#fff;font-size:13.5px;min-width:0}
+.mail .hd{padding:10px 12px;border-bottom:1px solid var(--line-2)}
+.mail .hd b{display:block;font-size:14.5px;word-break:break-word}
+.mail .hd small{color:var(--ink-3)}
+.mail .bd{padding:12px;white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto}
+
+/* live */
+.prog{height:10px;background:var(--paper-2);border:1px solid var(--line);border-radius:3px;overflow:hidden;display:flex}
+.prog i{display:block;height:100%}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.kpis div{border:1px solid var(--line-2);background:var(--paper-2);border-radius:var(--r);padding:8px 10px;font-size:12px;color:var(--ink-2)}
+.kpis b{display:block;font-family:var(--mono);font-size:17px;color:var(--ink);font-weight:500}
+.feed{list-style:none;margin:0;padding:0;font-size:13px;max-height:300px;overflow:auto;border-top:1px solid var(--line-2)}
+.feed li{display:grid;grid-template-columns:64px 1fr auto;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line-2);align-items:center}
+.feed .tm{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+.feed .who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.feed .rs{font-family:var(--mono);font-size:11px}
+.feed .rs.ok{color:var(--ok)} .feed .rs.re{color:var(--warn)} .feed .rs.no{color:var(--bad)}
+.inbox{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r);background:#fff;font-size:12.5px;overflow:hidden}
+.inbox li{padding:7px 10px;border-bottom:1px solid var(--line-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inbox li b{font-weight:600}
+.inbox li.new{animation:pop .4s ease-out;background:#f4f7fb}
+.duo{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:start;margin:14px 0}
+.duo>div{min-width:0}
+.ab{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ab .card{border:1px solid var(--line);border-radius:var(--r);padding:12px;background:#fff}
+.ab .card b.big{display:block;font-family:var(--mono);font-size:22px;font-weight:500}
+.verdict{border-left:3px solid var(--ink);padding:8px 12px;background:var(--paper-2);margin-top:10px;font-size:14px}
+.note{font-size:13px;color:var(--ink-2)}
+dialog{border:1px solid var(--line);border-radius:8px;padding:20px;max-width:380px;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:rgba(28,34,32,.35)}
+footer.credit{font-size:11.5px;color:var(--ink-3);padding:14px 24px;border-top:1px solid var(--line-2)}
+
+@media (max-width:1100px){ main{grid-template-columns:minmax(0,1fr) 400px} }
+@media (max-width:860px){
+  header{height:auto;flex-wrap:wrap;padding:12px 16px 0;gap:8px}
+  .brand{height:40px;max-width:calc(100% - 210px)}
+  .brand small{display:none}
+  .brand b{font-size:16px;white-space:nowrap}
+  nav{order:3;flex-basis:100%;padding-bottom:6px}
+  .lang{order:2;margin-left:auto;display:none}
+  .lang.m{display:flex}
+  main{display:block;height:auto}
+  #stage{height:52vh;min-height:330px}
+  #panel{border-left:0;border-top:1px solid var(--line);overflow:visible}
+  .view{padding:18px 16px 36px}
+  #hint{display:none}
+  #legend{width:auto;max-width:calc(100% - 140px);bottom:10px;left:10px;padding:7px 9px}
+  #legend .raw{display:none}
+  #readout{left:10px;top:10px;padding:8px 11px}
+  #readout .big{font-size:21px}
+  #camctl{right:10px;bottom:10px}
+  #camctl .lbl{display:none}
+  .prev,.duo{grid-template-columns:1fr}
+  .chips{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .tag{font-size:10.5px;padding:1px 4px}
+  .tag b{font-size:10px}
+}
+@media (min-width:861px){ .lang.m{display:none} }
+@media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="22" width="28" height="7" rx="1.5" fill="#1c2220"/><rect x="6" y="12" width="5" height="10" fill="#2b569b"/><rect x="13.5" y="5" width="5" height="17" fill="#b8461a"/><rect x="21" y="15" width="5" height="7" fill="#8a6e74"/></svg>
+    <div><b data-i="brand">Kampanya Masası</b><small>Smart Campaign Composer</small></div>
+  </div>
+  <nav id="nav" aria-label="Görünümler"></nav>
+  <div class="lang" role="group" aria-label="Arayüz dili"><button data-lang="tr">TR</button><button data-lang="en">EN</button></div>
+</header>
+<main>
+  <section id="stage" aria-label="Türkiye kitle haritası">
+    <div class="tags" id="tags"></div>
+    <div id="tip" role="status"></div>
+    <div class="ov" id="readout" aria-live="polite"></div>
+    <div class="ov" id="hint"></div>
+    <div class="ov" id="legend"></div>
+    <div class="ov" id="camctl"></div>
+  </section>
+  <section id="panel" aria-live="off"></section>
+</main>
+<dialog id="dlg"><form method="dialog"><p id="dlgText" style="margin:0 0 16px"></p><div class="row" style="justify-content:flex-end"><button class="btn" value="no" id="dlgNo"></button><button class="btn pri" value="yes" id="dlgYes"></button></div></form></dialog>
+
+<script type="module">
+// ===================== helpers
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const qs = new URLSearchParams(location.search);
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+const state = { lang: 'tr', view: 'campaigns', step: 0, copyLang: 'tr', prevLang: 'tr', prevVariant: 'A', sample: 0, resultId: null };
+const L = (tr, en) => state.lang === 'tr' ? tr : en;
+const nf = n => n.toLocaleString(state.lang === 'tr' ? 'tr-TR' : 'en-GB');
+const ICON = {
+  sms: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="1.5" width="8" height="13" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 12.2h2" stroke="currentColor" stroke-width="1.4"/></svg>',
+  email: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 4.2l6 4.6 6-4.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
+  x: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5"/></svg>',
+  plus: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5"/></svg>',
+  home: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.5a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v3h3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
+  top: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 10.5v-3M8 10.5v-5M10.5 10.5v-2" stroke="currentColor" stroke-width="1.4"/></svg>',
+};
+
+// ===================== cities + users (seeded)
+const CITIES = [
+  ['İstanbul', 28.97, 41.03, 30, .62, .86, .20], ['Ankara', 32.85, 39.93, 12, .70, .80, .07], ['İzmir', 27.14, 38.42, 10, .66, .86, .14],
+  ['Bursa', 29.06, 40.19, 7, .80, .70, .04], ['Antalya', 30.71, 36.89, 7, .58, .88, .30], ['Adana', 35.32, 37.00, 5, .86, .60, .03],
+  ['Konya', 32.49, 37.87, 5, .84, .63, .02], ['Gaziantep', 37.38, 37.07, 5, .88, .57, .02], ['Kayseri', 35.48, 38.73, 4, .80, .68, .03],
+  ['Eskişehir', 30.52, 39.78, 4, .68, .83, .08], ['Trabzon', 39.72, 41.00, 3, .85, .61, .04], ['Samsun', 36.33, 41.29, 4, .82, .66, .03],
+].map(([name, lon, lat, w, sms, email, en], i) => ({ i, name, lon, lat, w, sms, email, en }));
+const FEM = ['Ayşe', 'Fatma', 'Zeynep', 'Elif', 'Emine', 'Merve', 'Büşra', 'Esra', 'Selin', 'Deniz', 'Gizem', 'Derya', 'Hülya', 'Özlem', 'Nur', 'İrem', 'Şeyma', 'Gül', 'Ebru', 'Cansu', 'Pınar', 'Sevgi', 'Melike', 'Hatice', 'Yağmur', 'Ece', 'Damla', 'Tuğçe', 'Aslı', 'Nihan', 'Gülşen', 'Bahar'];
+const MAS = ['Mehmet', 'Mustafa', 'Ahmet', 'Ali', 'Hüseyin', 'Hasan', 'İbrahim', 'Murat', 'Emre', 'Burak', 'Can', 'Kerem', 'Oğuz', 'Serkan', 'Tolga', 'Barış', 'Onur', 'Uğur', 'Volkan', 'Yusuf', 'Ömer', 'Furkan', 'Kaan', 'Eren', 'Cem', 'Arda', 'Selim', 'Taner', 'Gökhan', 'İsmail', 'Şahin', 'Çağlar'];
+const LAST = ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Yıldırım', 'Öztürk', 'Aydın', 'Özdemir', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç', 'Kurt', 'Özkan', 'Şimşek', 'Polat', 'Erdem', 'Korkmaz', 'Güneş', 'Akın', 'Aktaş', 'Bulut', 'Ateş', 'Tekin', 'Uçar', 'Karaca', 'Sarı', 'Bozkurt', 'Avcı', 'Ekinci', 'Gündoğdu'];
+const ascii = s => s.toLocaleLowerCase('tr').replace(/[çğıöşü]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' }[c]));
+const NEVER = 9999, EVS = ['cart_add', 'purchase', 'product_view'];
+const EVNAME = { cart_add: ['sepete ekleme', 'cart add'], purchase: ['satın alma', 'purchase'], product_view: ['ürün görüntüleme', 'product view'] };
+const USERS = (() => {
+  const r = mulberry32(20261130), out = [], wsum = CITIES.reduce((s, c) => s + c.w, 0);
+  const pick = a => a[Math.floor(r() * a.length)];
+  const doms = ['gmail.com', 'hotmail.com', 'outlook.com', 'yandex.com.tr', 'icloud.com'];
+  for (let id = 1; id <= 5000; id++) {
+    let x = r() * wsum, c = CITIES[0];
+    for (const k of CITIES) { if ((x -= k.w) < 0) { c = k; break } }
+    const f = r() < .5, first = pick(f ? FEM : MAS), last = pick(LAST);
+    const age = Math.min(70, 18 + Math.floor(Math.pow(r(), 1.35) * 53));
+    const ev = (p, e) => r() < p ? Math.floor(365 * Math.pow(r(), e)) : NEVER;
+    out.push({
+      id, first, last, city: c.i, age, lang: r() < c.en ? 'en' : 'tr',
+      sms: r() < c.sms, email: r() < c.email,
+      mail: `${ascii(first)}.${ascii(last)}${Math.floor(r() * 90 + 10)}@${pick(doms)}`,
+      phone: `+90 5${Math.floor(r() * 5 + 30)} ${Math.floor(r() * 900 + 100)} ${Math.floor(r() * 90 + 10)} ${Math.floor(r() * 90 + 10)}`,
+      ev: { cart_add: ev(.85, 2.5), purchase: ev(.7, 1.7), product_view: ev(.93, 3) },
+    });
+  }
+  return out;
+})();
+
+// ===================== audience
+const newRule = () => ({ cities: [], ageMin: 18, ageMax: 70, lang: 'all', events: [], channels: { sms: true, email: true } });
+function matchNoCity(u, r) {
+  if (u.age < r.ageMin || u.age > r.ageMax) return false;
+  if (r.lang !== 'all' && u.lang !== r.lang) return false;
+  for (const e of r.events) if ((u.ev[e.type] <= e.days) !== e.did) return false;
+  return true;
+}
+function audience(r) {
+  const by = CITIES.map(() => ({ n: 0, sms: 0, email: 0 })), list = [];
+  let sms = 0, email = 0;
+  for (const u of USERS) {
+    if (!matchNoCity(u, r)) continue;
+    const b = by[u.city]; b.n++; if (u.sms) b.sms++; if (u.email) b.email++;
+    if (r.cities.length && !r.cities.includes(u.city)) continue;
+    list.push(u); if (u.sms) sms++; if (u.email) email++;
+  }
+  return { list, n: list.length, sms: r.channels.sms ? sms : 0, email: r.channels.email ? email : 0, smsAll: sms, emailAll: email, by };
+}
+function ruleText(r) {
+  const p = [];
+  if (r.cities.length) p.push(`city IN (${r.cities.map(i => CITIES[i].name).join(', ')})`);
+  if (r.ageMin > 18 || r.ageMax < 70) p.push(r.ageMin > 18 && r.ageMax < 70 ? `age BETWEEN ${r.ageMin} AND ${r.ageMax}` : r.ageMin > 18 ? `age GTE ${r.ageMin}` : `age LTE ${r.ageMax}`);
+  if (r.lang !== 'all') p.push(`language = ${r.lang}`);
+  for (const e of r.events) p.push(`${e.did ? 'did' : 'did NOT'} ${e.type} <em>last</em> ${e.days}d`);
+  return p.length ? p.join(' <em>AND</em> ') : L('<em>koşul yok · herkes</em>', '<em>no conditions · everyone</em>');
+}
+
+// ===================== content (mirrors web/src/lib/sms.js)
+const GSM_BASIC = '@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà';
+const GSM_EXT = '^{}\\[~]|€\f';
+const MAX = { sms: 160, subject: 80, body: 5000 };
+const parts = (n, s, m) => n === 0 ? 0 : n <= s ? 1 : Math.ceil(n / m);
+function encoding(text) {
+  let sep = 0;
+  for (const ch of text) { if (GSM_BASIC.includes(ch)) sep++; else if (GSM_EXT.includes(ch)) sep += 2; else return { enc: 'UCS-2', segments: parts(text.length, 70, 67) } }
+  return { enc: 'GSM-7', segments: parts(sep, 160, 153) };
+}
+const TOKEN = /\{\{([a-z_]+)\}\}/g;
+const fill = (t, v) => t.replace(TOKEN, (_, k) => v[k] ?? '');
+function expandedLength(t, longest) { let n = [...t].length; for (const m of t.matchAll(TOKEN)) n += (longest[m[1]] ?? 0) - m[0].length; return n }
+function longestOf(list) {
+  const src = list.length ? list : USERS; let a = '', b = '';
+  for (const u of src) { if ([...u.first].length > [...a].length) a = u.first; const c = CITIES[u.city].name; if ([...c].length > [...b].length) b = c }
+  return { vals: { first_name: a, city: b }, len: { first_name: [...a].length, city: [...b].length } };
+}
+function fieldErrors(text, max, longest) {
+  const e = [];
+  if (!text.trim()) e.push(L('Burayı boş bırakmayın.', 'Write something here.'));
+  const names = [...text.matchAll(TOKEN)].map(m => m[1]);
+  if (/[{}]/.test(text.replace(TOKEN, ''))) e.push(L('Yer tutucuyu düzeltin: {{first_name}} ya da {{city}}.', 'Fix the placeholder: use {{first_name}} or {{city}}.'));
+  for (const n of names) if (!['first_name', 'city'].includes(n)) e.push(L(`{{${n}}} kullanılamaz.`, `{{${n}}} is not available.`));
+  const over = expandedLength(text, longest) - max;
+  if (over > 0) e.push(L(`En uzun gerçek adla ${over} karakter fazla.`, `${over} characters too long with the longest real name filled in.`));
+  return e;
+}
+const ELEMENTS = { sms_body: ['SMS metni', 'SMS text'], email_subject: ['E-posta konusu', 'Email subject'], email_body: ['E-posta gövdesi', 'Email body'] };
+const elKey = { sms_body: 'sms', email_subject: 'subject', email_body: 'body' };
+function abErrors(c) {
+  if (!c.ab.on) return [];
+  const k = elKey[c.ab.element], e = [];
+  for (const lg of ['tr', 'en']) if ((c.ab.b[lg] || '').trim() === c.content[lg][k].trim()) e.push(L(`B, ${lg.toUpperCase()} dilinde A ile aynı.`, `B is the same as A in ${lg.toUpperCase()}.`));
+  return e;
+}
+
+// ===================== campaigns
+const HOUR = 3600e3, DAY = 24 * HOUR;
+const COPY = {
+  tr: { sms: '{{first_name}}, sepetindekiler seni bekliyor! Bugüne özel %30 indirimle tamamla: kisa.link/s30', subject: '{{first_name}}, sepetine %30 indirim tanımladık', body: 'Merhaba {{first_name}},\n\nSepetine eklediğin ürünler hâlâ seni bekliyor. Bu hafta {{city}} için tüm sepete %30 indirim tanımladık.\n\nKod gerekmiyor; indirim ödeme adımında kendiliğinden uygulanır.\n\nKeyifli alışverişler!' },
+  en: { sms: '{{first_name}}, your cart is still waiting. Finish it today with 30% off: kisa.link/s30', subject: '{{first_name}}, we took 30% off your cart', body: 'Hi {{first_name}},\n\nThe items you added to your cart are still waiting. This week every cart in {{city}} gets 30% off.\n\nNo code needed: the discount applies at checkout.\n\nHappy shopping!' },
+};
+const SAMPLE_BRIEF = "Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun.";
+let nextId = 7;
+const clone = o => JSON.parse(JSON.stringify(o));
+function mkCamp(o) {
+  return Object.assign({ id: nextId++, name: '', status: 'draft', brief: '', rule: newRule(), content: clone(COPY), ab: { on: false, element: 'email_subject', b: { tr: '', en: '' } }, schedule: { mode: 'now', at: 0 }, stats: null, created: Date.now(), drafted: false }, o);
+}
+const fakeStats = (aud, sms, email, ab, seed) => {
+  const r = mulberry32(seed), sent = sms + email, failed = Math.round(sent * (0.004 + r() * .01)), del = sent - failed;
+  const sentA = ab ? Math.round(del / 2) : del, sentB = ab ? del - sentA : 0;
+  return { audience: aud, sms, email, delivered: del, failed, retried: Math.round(sent * .06), r429: Math.round(sent * .04), dupSkipped: 0, sentA, sentB, clicksA: Math.round(sentA * (.035 + r() * .01)), clicksB: Math.round(sentB * (.045 + r() * .012)) };
+};
+const CAMPS = [
+  mkCamp({ id: 1, name: 'Sepet hatırlatma · İstanbul', status: 'finished', brief: SAMPLE_BRIEF, drafted: true, rule: { ...newRule(), cities: [0], events: [{ did: true, type: 'cart_add', days: 30 }, { did: false, type: 'purchase', days: 30 }] }, created: Date.now() - 9 * DAY, stats: fakeStats(398, 254, 342, true, 3), ab: { on: true, element: 'email_subject', b: { tr: '{{first_name}}, sepetin seni özledi: %30 indirim', en: '{{first_name}}, your cart misses you: 30% off' } } }),
+  mkCamp({ id: 2, name: 'Kış koleksiyonu · Ege', status: 'finished', drafted: true, rule: { ...newRule(), cities: [2, 4], events: [{ did: true, type: 'product_view', days: 14 }] }, created: Date.now() - 21 * DAY, stats: fakeStats(611, 377, 528, false, 9) }),
+  mkCamp({ id: 3, name: 'Ankara hafta sonu', status: 'scheduled', drafted: true, rule: { ...newRule(), cities: [1], ageMin: 25, ageMax: 45 }, schedule: { mode: 'at', at: Date.now() + 2 * DAY + 5 * HOUR }, created: Date.now() - DAY }),
+  mkCamp({ id: 4, name: 'Karadeniz yeni mağaza', status: 'draft', drafted: true, rule: { ...newRule(), cities: [10, 11] }, created: Date.now() - 3 * HOUR }),
+  mkCamp({ id: 5, name: 'English speakers · Antalya', status: 'draft', drafted: true, rule: { ...newRule(), cities: [4], lang: 'en' }, created: Date.now() - 2 * DAY }),
+];
+let cur = mkCamp({ name: L('Yeni kampanya', 'New campaign'), brief: SAMPLE_BRIEF });
+CAMPS.unshift(cur);
+const STATUS = { draft: ['Taslak', 'Draft'], scheduled: ['Zamanlandı', 'Scheduled'], queued: ['Sırada', 'Queued'], sending: ['Gönderiliyor', 'Sending'], finished: ['Tamamlandı', 'Finished'] };
+const stLabel = s => L(...STATUS[s]);
+const fmtIst = ms => new Intl.DateTimeFormat(state.lang === 'tr' ? 'tr-TR' : 'en-GB', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms);
+const istLocal = ms => new Date(ms + 3 * HOUR).toISOString().slice(0, 16); // Turkey is UTC+3 all year since 2016
+const parseIst = v => Date.parse(v + ':00Z') - 3 * HOUR;
+
+// ===================== brief "Claude" (simulated: real app calls the API and validates)
+function parseBrief(t) {
+  const s = t.toLocaleLowerCase('tr'), r = newRule();
+  CITIES.forEach(c => { if (s.includes(c.name.toLocaleLowerCase('tr'))) r.cities.push(c.i) });
+  const dm = s.match(/(\d{1,3})\s*(gün|day)/), days = dm ? Math.min(365, Math.max(1, +dm[1])) : 30;
+  if (/sepet|cart/.test(s)) r.events.push({ did: true, type: 'cart_add', days });
+  if (/(alışveriş|satın al)[a-zçğıöşü]* yapma|satın almayan|alışveriş yapmayan|not (purchas|bought|buy)|without (buying|purchas)|haven't (bought|purchased)/.test(s)) r.events.push({ did: false, type: 'purchase', days });
+  else if (/satın al|purchas|bought/.test(s)) r.events.push({ did: true, type: 'purchase', days });
+  if (/görüntüle|baktı|viewed/.test(s)) r.events.push({ did: true, type: 'product_view', days });
+  const am = s.match(/(\d{2})\s*[-–]\s*(\d{2})\s*(yaş|age)/); if (am) { r.ageMin = Math.max(18, +am[1]); r.ageMax = Math.min(70, +am[2]) }
+  const ag = s.match(/(\d{2})\s*yaş(ın)? üstü|over (\d{2})/); if (ag) r.ageMin = Math.max(18, +(ag[1] || ag[3]));
+  if (/ingilizce konuşan|english speak/.test(s)) r.lang = 'en';
+  const pm = s.match(/%\s?(\d{1,2})|(\d{1,2})\s?%/), pct = pm ? (pm[1] || pm[2]) : '30';
+  const content = clone(COPY);
+  for (const lg of ['tr', 'en']) for (const k of ['sms', 'subject', 'body']) content[lg][k] = content[lg][k].replaceAll('%30', '%' + pct).replaceAll('30%', pct + '%').replaceAll('s30', 's' + pct);
+  return { rule: r, content };
+}
+
+// ===================== nav / router
+const VIEWS = [['campaigns', 'Kampanyalar', 'Campaigns'], ['compose', 'Oluştur', 'Compose'], ['audience', 'Kitle filtresi', 'Audience'], ['preview', 'Önizleme', 'Preview'], ['ab', 'A/B', 'A/B'], ['schedule', 'Zamanlama', 'Schedule'], ['live', 'Canlı gönderim', 'Live send']];
+function route() {
+  const h = location.hash.slice(1).split('?')[0];
+  state.view = VIEWS.some(v => v[0] === h) ? h : 'campaigns';
+  render(true);
+}
+addEventListener('hashchange', route);
+const go = v => { if (location.hash !== '#' + v) location.hash = v; else render(true) };
+
+// ===================== scene bridge
+let scene = null, AUD = audience(cur.rule);
+function recompute() { AUD = audience(cur.rule); scene?.update(AUD, cur.rule) }
+
+function renderStageChrome() {
+  const a = AUD, r = cur.rule;
+  $('#readout').innerHTML = `<div class="big">${nf(a.n)} <span>${L('kişi', 'people')}</span></div>
+    <div class="ch"><span class="${r.channels.sms ? '' : 'off'}"><i style="background:var(--sms)"></i>SMS ${nf(a.smsAll)}</span><span class="${r.channels.email ? '' : 'off'}"><i style="background:var(--email)"></i>${L('E-posta', 'Email')} ${nf(a.emailAll)}</span></div>`;
+  $('#hint').textContent = L('Sürükle: masayı döndür · Sütuna tıkla: o şehre filtrele · Shift: ekle', 'Drag: turn the table · Click a column: filter to that city · Shift: add');
+  $('#legend').innerHTML = `<div>${L('Sütun boyu = eşleşen kişi', 'Column height = matching people')}${scene?.unit ? ` · ${L('1 birim', '1 unit')} = ${nf(scene.unit)}` : ''}</div>
+    <div class="bar" role="img" aria-label="${L('Renk ölçeği: e-posta ağırlıklıdan SMS ağırlıklıya', 'Colour scale: email-heavy to SMS-heavy')}"></div>
+    <div class="ends"><span>${L('E-posta ağırlıklı', 'Email-heavy')}</span><span>${L('SMS ağırlıklı', 'SMS-heavy')}</span></div>
+    <div class="raw"><i></i>${L('Boyasız: filtre dışında kalan şehir', 'Unpainted: city outside the filter')}</div>`;
+  $('#camctl').innerHTML = `<button class="btn small" data-act="cam-top" title="${L('Üstten bak', 'Top view')}">${ICON.top}<span class="lbl">${L('Üstten', 'Top')}</span></button><button class="btn small" data-act="cam-home" title="${L('Görünümü sıfırla', 'Reset view')}">${ICON.home}<span class="lbl">${L('Sıfırla', 'Reset')}</span></button>`;
+}
+
+// ===================== views
+function stepper() {
+  const s = [L('Brif', 'Brief'), L('Kitle', 'Audience'), L('Taslak', 'Draft'), L('Onay', 'Approve')];
+  return `<div class="steps" role="list">${s.map((t, i) => `<button role="listitem" data-step="${i}" class="${i < state.step ? 'done' : ''}" ${i === state.step ? 'aria-current="step"' : ''}>${t}</button>`).join('')}</div>`;
+}
+function filtersHTML() {
+  const r = cur.rule, a = AUD, evSel = (v, id) => `<select data-f="evtype" data-i="${id}" aria-label="${L('Olay', 'Event')}">${EVS.map(e => `<option value="${e}" ${e === v ? 'selected' : ''}>${L(...EVNAME[e])}</option>`).join('')}</select>`;
+  return `
+  <h2>${L('Şehir', 'City')}</h2>
+  <div class="chips">${CITIES.map(c => {
+    const b = a.by[c.i], on = r.cities.includes(c.i);
+    return `<button class="chip" data-city="${c.i}" aria-pressed="${on}"><i style="background:${scene ? scene.colorOf(c.i) : colorCss(b)}"></i><span class="nm">${c.name}</span><span class="n">${nf(b.n)}</span></button>`
+  }).join('')}</div>
+  <div class="row" style="margin-top:6px"><button class="btn small ghost" data-act="city-all" ${r.cities.length ? '' : 'disabled'}>${L('Tüm şehirler', 'All cities')}</button></div>
+  <h2>${L('Yaş', 'Age')}</h2>
+  <div class="dual">
+    <div><label class="f" for="amin">${L('En az', 'From')} <span class="mono" id="aminv">${r.ageMin}</span></label><input id="amin" type="range" min="18" max="70" value="${r.ageMin}" data-f="ageMin"></div>
+    <div><label class="f" for="amax">${L('En çok', 'To')} <span class="mono" id="amaxv">${r.ageMax}</span></label><input id="amax" type="range" min="18" max="70" value="${r.ageMax}" data-f="ageMax"></div>
+  </div>
+  <h2>${L('Dil', 'Language')}</h2>
+  <div class="seg" role="group" aria-label="${L('Dil', 'Language')}">${[['all', L('Hepsi', 'All')], ['tr', 'Türkçe'], ['en', 'English']].map(([v, t]) => `<button data-langf="${v}" aria-pressed="${r.lang === v}">${t}</button>`).join('')}</div>
+  <h2>${L('Davranış', 'Behaviour')}</h2>
+  ${r.events.map((e, i) => `<div class="cond">
+     <select data-f="evdid" data-i="${i}" aria-label="${L('Yaptı mı', 'Did or did not')}"><option value="1" ${e.did ? 'selected' : ''}>${L('yaptı', 'did')}</option><option value="0" ${e.did ? '' : 'selected'}>${L('yapmadı', 'did not')}</option></select>
+     ${evSel(e.type, i)}
+     <button class="iconbtn" data-act="ev-del" data-i="${i}" aria-label="${L('Koşulu sil', 'Remove condition')}">${ICON.x}</button>
+     <div class="days"><input type="range" min="1" max="365" value="${e.days}" data-f="evdays" data-i="${i}" aria-label="${L('Gün', 'Days')}"><label><span class="sr">${L('Son kaç gün', 'Last N days')}</span><input type="number" min="1" max="365" value="${e.days}" data-f="evdaysn" data-i="${i}"></label></div>
+     <div class="days" style="margin-top:-4px"><span>${L(`son <b class="mono" data-dl="${i}">${e.days}</b> günde`, `in the last <b class="mono" data-dl="${i}">${e.days}</b> days`)}</span></div>
+   </div>`).join('')}
+  <button class="btn small" data-act="ev-add" ${r.events.length >= 3 ? 'disabled' : ''}>${ICON.plus}${L('Koşul ekle', 'Add condition')}</button>
+  <h2>${L('Kanal', 'Channel')}</h2>
+  <div class="row">
+    <label class="toggle"><input type="checkbox" data-f="chsms" ${r.channels.sms ? 'checked' : ''}>${ICON.sms.replace('<svg', '<svg style="width:16px;color:var(--sms)"')}SMS</label>
+    <label class="toggle"><input type="checkbox" data-f="chemail" ${r.channels.email ? 'checked' : ''}>${ICON.email.replace('<svg', '<svg style="width:16px;color:var(--email)"')}${L('E-posta', 'Email')}</label>
+  </div>
+  <p class="note" style="margin-top:6px">${L('İzin kodda uygulanır: SMS izni olmayan kişi SMS almaz, e-posta için de aynısı.', 'Consent is applied in code: no SMS without SMS consent, and the same for email.')}</p>
+  <h2>${L('Kural', 'Rule')}</h2>
+  <div class="rule" id="ruletext">${ruleText(r)}</div>
+  <div class="between" style="margin-top:16px"><h2 style="margin:0">${L('Örnek kişiler', 'Sample people')}</h2><span class="note" id="countline">${countLine()}</span></div>
+  <ul class="people" id="people">${peopleHTML()}</ul>`;
+}
+const countLine = () => `${nf(AUD.n)} ${L('kişi', 'people')} · SMS ${nf(AUD.sms)} · ${L('E-posta', 'Email')} ${nf(AUD.email)}`;
+function peopleHTML() {
+  if (!AUD.n) return `<li><span>${L('Bu filtreyle kimse eşleşmiyor. Bir koşulu gevşetin.', 'Nobody matches. Loosen a condition.')}</span></li>`;
+  const step = Math.max(1, Math.floor(AUD.n / 7));
+  return AUD.list.filter((_, i) => i % step === 0).slice(0, 7).map(u => `<li><span>${esc(u.first)} ${esc(u.last)}</span><span class="sub">${CITIES[u.city].name} · ${u.age} · ${u.lang.toUpperCase()}</span><span class="cons"><span class="pill sms ${u.sms ? '' : 'no'}">SMS</span><span class="pill email ${u.email ? '' : 'no'}">${L('E-posta', 'Email')}</span></span></li>`).join('');
+}
+function colorCss(b) {
+  const s = (b.sms + b.email) ? b.sms / (b.sms + b.email) : .5;
+  const t = Math.min(1, Math.max(0, (s - .38) / .24));
+  const A = [0x2b, 0x56, 0x9b], B = [0xb8, 0x46, 0x1a];
+  return `rgb(${A.map((v, k) => Math.round(v + (B[k] - v) * t)).join(',')})`;
+}
+
+function copyEditor() {
+  const lg = state.copyLang, c = cur.content[lg], lo = longestOf(AUD.list);
+  return `<div class="tabs" role="tablist" aria-label="${L('Metin dili', 'Copy language')}">${['tr', 'en'].map(l => `<button role="tab" data-copylang="${l}" aria-selected="${l === lg}">${l === 'tr' ? 'Türkçe' : 'English'}</button>`).join('')}</div>
+  <label class="f" for="csms">SMS</label><textarea id="csms" data-copy="sms" rows="3">${esc(c.sms)}</textarea><div id="m-sms">${meter('sms', c.sms, lo)}</div>
+  <label class="f" for="csub" style="margin-top:12px">${L('E-posta konusu', 'Email subject')}</label><input type="text" id="csub" data-copy="subject" value="${esc(c.subject)}"><div id="m-subject">${meter('subject', c.subject, lo)}</div>
+  <label class="f" for="cbody" style="margin-top:12px">${L('E-posta gövdesi', 'Email body')}</label><textarea id="cbody" data-copy="body" rows="8">${esc(c.body)}</textarea><div id="m-body">${meter('body', c.body, lo)}</div>
+  <p class="note">${L(`Uzunluk, bu kitledeki en uzun gerçek değerle ölçülür: <b>${esc(lo.vals.first_name)}</b>, <b>${esc(lo.vals.city)}</b>.`, `Length is measured with the longest real value in this audience: <b>${esc(lo.vals.first_name)}</b>, <b>${esc(lo.vals.city)}</b>.`)}</p>`;
+}
+function meter(k, text, lo) {
+  const n = expandedLength(text, lo.len), errs = fieldErrors(text, MAX[k], lo.len);
+  let extra = '';
+  if (k === 'sms') { const e = encoding(fill(text, lo.vals)); extra = `<span>${e.enc}</span><span>${L('faturalanan', 'billed')} <b>${e.segments}</b> ${L('parça', e.segments === 1 ? 'part' : 'parts')}</span>` }
+  return `<div class="meter"><span class="${n > MAX[k] ? 'bad' : ''}"><b>${nf(n)}</b> / ${nf(MAX[k])}</span>${extra}</div>${errs.map(e => `<p class="err">${esc(e)}</p>`).join('')}`;
+}
+function allCopyErrors() { const lo = longestOf(AUD.list), out = []; for (const lg of ['tr', 'en']) { const c = cur.content[lg]; if (cur.rule.channels.sms) out.push(...fieldErrors(c.sms, MAX.sms, lo.len)); if (cur.rule.channels.email) { out.push(...fieldErrors(c.subject, MAX.subject, lo.len), ...fieldErrors(c.body, MAX.body, lo.len)) } } if (cur.ab.on) { const k = elKey[cur.ab.element]; for (const lg of ['tr', 'en']) out.push(...fieldErrors(cur.ab.b[lg] || '', MAX[k], lo.len)) } return [...out, ...abErrors(cur)] }
+
+function samplePerson(lg) {
+  const pool = AUD.list.filter(u => u.lang === lg);
+  if (!pool.length) return { first: 'Ayşe', city: 0, last: 'Yılmaz' };
+  return pool[state.sample % pool.length];
+}
+function previewHTML(compact) {
+  const lg = state.prevLang, p = samplePerson(lg), v = { first_name: p.first, city: CITIES[p.city].name };
+  const c = clone(cur.content[lg]);
+  if (cur.ab.on && state.prevVariant === 'B') c[elKey[cur.ab.element]] = cur.ab.b[lg] || '';
+  return `<div class="between"><div class="tabs" role="tablist" style="margin:0;border:0">${['tr', 'en'].map(l => `<button role="tab" data-prevlang="${l}" aria-selected="${l === lg}">${l === 'tr' ? 'Türkçe' : 'English'}</button>`).join('')}</div>
+  ${cur.ab.on ? `<div class="seg" role="group" aria-label="${L('Varyant', 'Variant')}">${['A', 'B'].map(x => `<button data-variant="${x}" aria-pressed="${state.prevVariant === x}">${x}</button>`).join('')}</div>` : ''}</div>
+  <div class="row note" style="margin:8px 0 12px">${L('Örnek kişi', 'Sample person')}: <b>${esc(p.first)}, ${v.city}</b> <button class="btn small ghost" data-act="next-sample">${L('Başka kişi', 'Another person')}</button></div>
+  <div class="prev">
+    <div class="phone" aria-label="${L('SMS önizleme', 'SMS preview')}"><div class="scr"><div class="from">MARKA · SMS</div>${cur.rule.channels.sms ? `<div class="bubble">${esc(fill(c.sms, v))}</div>` : `<div class="note">${L('SMS kanalı kapalı', 'SMS channel is off')}</div>`}</div></div>
+    <div class="mail" aria-label="${L('E-posta önizleme', 'Email preview')}"><div class="hd"><small>${L('Kime', 'To')}: ${esc(p.mail || 'ayse.yilmaz@example.com')}</small><b>${esc(fill(c.subject, v))}</b></div><div class="bd">${cur.rule.channels.email ? esc(fill(c.body, v)) : L('E-posta kanalı kapalı', 'Email channel is off')}</div></div>
+  </div>`;
+}
+
+function scheduleHTML() {
+  const s = cur.schedule, min = Date.now() + 60e3, max = Date.now() + 30 * DAY;
+  if (!s.at) s.at = Date.now() + 2 * HOUR;
+  const bad = s.mode === 'at' && (s.at < min || s.at > max);
+  return `<div class="seg" role="group" aria-label="${L('Gönderim zamanı', 'Send time')}"><button data-sched="now" aria-pressed="${s.mode === 'now'}">${L('Hemen gönder', 'Send now')}</button><button data-sched="at" aria-pressed="${s.mode === 'at'}">${L('Zamanla', 'Schedule')}</button></div>
+   ${s.mode === 'at' ? `<div style="margin-top:12px"><label class="f" for="when">${L('Tarih ve saat (İstanbul, UTC+3)', 'Date and time (Istanbul, UTC+3)')}</label>
+   <input type="datetime-local" id="when" data-f="when" value="${istLocal(s.at)}" min="${istLocal(min)}" max="${istLocal(max)}">
+   <p class="${bad ? 'err' : 'note'}" id="whenmsg">${bad ? L('1 dakika ile 30 gün arasında bir zaman seçin.', 'Pick a time between 1 minute and 30 days ahead.') : L(`Gönderim ${fmtIst(s.at)} İstanbul saatinde başlar.`, `Sending starts ${fmtIst(s.at)} Istanbul time.`)}</p></div>` : `<p class="note" style="margin-top:8px">${L('Onaydan hemen sonra kuyruğa girer. Kanal başına saniyede en çok 100 mesaj.', 'Queued right after approval. At most 100 messages per second per channel.')}</p>`}`;
+}
+const schedBad = () => cur.schedule.mode === 'at' && (cur.schedule.at < Date.now() + 60e3 || cur.schedule.at > Date.now() + 30 * DAY);
+
+function abHTML() {
+  const ab = cur.ab, k = elKey[ab.element], lg = state.copyLang;
+  if (ab.on && !ab.b.tr) { ab.b.tr = cur.content.tr[k]; ab.b.en = cur.content.en[k] }
+  const half = Math.floor(AUD.n / 2), lo = longestOf(AUD.list), errs = abErrors(cur);
+  return `<label class="toggle" style="display:inline-flex"><input type="checkbox" data-f="abon" ${ab.on ? 'checked' : ''}>${L('B varyantını kullan', 'Use variant B')}</label>
+  ${ab.on ? `<h2>${L('B neyi değiştiriyor? (yalnızca biri)', 'What does B change? (exactly one)')}</h2>
+  <div class="seg" role="group">${Object.keys(ELEMENTS).map(e => `<button data-abel="${e}" aria-pressed="${ab.element === e}">${L(...ELEMENTS[e])}</button>`).join('')}</div>
+  <h2>${L('Bölünme', 'Split')}</h2>
+  <div class="prog" aria-hidden="true"><i style="width:50%;background:var(--ink)"></i><i style="width:50%;background:var(--raw)"></i></div>
+  <div class="between note" style="margin-top:4px"><span>A · ${nf(AUD.n - half)} ${L('kişi', 'people')}</span><span>B · ${nf(half)} ${L('kişi', 'people')}</span></div>
+  <h2>${L('B metni', 'Variant B copy')}</h2>
+  <div class="tabs" role="tablist">${['tr', 'en'].map(l => `<button role="tab" data-copylang="${l}" aria-selected="${l === lg}">${l === 'tr' ? 'Türkçe' : 'English'}</button>`).join('')}</div>
+  <p class="note" style="margin:0 0 4px">A: ${esc(cur.content[lg][k]).slice(0, 220)}</p>
+  <label class="f" for="abtext">B</label>
+  ${k === 'subject' ? `<input type="text" id="abtext" data-f="abtext" value="${esc(ab.b[lg])}">` : `<textarea id="abtext" data-f="abtext" rows="${k === 'body' ? 7 : 3}">${esc(ab.b[lg])}</textarea>`}
+  <div id="m-ab">${meter(k, ab.b[lg] || '', lo)}${errs.map(e => `<p class="err">${esc(e)}</p>`).join('')}${errs.length ? '' : `<p class="okm">${L('B yalnızca bu öğede ve her iki dilde farklı.', 'B differs only in this element, in both languages.')}</p>`}</div>` : `<p class="note" style="margin-top:10px">${L('Açınca kitle 50/50 bölünür. B, A\'dan yalnızca bir öğede ayrılır.', 'When on, the audience splits 50/50. B differs from A in one element only.')}</p>`}`;
+}
+
+function campaignsHTML() {
+  return `<div class="between"><h1>${L('Kampanyalar', 'Campaigns')}</h1><button class="btn pri" data-act="new">${ICON.plus}${L('Yeni', 'New')}</button></div>
+  <p class="lede">${L('Masada her zaman seçili kampanyanın kitlesi durur.', 'The table always shows the selected campaign\'s audience.')}</p>
+  <ul class="camps">${CAMPS.map(c => {
+    const s = c.stats, del = ['draft', 'finished'].includes(c.status);
+    const ctr = s ? ((s.clicksA + s.clicksB) / Math.max(1, s.delivered) * 100).toFixed(1) : null;
+    const live = c.status === 'sending' && SIM?.c === c;
+    return `<li ${c === cur ? 'style="border-color:var(--ink)"' : ''}><div class="between"><span class="t">${esc(c.name || L('Adsız', 'Untitled'))}</span><span class="st ${c.status}">${stLabel(c.status)}</span></div>
+    <div class="m">${c.status === 'scheduled' ? L('Gönderim', 'Sends') + ' ' + fmtIst(c.schedule.at) + ' · ' : ''}${ruleText(c.rule).replace(/<[^>]+>/g, '')}</div>
+    ${s ? `<div class="stats"><div>${L('Kitle', 'Audience')}<b>${nf(s.audience)}</b></div><div>${L('Teslim', 'Delivered')}<b>${nf(s.delivered)}</b></div><div>${L('Başarısız', 'Failed')}<b>${nf(s.failed)}</b></div><div>CTR<b>${ctr}%</b></div></div>` : live ? `<div class="stats"><div>${L('Teslim', 'Delivered')}<b>${nf(SIM.st.delivered)}</b></div></div>` : ''}
+    <div class="acts">
+      <button class="btn small ghost" data-act="edit" data-id="${c.id}">${L('Düzenle', 'Edit')}</button>
+      <button class="btn small ghost" data-act="dup" data-id="${c.id}">${L('Çoğalt', 'Duplicate')}</button>
+      ${c.status === 'finished' || live ? `<button class="btn small ghost" data-act="results" data-id="${c.id}">${L('Sonuçlar', 'Results')}</button>` : ''}
+      ${c.status === 'scheduled' ? `<button class="btn small ghost" data-act="cancel" data-id="${c.id}">${L('Zamanlamayı iptal et', 'Cancel schedule')}</button>` : ''}
+      <button class="btn small ghost danger" data-act="del" data-id="${c.id}" ${del ? '' : `disabled title="${L('Yalnızca taslak ve tamamlanan kampanyalar silinir', 'Only drafts and finished campaigns can be deleted')}"`}>${L('Sil', 'Delete')}</button>
+    </div></li>`
+  }).join('')}</ul>`;
+}
+
+function composeHTML() {
+  const st = state.step, locked = !['draft', 'scheduled'].includes(cur.status);
+  let body = '';
+  if (st === 0) body = `<label class="f" for="cname">${L('Kampanya adı', 'Campaign name')}</label><input type="text" id="cname" data-f="name" value="${esc(cur.name)}">
+    <label class="f" for="brief" style="margin-top:12px">${L('Brif (Türkçe ya da İngilizce)', 'Brief (Turkish or English)')}</label><textarea id="brief" data-f="brief" rows="5">${esc(cur.brief)}</textarea>
+    <div class="row" style="margin-top:10px"><button class="btn pri" data-act="draft" ${state.busy ? 'disabled' : ''}>${state.busy ? L('Claude yazıyor…', 'Claude is writing…') : L('Claude ile kural ve metin çıkar', 'Draft rule and copy with Claude')}</button></div>
+    <div class="stream" id="stream" aria-live="polite">${esc(state.streamText || L('Kural yalnızca izinli alanlardan kurulur; model SQL yazmaz.', 'The rule is built only from whitelisted fields; the model never writes SQL.'))}</div>
+    <ul class="log" id="log">${(state.logs || []).map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
+  if (st === 1) body = `<p class="lede">${L('Haritada bir sütuna tıklayarak da şehir seçebilirsiniz.', 'You can also click a column on the map to pick a city.')}</p>${filtersHTML()}<div class="row" style="margin-top:16px"><button class="btn pri" data-step="2">${L('Taslağa geç', 'Continue to draft')}</button></div>`;
+  if (st === 2) body = `${copyEditor()}<div class="row" style="margin-top:14px"><button class="btn pri" data-step="3">${L('Onaya geç', 'Continue to approval')}</button><a class="btn" href="#preview">${L('Önizle', 'Preview')}</a><a class="btn" href="#ab">A/B</a></div>`;
+  if (st === 3) {
+    const errs = allCopyErrors(), reach = AUD.sms + AUD.email;
+    const blockers = [...(AUD.n ? [] : [L('Kitle boş.', 'The audience is empty.')]), ...(reach ? [] : [L('Seçili kanallarda izinli kimse yok.', 'Nobody has consent on the chosen channels.')]), ...errs, ...(schedBad() ? [L('Zaman aralık dışında.', 'The time is out of range.')] : [])];
+    body = `<div class="rule" style="margin-bottom:10px">${ruleText(cur.rule)}</div>
+    <div class="kpis"><div>${L('Kitle', 'Audience')}<b>${nf(AUD.n)}</b></div><div>SMS<b>${nf(AUD.sms)}</b></div><div>${L('E-posta', 'Email')}<b>${nf(AUD.email)}</b></div></div>
+    <p class="note">${cur.ab.on ? L(`A/B açık: ${L(...ELEMENTS[cur.ab.element]).toLocaleLowerCase('tr')} değişiyor, 50/50.`, `A/B on: ${ELEMENTS[cur.ab.element][1].toLowerCase()} varies, 50/50.`) : L('A/B kapalı.', 'A/B off.')} ${L('Her alıcı kendi dilindeki metni alır.', 'Each recipient gets the copy in their own language.')}</p>
+    <h2>${L('Zaman', 'When')}</h2>${scheduleHTML()}
+    ${blockers.length ? `<h2>${L('Onaydan önce düzeltin', 'Fix before approving')}</h2>${blockers.map(e => `<p class="err">${esc(e)}</p>`).join('')}` : ''}
+    ${locked ? `<p class="err">${L('Bu kampanya zaten gönderildi. Yeniden göndermek için çoğaltın: aynı kişi aynı mesajı iki kez almaz.', 'This campaign was already sent. Duplicate it to send again: one person never gets the same message twice.')}</p>` : ''}
+    <div class="row" style="margin-top:14px"><button class="btn pri" data-act="approve" ${blockers.length || locked ? 'disabled' : ''}>${cur.schedule.mode === 'at' ? L('Onayla ve zamanla', 'Approve and schedule') : L(`Onayla ve ${nf(reach)} mesaj gönder`, `Approve and send ${nf(reach)} messages`)}</button></div>`;
+  }
+  return `<div class="between"><h1>${esc(cur.name || L('Adsız', 'Untitled'))}</h1><span class="st ${cur.status}">${stLabel(cur.status)}</span></div>${stepper()}${body}`;
+}
+
+function liveHTML() {
+  if (SIM) {
+    const c = SIM.c;
+    return `<div class="between"><h1>${esc(c.name)}</h1><span class="st sending" id="lv-st">${stLabel('sending')}</span></div>
+    <p class="lede">${L('Kuyruktan sahte sağlayıcıya; kanal başına saniyede en çok 100 mesaj. Her teslimat haritada bir yay çizer.', 'From the queue to the mock provider, at most 100 per second per channel. Each delivery draws an arc on the map.')}</p>
+    ${['sms', 'email'].filter(ch => SIM.q[ch].length).map(ch => `<div class="between note" style="margin-top:8px"><span>${ch === 'sms' ? 'SMS' : L('E-posta', 'Email')}</span><span class="mono" id="lv-r-${ch}"></span></div><div class="prog"><i id="lv-p-${ch}" style="width:0;background:var(--${ch})"></i></div>`).join('')}
+    <div class="kpis"><div>${L('Teslim', 'Delivered')}<b id="lv-del">0</b></div><div>${L('Yeniden deneniyor', 'Retrying')}<b id="lv-re">0</b></div><div>${L('Başarısız', 'Failed')}<b id="lv-fail">0</b></div><div>${L('Sırada', 'Queued')}<b id="lv-q">0</b></div><div>HTTP 429<b id="lv-429">0</b></div><div>${L('Yineleme engellendi', 'Duplicates blocked')}<b id="lv-dup">0</b></div></div>
+    <div class="duo"><div class="phone"><div class="scr" id="lv-phone"><div class="from">MARKA · SMS</div></div></div><div><h2 style="margin-top:0">${L('Gelen kutuları', 'Inboxes')}</h2><ul class="inbox" id="lv-inbox"></ul></div></div>
+    <h2>${L('Alıcı akışı', 'Per-recipient feed')}</h2><ul class="feed" id="lv-feed" aria-live="off"></ul>`;
+  }
+  const c = CAMPS.find(x => x.id === state.resultId) || CAMPS.find(x => x.status === 'finished');
+  if (!c) return `<h1>${L('Canlı gönderim', 'Live send')}</h1><p class="lede">${L('Şu an gönderim yok.', 'Nothing is sending right now.')}</p><button class="btn pri" data-act="to-approve">${L('Onaya git', 'Go to approval')}</button>`;
+  const s = c.stats, ctrA = s.clicksA / Math.max(1, s.sentA), ctrB = s.sentB ? s.clicksB / s.sentB : 0;
+  let verdict = '';
+  if (c.ab.on) {
+    const p = (s.clicksA + s.clicksB) / (s.sentA + s.sentB), se = Math.sqrt(p * (1 - p) * (1 / s.sentA + 1 / s.sentB)), z = se ? (ctrB - ctrA) / se : 0;
+    verdict = Math.abs(z) >= 1.96 ? L(`${z > 0 ? 'B' : 'A'} kazandı (%95 güven, z = ${z.toFixed(2)}).`, `${z > 0 ? 'B' : 'A'} wins (95% confidence, z = ${z.toFixed(2)}).`) : L(`Fark anlamlı değil (z = ${z.toFixed(2)}). Daha büyük bir kitleyle tekrar deneyin.`, `No significant difference (z = ${z.toFixed(2)}). Try again with a larger audience.`);
+  }
+  return `<div class="between"><h1>${esc(c.name)}</h1><span class="st finished">${stLabel('finished')}</span></div>
+  <p class="lede">${L('Sonuçlar', 'Results')}</p>
+  <div class="kpis"><div>${L('Kitle', 'Audience')}<b>${nf(s.audience)}</b></div><div>${L('Teslim', 'Delivered')}<b>${nf(s.delivered)}</b></div><div>${L('Başarısız', 'Failed')}<b>${nf(s.failed)}</b></div><div>SMS<b>${nf(s.sms)}</b></div><div>${L('E-posta', 'Email')}<b>${nf(s.email)}</b></div><div>${L('Yeniden denenen', 'Retried')}<b>${nf(s.retried)}</b></div></div>
+  <h2>${L('Tıklama oranı', 'Click-through rate')}</h2>
+  <div class="ab"><div class="card">A<b class="big">${(ctrA * 100).toFixed(1)}%</b><span class="note">${nf(s.clicksA)} / ${nf(s.sentA)}</span></div>${c.ab.on ? `<div class="card">B · ${L(...ELEMENTS[c.ab.element])}<b class="big">${(ctrB * 100).toFixed(1)}%</b><span class="note">${nf(s.clicksB)} / ${nf(s.sentB)}</span></div>` : `<div class="card note">${L('Bu kampanyada A/B yoktu.', 'This campaign had no A/B test.')}</div>`}</div>
+  ${verdict ? `<div class="verdict">${verdict}</div>` : ''}
+  <div class="row" style="margin-top:16px"><button class="btn" data-act="dup" data-id="${c.id}">${L('Çoğalt ve yeniden gönder', 'Duplicate and resend')}</button><a class="btn ghost" href="#campaigns">${L('Kampanyalar', 'Campaigns')}</a></div>`;
+}
+
+function render(full) {
+  document.documentElement.lang = state.lang;
+  document.title = L('Kampanya Masası', 'Campaign Table');
+  $('[data-i=brand]').textContent = L('Kampanya Masası', 'Campaign Table');
+  $('#nav').innerHTML = VIEWS.map(([k, tr, en]) => `<a href="#${k}" ${state.view === k ? 'aria-current="page"' : ''}>${L(tr, en)}</a>`).join('') + `<div class="lang m" role="group" aria-label="Language"><button data-lang="tr" aria-pressed="${state.lang === 'tr'}">TR</button><button data-lang="en" aria-pressed="${state.lang === 'en'}">EN</button></div>`;
+  document.querySelectorAll('header > .lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === state.lang));
+  const P = $('#panel'), y = P.scrollTop, act = document.activeElement, fid = act && P.contains(act) ? (act.id || null) : null;
+  const html = { campaigns: campaignsHTML, compose: composeHTML, audience: () => `<h1>${L('Kitle filtresi', 'Audience filter')}</h1><p class="lede">${L('Her değişiklik masadaki sütunları anında yeniden biçimlendirir.', 'Every change reshapes the columns on the table at once.')}</p>${filtersHTML()}`, preview: () => `<h1>${L('Önizleme', 'Preview')}</h1><p class="lede">${L('Her alıcı kendi dilindeki metni alır.', 'Each recipient gets the copy in their own language.')}</p>${previewHTML()}<h2>${L('Metni düzenle', 'Edit copy')}</h2>${copyEditor()}`, ab: () => `<h1>A/B</h1>${abHTML()}`, schedule: scheduleView, live: liveHTML }[state.view]();
+  P.innerHTML = `<div class="view">${html}</div><footer class="credit">${L('Harita: elle çizilmiş sadeleştirilmiş Türkiye sınırı. Simgeler: elle çizilmiş SVG. Kullanıcılar tohumlu rastgele üretildi.', 'Map: hand-drawn simplified outline of Turkey. Icons: hand-drawn SVG. Users generated from a seeded random function.')}</footer>`;
+  if (!full) P.scrollTop = y; else P.scrollTop = 0;
+  if (fid) { const el = document.getElementById(fid); el?.focus() }
+  renderStageChrome();
+  if (state.view === 'live' && SIM) { SIM.feedDirty = true; paintLive(true) }
+}
+function scheduleView() {
+  const sch = CAMPS.filter(c => c.status === 'scheduled');
+  return `<h1>${L('Zamanlama', 'Schedule')}</h1><p class="lede">${L('Saatler İstanbul saatidir. Zamanlanan kampanya başlamadan iptal edilebilir.', 'Times are Istanbul time. A scheduled campaign can be cancelled before it starts.')}</p>
+  <h2>${esc(cur.name)}</h2>${scheduleHTML()}<div class="row" style="margin-top:12px"><button class="btn pri" data-act="to-approve">${L('Onaya git', 'Go to approval')}</button></div>
+  <h2>${L('Zamanlanmış kampanyalar', 'Scheduled campaigns')}</h2>
+  ${sch.length ? `<ul class="camps">${sch.map(c => `<li><div class="between"><span class="t">${esc(c.name)}</span><span class="mono">${fmtIst(c.schedule.at)}</span></div><div class="acts" style="margin-top:6px"><button class="btn small ghost" data-act="edit" data-id="${c.id}">${L('Düzenle', 'Edit')}</button><button class="btn small ghost danger" data-act="cancel" data-id="${c.id}">${L('İptal et', 'Cancel')}</button></div></li>`).join('')}</ul>` : `<p class="note">${L('Zamanlanmış kampanya yok.', 'No scheduled campaigns.')}</p>`}`;
+}
+
+// light refresh while typing / dragging (no DOM rebuild, keeps focus and drag)
+function refresh() {
+  renderStageChrome();
+  const set = (id, h) => { const e = document.getElementById(id); if (e) e.innerHTML = h };
+  set('ruletext', ruleText(cur.rule)); set('countline', countLine()); set('people', peopleHTML());
+  document.querySelectorAll('.chip[data-city]').forEach(b => { const i = +b.dataset.city, d = AUD.by[i]; b.querySelector('.n').textContent = nf(d.n); b.querySelector('i').style.background = scene ? scene.colorOf(i) : colorCss(d) });
+  const lo = longestOf(AUD.list), c = cur.content[state.copyLang];
+  for (const k of ['sms', 'subject', 'body']) set('m-' + k, meter(k, c[k], lo));
+  if (cur.ab.on && document.getElementById('m-ab')) { const k = elKey[cur.ab.element], errs = abErrors(cur); set('m-ab', meter(k, cur.ab.b[state.copyLang] || '', lo) + errs.map(e => `<p class="err">${esc(e)}</p>`).join('') + (errs.length ? '' : `<p class="okm">${L('B yalnızca bu öğede ve her iki dilde farklı.', 'B differs only in this element, in both languages.')}</p>`)) }
+}
+
+// ===================== events
+const dlg = $('#dlg');
+function confirmBox(text, yes) { $('#dlgText').textContent = text; $('#dlgNo').textContent = L('Vazgeç', 'Cancel'); $('#dlgYes').textContent = yes; dlg.returnValue = ''; dlg.showModal(); return new Promise(r => dlg.addEventListener('close', () => r(dlg.returnValue === 'yes'), { once: true })) }
+function setCur(c) { cur = c; state.step = c.drafted ? 1 : 0; state.streamText = ''; state.logs = []; recompute() }
+function toggleCity(i, add) {
+  const r = cur.rule;
+  if (add) r.cities = r.cities.includes(i) ? r.cities.filter(x => x !== i) : [...r.cities, i];
+  else r.cities = r.cities.length === 1 && r.cities[0] === i ? [] : [i];
+  recompute(); render();
+}
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button,[data-act]'); if (!t) return;
+  const d = t.dataset, r = cur.rule;
+  if (d.lang) { state.lang = d.lang; render(); return }
+  if (d.city) return toggleCity(+d.city, e.shiftKey || e.metaKey);
+  if (d.langf) { r.lang = d.langf; recompute(); return render() }
+  if (d.step) { state.step = +d.step; if (state.view !== 'compose') go('compose'); else render(true); return }
+  if (d.copylang) { state.copyLang = d.copylang; return render() }
+  if (d.prevlang) { state.prevLang = d.prevlang; state.sample = 0; return render() }
+  if (d.variant) { state.prevVariant = d.variant; return render() }
+  if (d.abel) { cur.ab.element = d.abel; const k = elKey[d.abel]; cur.ab.b = { tr: cur.content.tr[k], en: cur.content.en[k] }; return render() }
+  if (d.sched) { cur.schedule.mode = d.sched; if (d.sched === 'at' && (!cur.schedule.at || schedBad())) cur.schedule.at = Date.now() + 2 * HOUR; return render() }
+  const id = +d.id, c = CAMPS.find(x => x.id === id);
+  switch (d.act) {
+    case 'city-all': r.cities = []; recompute(); return render();
+    case 'ev-add': r.events.push({ did: true, type: EVS[r.events.length % 3], days: 30 }); recompute(); return render();
+    case 'ev-del': r.events.splice(+d.i, 1); recompute(); return render();
+    case 'cam-home': return scene?.home();
+    case 'cam-top': return scene?.top();
+    case 'next-sample': state.sample++; return render();
+    case 'to-approve': state.step = 3; return go('compose');
+    case 'new': { const n = mkCamp({ name: L('Yeni kampanya', 'New campaign'), brief: '' }); CAMPS.unshift(n); setCur(n); state.step = 0; return go('compose') }
+    case 'edit': setCur(c); return go('compose');
+    case 'dup': { const n = mkCamp({ name: c.name + L(' (kopya)', ' (copy)'), brief: c.brief, rule: clone(c.rule), content: clone(c.content), ab: clone(c.ab), drafted: true }); CAMPS.unshift(n); setCur(n); return go('compose') }
+    case 'results': state.resultId = id; return go('live');
+    case 'cancel': c.status = 'draft'; c.schedule.mode = 'now'; return render();
+    case 'del': if (await confirmBox(L(`"${c.name}" silinsin mi? Bu geri alınamaz.`, `Delete "${c.name}"? This cannot be undone.`), L('Sil', 'Delete'))) { CAMPS.splice(CAMPS.indexOf(c), 1); if (c === cur) setCur(CAMPS[0] || mkCamp({})) ; render() } return;
+    case 'draft': return runDraft();
+    case 'approve': return approve();
+  }
+});
+document.addEventListener('input', e => {
+  const t = e.target, f = t.dataset.f, r = cur.rule;
+  if (t.dataset.copy) { cur.content[state.copyLang][t.dataset.copy] = t.value; return refresh() }
+  if (!f) return;
+  if (f === 'ageMin' || f === 'ageMax') {
+    r[f] = +t.value; if (r.ageMin > r.ageMax) { if (f === 'ageMin') r.ageMax = r.ageMin; else r.ageMin = r.ageMax; $('#amin').value = r.ageMin; $('#amax').value = r.ageMax }
+    $('#aminv').textContent = r.ageMin; $('#amaxv').textContent = r.ageMax;
+  } else if (f === 'evdays' || f === 'evdaysn') {
+    const v = Math.min(365, Math.max(1, Math.round(+t.value) || 1)), i = +t.dataset.i; r.events[i].days = v;
+    document.querySelectorAll(`[data-i="${i}"][data-f^=evdays]`).forEach(x => { if (x !== t) x.value = v });
+    const dl = $(`[data-dl="${i}"]`); if (dl) dl.textContent = v;
+  } else if (f === 'name') { cur.name = t.value; return }
+  else if (f === 'brief') { cur.brief = t.value; return }
+  else if (f === 'abtext') { cur.ab.b[state.copyLang] = t.value; return refresh() }
+  else if (f === 'when') { cur.schedule.at = parseIst(t.value); const m = $('#whenmsg'); if (m) { const bad = schedBad() || isNaN(cur.schedule.at); m.className = bad ? 'err' : 'note'; m.textContent = bad ? L('1 dakika ile 30 gün arasında bir zaman seçin.', 'Pick a time between 1 minute and 30 days ahead.') : L(`Gönderim ${fmtIst(cur.schedule.at)} İstanbul saatinde başlar.`, `Sending starts ${fmtIst(cur.schedule.at)} Istanbul time.`) } return }
+  else return;
+  recompute(); refresh();
+});
+document.addEventListener('change', e => {
+  const t = e.target, f = t.dataset.f, r = cur.rule;
+  if (f === 'evdid') r.events[+t.dataset.i].did = t.value === '1';
+  else if (f === 'evtype') r.events[+t.dataset.i].type = t.value;
+  else if (f === 'chsms' || f === 'chemail') r.channels[f.slice(2)] = t.checked;
+  else if (f === 'abon') { cur.ab.on = t.checked; return render() }
+  else if (f === 'when' && state.view === 'compose') return render();
+  else return;
+  recompute(); render();
+});
+
+// ===================== simulated Claude drafting
+async function runDraft() {
+  if (!cur.brief.trim()) { state.streamText = L('Önce bir brif yazın.', 'Write a brief first.'); return render() }
+  state.busy = true; state.logs = []; state.streamText = ''; render();
+  const { rule, content } = parseBrief(cur.brief);
+  const json = JSON.stringify({ rule: { conditions: [...(rule.cities.length ? [{ field: 'city', op: 'in', value: rule.cities.map(i => CITIES[i].name) }] : []), ...rule.events.map(e => ({ field: 'event', did: e.did, event: e.type, days: e.days }))] }, tr: { sms: content.tr.sms } }, null, 1);
+  const wait = ms => new Promise(r => setTimeout(r, RM ? 0 : ms));
+  const out = () => { const s = $('#stream'); if (s) s.textContent = state.streamText };
+  for (let i = 0; i < json.length; i += RM ? json.length : 6) { state.streamText = json.slice(0, i + 6); out(); await wait(14) }
+  const log = m => { state.logs.push(m); const l = $('#log'); if (l) l.insertAdjacentHTML('beforeend', `<li>${esc(m)}</li>`) };
+  log(L('JSON katı biçimde ayrıştırıldı (bilinmeyen alan yok).', 'JSON parsed strictly (no unknown fields).')); await wait(250);
+  log(L('Alanlar izin listesinde: city, event, days.', 'Fields are on the whitelist: city, event, days.')); await wait(250);
+  log(L('SMS ve e-posta limitleri en uzun adla doğrulandı.', 'SMS and email limits checked with the longest name.')); await wait(250);
+  cur.rule = rule; cur.content = content; cur.drafted = true; if (!cur.name || /^(Yeni kampanya|New campaign)$/.test(cur.name)) cur.name = rule.cities.length ? L('Sepet hatırlatma · ', 'Cart reminder · ') + rule.cities.map(i => CITIES[i].name).join(', ') : L('Sepet hatırlatma', 'Cart reminder');
+  state.busy = false; recompute(); state.step = 1; render(true);
+}
+
+// ===================== approve + send simulation
+function approve() {
+  if (allCopyErrors().length || schedBad()) return render();
+  if (cur.schedule.mode === 'at') { cur.status = 'scheduled'; go('campaigns'); return }
+  cur.status = SIM ? 'queued' : 'queued'; cur.queuedAt = Date.now();
+  if (!SIM) startSend(cur);
+  go('live');
+}
+let SIM = null;
+function startSend(c) {
+  const a = audience(c.rule), q = { sms: [], email: [] }, seen = new Set();
+  let dup = 0;
+  a.list.forEach((u, k) => {
+    const v = c.ab.on && (u.id % 2) ? 'B' : 'A';
+    for (const ch of ['sms', 'email']) {
+      if (!c.rule.channels[ch] || !u[ch]) continue; // consent applied in code
+      const key = `${c.id}:${u.id}:${ch}`; if (seen.has(key)) { dup++; continue } seen.add(key);
+      q[ch].push({ u, ch, v, att: 0, next: 0, done: false });
+    }
+  });
+  c.status = 'sending';
+  SIM = { c, q, ptr: { sms: 0, email: 0 }, retry: [], inflight: 0, feed: [], phone: [], inbox: [], st: { delivered: 0, failed: 0, retrying: 0, r429: 0, dup, retried: 0, sentA: 0, sentB: 0, del: { sms: 0, email: 0 } }, aud: a.n, total: q.sms.length + q.email.length };
+  scene?.sending(true, new Set([...q.sms, ...q.email].map(m => m.u.city)));
+}
+function attempt(m) {
+  SIM.inflight++; m.att++;
+  const x = Math.random(), lat = Math.round(40 + Math.random() * Math.random() * 600);
+  const res = x < .005 ? 400 : x < .045 ? 429 : x < .065 ? 503 : x < .075 ? 'timeout' : 200;
+  setTimeout(() => {
+    const S = SIM; if (!S) return; S.inflight--;
+    if (res === 200) {
+      m.done = true; S.st.delivered++; S.st.del[m.ch]++; if (m.v === 'A') S.st.sentA++; else S.st.sentB++;
+      if (m.att > 1) S.st.retrying--;
+      S.feed.push({ m, res, lat, t: Date.now() });
+      if (m.ch === 'sms') S.phone.push(m); else S.inbox.push(m);
+      scene?.fire(m.u.city, m.ch);
+    } else {
+      if (res === 429) S.st.r429++;
+      if (m.att === 1) S.st.retrying++;
+      if (m.att >= 4 || res === 400) { // 400 = invalid recipient: permanent, never retried
+        m.done = true; S.st.failed++; S.st.retrying--; S.feed.push({ m, res, lat, t: Date.now(), fail: true }) }
+      else { S.st.retried++; m.next = Date.now() + 250 * 2 ** m.att + Math.random() * 200; S.retry.push(m); S.feed.push({ m, res, lat, t: Date.now(), re: true }) }
+    }
+  }, lat);
+}
+setInterval(() => {
+  if (!SIM) {
+    const now = Date.now(), due = CAMPS.filter(c => c.status === 'queued' || (c.status === 'scheduled' && c.schedule.at <= now));
+    if (due.length) { startSend(due[0]); if (state.view === 'live' || state.view === 'campaigns') render() }
+    return;
+  }
+  const now = Date.now();
+  for (const ch of ['sms', 'email']) {
+    let budget = 10; // 100 msg/s per channel at a 100 ms tick
+    SIM.retry = SIM.retry.filter(m => { if (m.ch === ch && budget > 0 && m.next <= now) { budget--; attempt(m); return false } return true });
+    while (budget > 0 && SIM.ptr[ch] < SIM.q[ch].length) { budget--; attempt(SIM.q[ch][SIM.ptr[ch]++]) }
+  }
+  if (state.view === 'live') paintLive();
+  if (SIM.ptr.sms >= SIM.q.sms.length && SIM.ptr.email >= SIM.q.email.length && !SIM.retry.length && !SIM.inflight) finishSend();
+}, 100);
+function finishSend() {
+  const S = SIM, c = S.c, r = mulberry32(c.id * 7 + 1), bin = (n, p) => { let k = 0; for (let i = 0; i < n; i++) if (r() < p) k++; return k };
+  c.stats = { audience: S.aud, sms: S.q.sms.length, email: S.q.email.length, delivered: S.st.delivered, failed: S.st.failed, retried: S.st.retried, r429: S.st.r429, dupSkipped: S.st.dup, sentA: S.st.sentA, sentB: S.st.sentB, clicksA: bin(S.st.sentA, .039), clicksB: bin(S.st.sentB, .052) };
+  c.status = 'finished'; state.resultId = c.id; SIM = null; scene?.sending(false);
+  if (state.view === 'live' || state.view === 'campaigns') render();
+}
+const hhmmss = t => new Date(t + 3 * HOUR).toISOString().slice(11, 19);
+function paintLive() {
+  const S = SIM; if (!S || !$('#lv-del')) return;
+  const q = S.total - S.st.delivered - S.st.failed - S.st.retrying - S.inflight;
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v };
+  set('lv-del', nf(S.st.delivered)); set('lv-re', nf(S.st.retrying)); set('lv-fail', nf(S.st.failed)); set('lv-q', nf(Math.max(0, q))); set('lv-429', nf(S.st.r429)); set('lv-dup', nf(S.st.dup));
+  for (const ch of ['sms', 'email']) { const p = document.getElementById('lv-p-' + ch); if (p && S.q[ch].length) { p.style.width = (S.st.del[ch] / S.q[ch].length * 100) + '%'; set('lv-r-' + ch, `${nf(S.st.del[ch])} / ${nf(S.q[ch].length)}`) } }
+  const vals = m => ({ first_name: m.u.first, city: CITIES[m.u.city].name }), cp = m => { const c = clone(S.c.content[m.u.lang]); if (S.c.ab.on && m.v === 'B') c[elKey[S.c.ab.element]] = S.c.ab.b[m.u.lang]; return c };
+  const feed = $('#lv-feed');
+  if (feed && S.feed.length) {
+    const html = S.feed.splice(0).slice(-12).reverse().map(f => `<li><span class="tm">${hhmmss(f.t)}</span><span class="who">${f.m.ch === 'sms' ? ICON.sms.replace('<svg', '<svg style="width:13px;vertical-align:-2px;color:var(--sms)"') : ICON.email.replace('<svg', '<svg style="width:13px;vertical-align:-2px;color:var(--email)"')} ${esc(f.m.u.first)} ${esc(f.m.u.last[0])}. · ${CITIES[f.m.u.city].name}${S.c.ab.on ? ' · ' + f.m.v : ''}</span><span class="rs ${f.fail ? 'no' : f.re ? 're' : 'ok'}">${f.fail ? L('başarısız', 'failed') : f.re ? `${f.res} · ${L('tekrar', 'retry')} ${f.m.att}` : `200 · ${f.lat}ms`}</span></li>`).join('');
+    feed.insertAdjacentHTML('afterbegin', html);
+    while (feed.children.length > 40) feed.lastElementChild.remove();
+  }
+  const ph = $('#lv-phone'), slow = Date.now() - (S.lastDev || 0) > 700; if (slow) S.lastDev = Date.now();
+  const m = slow ? S.phone.splice(0).pop() : null;
+  if (ph && m) { ph.insertAdjacentHTML('beforeend', `<div class="bubble new"><b>${esc(m.u.first)}</b> · ${esc(fill(cp(m).sms, vals(m)))}</div>`); while (ph.children.length > 3) ph.children[1].remove() }
+  const ib = $('#lv-inbox'), mails = slow ? S.inbox.splice(0).slice(-2) : [];
+  if (ib) { for (const e of mails) ib.insertAdjacentHTML('afterbegin', `<li class="new"><b>${esc(e.u.mail)}</b> · ${esc(fill(cp(e).subject, vals(e)))}</li>`); while (ib.children.length > 6) ib.lastElementChild.remove() }
+}
+
+// ===================== map geometry (authored, simplified)
+const THRACE = [[26.04, 40.73], [26.36, 41.25], [26.62, 41.6], [26.35, 41.8], [27.0, 42.05], [27.99, 41.98], [28.6, 41.45], [29.05, 41.25], [29.02, 41.02], [28.5, 41.0], [27.9, 40.98], [27.4, 40.97], [27.2, 40.7], [26.75, 40.42], [26.2, 40.05], [26.3, 40.5]];
+const ANATOLIA = [[29.12, 41.22], [30.1, 41.15], [31.4, 41.3], [32.5, 41.82], [33.5, 42.02], [34.9, 42.08], [35.2, 42.02], [35.5, 41.68], [36.3, 41.32], [36.9, 41.45], [37.6, 41.12], [38.4, 40.95], [39.7, 41.03], [40.5, 41.0], [41.5, 41.5], [42.5, 41.45], [43.4, 41.12], [43.6, 40.6], [44.3, 40.1], [44.8, 39.72], [44.4, 39.4], [44.2, 38.9], [44.3, 38.4], [44.5, 37.8], [44.8, 37.25], [44.2, 37.1], [42.4, 37.12], [41.2, 37.08], [40.2, 36.95], [38.8, 36.7], [38.0, 36.84], [36.7, 36.83], [36.62, 36.2], [36.15, 35.82], [35.8, 36.3], [36.2, 36.65], [35.6, 36.6], [34.6, 36.8], [34.0, 36.3], [33.2, 36.12], [32.5, 36.1], [32.0, 36.52], [31.0, 36.85], [30.6, 36.85], [30.45, 36.4], [30.2, 36.3], [29.6, 36.18], [29.1, 36.62], [28.4, 36.8], [28.0, 36.7], [27.4, 37.02], [27.25, 37.5], [26.75, 38.25], [26.3, 38.3], [26.7, 38.45], [27.0, 38.42], [26.8, 38.7], [26.62, 39.3], [26.1, 39.5], [26.2, 39.95], [26.45, 40.2], [26.8, 40.38], [27.5, 40.32], [28.0, 40.4], [28.9, 40.38], [29.4, 40.72], [29.9, 40.74], [29.3, 40.84], [29.05, 40.98]];
+const PX = lon => (lon - 35.4) * 0.78, PZ = lat => -(lat - 38.95);
+
+// ===================== 2D fallback
+function fallback2D(reason) {
+  const st = $('#stage'), W = 950, H = 480, sx = lon => (PX(lon) + 9.5) * 50, sy = lat => (PZ(lat) + 4.4) * 50 + 40;
+  const path = p => 'M' + p.map(([a, b]) => `${sx(a).toFixed(1)},${sy(b).toFixed(1)}`).join('L') + 'Z';
+  const div = document.createElement('div'); div.id = 'fallback'; div.style.cssText = 'position:absolute;inset:0;padding:80px 10px 90px';
+  st.appendChild(div);
+  const api = {
+    unit: 0, colorOf: i => colorCss(AUD.by[i]),
+    update(a, r) {
+      const mx = Math.max(1, ...a.by.map(b => b.n));
+      div.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${L('Şehirlere göre kitle', 'Audience by city')}"><rect x="0" y="40" width="${W}" height="${H - 40}" fill="#c3d0d2" rx="6"/><path d="${path(THRACE)}${path(ANATOLIA)}" fill="#ebe6da" stroke="#9c9583" stroke-width="1.5"/>
+      ${CITIES.map(c => { const b = a.by[c.i], h = 8 + b.n / mx * 150, on = !r.cities.length || r.cities.includes(c.i), x = sx(c.lon), y = sy(c.lat); return `<g class="city" data-city="${c.i}" tabindex="0" role="button" aria-pressed="${r.cities.includes(c.i)}" aria-label="${c.name}: ${b.n}"><rect x="${x - 7}" y="${y - h}" width="14" height="${h}" fill="${on ? colorCss(b) : '#b6ad9c'}" stroke="#1c2220" stroke-width=".6"/><text x="${x}" y="${y + 16}" text-anchor="middle" font-size="13" fill="#1c2220">${c.name}</text><text x="${x}" y="${y - h - 5}" text-anchor="middle" font-size="12" font-family="Martian Mono" fill="#1c2220">${b.n}</text></g>` }).join('')}</svg>`;
+    },
+    fire() { }, sending() { }, home() { }, top() { },
+  };
+  div.addEventListener('click', e => { const g = e.target.closest('.city'); if (g) toggleCity(+g.dataset.city, e.shiftKey) });
+  div.addEventListener('keydown', e => { const g = e.target.closest('.city'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleCity(+g.dataset.city, e.shiftKey) } });
+  console.info('2D map fallback:', reason); $('#camctl').hidden = true; $('#hint').textContent = '';
+  return api;
+}
+
+// ===================== 3D scene
+async function scene3D() {
+  const THREE = await import('three');
+  const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+  const st = $('#stage');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .92;
+  renderer.domElement.setAttribute('aria-hidden', 'true');
+  st.prepend(renderer.domElement);
+  const S = new THREE.Scene(); S.background = new THREE.Color('#d6dbd3');
+  S.fog = new THREE.Fog('#d6dbd3', 34, 70);
+  const cam = new THREE.PerspectiveCamera(38, 1, .1, 200);
+  const controls = new OrbitControls(cam, renderer.domElement);
+  controls.enableDamping = !RM; controls.dampingFactor = .08; controls.maxPolarAngle = 1.32; controls.minDistance = 7; controls.maxDistance = 36; controls.enablePan = true;
+  controls.target.set(0, 0.4, 0.5);
+
+  // light: warm window light from the upper left, cool fill from the room
+  S.add(new THREE.HemisphereLight('#f4f1ea', '#8e978f', .95));
+  const sun = new THREE.DirectionalLight('#fff1dc', 2.6); sun.position.set(-9, 15, 8); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 10, bottom: -10, near: 1, far: 45 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03; sun.shadow.radius = 4;
+  S.add(sun);
+  const fillL = new THREE.DirectionalLight('#dfe8f0', .5); fillL.position.set(10, 6, -6); S.add(fillL);
+
+  const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t };
+  const rr = mulberry32(7);
+  // table: pale birch plywood
+  const wood = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#cfb48d'; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { const y = rr() * h; g.strokeStyle = `rgba(${120 + rr() * 40},${84 + rr() * 30},${50},${.05 + rr() * .1})`; g.lineWidth = .6 + rr() * 2.4; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x / 140 + i) * 6 + (rr() - .5) * 2); g.stroke() } });
+  wood.wrapS = wood.wrapT = THREE.RepeatWrapping; wood.repeat.set(3, 3);
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ map: wood, roughness: .72 }));
+  table.rotation.x = -Math.PI / 2; table.position.y = -.26; table.receiveShadow = true; S.add(table);
+  // sea board with graticule and sea names
+  const BW = 19.4, BD = 9.6;
+  const seaTex = canvasTex(1940, 960, (g, w, h) => {
+    g.fillStyle = '#bccbce'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(70,95,102,.28)'; g.lineWidth = 2;
+    for (let lon = 24; lon <= 47; lon++) { const x = (PX(lon) + BW / 2) / BW * w; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke() }
+    for (let lat = 34; lat <= 44; lat++) { const y = (PZ(lat) + BD / 2) / BD * h; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke() }
+    g.fillStyle = 'rgba(52,72,78,.62)'; g.font = 'italic 500 38px Georgia, serif'; g.textAlign = 'center'; g.letterSpacing = '10px';
+    const lbl = (t, lon, lat) => g.fillText(t, (PX(lon) + BW / 2) / BW * w, (PZ(lat) + BD / 2) / BD * h);
+    lbl('KARADENİZ', 37.6, 43.0); lbl('AKDENİZ', 31.5, 35.25); lbl('EGE', 25.2, 38.4);
+    g.strokeStyle = 'rgba(52,72,78,.45)'; g.lineWidth = 3; g.strokeRect(14, 14, w - 28, h - 28);
+  });
+  const board = new THREE.Mesh(new THREE.BoxGeometry(BW, .26, BD), [new THREE.MeshStandardMaterial({ color: '#d9d3c5', roughness: .9 }), new THREE.MeshStandardMaterial({ color: '#d9d3c5', roughness: .9 }), new THREE.MeshStandardMaterial({ map: seaTex, roughness: .85 }), new THREE.MeshStandardMaterial({ color: '#d9d3c5' }), new THREE.MeshStandardMaterial({ color: '#d9d3c5', roughness: .9 }), new THREE.MeshStandardMaterial({ color: '#d9d3c5', roughness: .9 })]);
+  board.position.y = -.13; board.receiveShadow = true; board.castShadow = true; S.add(board);
+
+  // land: extruded plaster with a procedural topo print on the cap
+  const noise = (() => { const r = mulberry32(42), P = new Float32Array(512); for (let i = 0; i < 512; i++) P[i] = r(); const h = (x, y) => P[((x * 73 + y * 151) & 511 + 512) % 512]; const sm = t => t * t * (3 - 2 * t); return (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = sm(x - xi), yf = sm(y - yi); const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1); return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf } })();
+  const TX = 16, TY = 7.4;
+  const topo = canvasTex(1280, 592, (g, w, h) => {
+    const img = g.createImageData(w, h), D = img.data;
+    const low = [233, 230, 219], high = [214, 201, 176];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const ux = x / w * TX - TX / 2, uy = (1 - y / h) * TY - TY / 2;
+      let n = 0, a = .5, f = .55; for (let o = 0; o < 4; o++) { n += noise(ux * f + 10, uy * f + 3) * a; a *= .5; f *= 2.1 }
+      const el = Math.max(0, .15 + (ux + 8) / 16 * .7 + (n - .45) * .9 - Math.max(0, Math.abs(uy) - 2) * .25);
+      const band = el * 10, fr = band - Math.floor(band), q = Math.min(1, Math.floor(band) / 9);
+      const line = fr < .07 ? .82 : 1;
+      const i = (y * w + x) * 4; for (let k = 0; k < 3; k++) D[i + k] = (low[k] + (high[k] - low[k]) * q) * line; D[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+  });
+  topo.repeat.set(1 / TX, 1 / TY); topo.offset.set(.5, .5);
+  const LAND_H = .3;
+  const shapeOf = pts => new THREE.Shape(pts.map(([lo, la]) => new THREE.Vector2(PX(lo), -PZ(la))));
+  const landGeo = new THREE.ExtrudeGeometry([shapeOf(ANATOLIA), shapeOf(THRACE)], { depth: LAND_H, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 2, curveSegments: 4 });
+  landGeo.rotateX(-Math.PI / 2);
+  const land = new THREE.Mesh(landGeo, [new THREE.MeshStandardMaterial({ map: topo, roughness: .93 }), new THREE.MeshStandardMaterial({ color: '#cdc4b0', roughness: .95 })]);
+  land.castShadow = land.receiveShadow = true; S.add(land);
+
+  // columns: painted dowels on brass plinths
+  const n = CITIES.length, COL_R = .2;
+  const colGeo = new THREE.CylinderGeometry(COL_R, COL_R, 1, 28); colGeo.translate(0, .5, 0);
+  const cols = new THREE.InstancedMesh(colGeo, new THREE.MeshStandardMaterial({ roughness: .5, metalness: 0 }), n);
+  cols.castShadow = cols.receiveShadow = true; S.add(cols);
+  const plinth = new THREE.InstancedMesh(new THREE.CylinderGeometry(.3, .32, .06, 28), new THREE.MeshStandardMaterial({ color: '#9b8456', roughness: .38, metalness: .6 }), n);
+  plinth.castShadow = true; S.add(plinth);
+  const pos = CITIES.map(c => new THREE.Vector3(PX(c.lon), LAND_H + .03, PZ(c.lat)));
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3();
+  pos.forEach((p, i) => { M.compose(new THREE.Vector3(p.x, LAND_H + .03, p.z), Q, new THREE.Vector3(1, 1, 1)); plinth.setMatrixAt(i, M) });
+  const h = new Float32Array(n), target = new Float32Array(n), cols3 = CITIES.map(() => new THREE.Color()), colTarget = CITIES.map(() => new THREE.Color());
+  const pulse = new Float32Array(n);
+  const rings = CITIES.map(() => { const m = new THREE.Mesh(new THREE.TorusGeometry(.32, .025, 8, 40), new THREE.MeshBasicMaterial({ color: '#1c2220', transparent: true, opacity: 0 })); m.rotation.x = Math.PI / 2; m.visible = false; S.add(m); return m });
+
+  // hub: the queue + mock provider, a turned post in the Black Sea
+  const HUB = new THREE.Vector3(PX(30.6), 0, PZ(43.35));
+  const hub = new THREE.Group();
+  const hubGeo = new THREE.LatheGeometry([[0, 0], [.55, 0], [.55, .08], [.32, .14], [.26, .9], [.38, 1.0], [.38, 1.12], [.12, 1.2], [0, 1.2]].map(([x, y]) => new THREE.Vector2(x, y)), 36);
+  const hubM = new THREE.Mesh(hubGeo, new THREE.MeshStandardMaterial({ color: '#9b8456', roughness: .35, metalness: .65 })); hubM.castShadow = true; hub.add(hubM);
+  hub.position.copy(HUB); S.add(hub);
+  const HUB_TOP = HUB.clone().setY(1.22);
+
+  // packets
+  const MAXP = 90, pk = new THREE.InstancedMesh(new THREE.SphereGeometry(.075, 12, 10), new THREE.MeshStandardMaterial({ roughness: .3, emissive: '#000' }), MAXP);
+  pk.castShadow = true; pk.frustumCulled = false; S.add(pk);
+  for (let i = 0; i < MAXP; i++) { pk.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); pk.setColorAt(i, new THREE.Color('#fff')) }
+  const packets = [], cSMS = new THREE.Color('#b8461a'), cEM = new THREE.Color('#2b569b');
+  const arcMat = new THREE.MeshBasicMaterial({ color: '#2a3230', transparent: true, opacity: .0 });
+  let arcs = [], sendingOn = false;
+  function curveTo(i) { const end = pos[i].clone().setY(LAND_H + .03 + h[i] + .05), mid = HUB_TOP.clone().lerp(end, .5); mid.y += 1.2 + HUB_TOP.distanceTo(end) * .28; return new THREE.QuadraticBezierCurve3(HUB_TOP, mid, end) }
+
+  // labels
+  const tags = $('#tags'); tags.innerHTML = CITIES.map(c => `<div class="tag" data-t="${c.i}">${c.name}<b>0</b></div>`).join('');
+  tags.insertAdjacentHTML('beforeend', `<div class="tag hub" id="hubtag"></div>`); const hubTag = $('#hubtag');
+  const tagEls = [...tags.children];
+
+  let unit = 50, dirty = true, W = 1, H = 1;
+  const api = {
+    get unit() { return unit },
+    colorOf: i => !cur.rule.cities.length || cur.rule.cities.includes(i) ? colorCss(AUD.by[i]) : '#b6ad9c',
+    update(a, r) {
+      const mx = Math.max(1, ...a.by.map(b => b.n));
+      unit = [5, 10, 20, 25, 50, 100, 150, 200, 250, 300, 400, 500].find(u => mx / u <= 4.4) || 500;
+      const raw = new THREE.Color('#b6ad9c');
+      a.by.forEach((b, i) => {
+        target[i] = Math.max(.04, b.n / unit);
+        const on = !r.cities.length || r.cities.includes(i);
+        if (on) colTarget[i].set(colorCss(b)).multiplyScalar(1.35); else colTarget[i].copy(raw);
+        tagEls[i].querySelector('b').textContent = nf(b.n);
+        tagEls[i].className = 'tag' + (r.cities.includes(i) ? ' on' : on ? '' : ' dim');
+      });
+      if (RM) { h.set(target); cols3.forEach((c, i) => c.copy(colTarget[i])) }
+      dirty = true;
+    },
+    fire(i, ch) {
+      if (RM || packets.length >= MAXP) return;
+      packets.push({ i, t0: performance.now(), dur: 900 + Math.random() * 500, curve: curveTo(i), col: ch === 'sms' ? cSMS : cEM });
+    },
+    sending(on, only) {
+      sendingOn = on; arcs.forEach(m => { S.remove(m); m.geometry.dispose() }); arcs = [];
+      if (on && !RM) arcs = CITIES.filter(c => only.has(c.i)).map(({ i }) => { const m = new THREE.Mesh(new THREE.TubeGeometry(curveTo(i), 48, .012, 5), arcMat); S.add(m); return m });
+      arcMat.opacity = on && !RM ? .28 : 0; dirty = true;
+    },
+    home() { fly(homeView()) }, top() { fly({ p: new THREE.Vector3(0, fitDist() * 1.02, .6), t: new THREE.Vector3(0, 0, .5) }) },
+  };
+
+  function fitDist() { const asp = W / H, vfov = 38 * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vfov / 2) * asp); return Math.max(asp < 1 ? 9 : 13, (asp < 1 ? 7.7 : 9) / Math.tan(hf / 2), 5.6 / Math.tan(vfov / 2)) }
+  function homeView() { const d = fitDist(); return { p: new THREE.Vector3(-d * .08, d * .7, d * .72), t: new THREE.Vector3(0, .6, .3) } }
+  let flight = null;
+  function fly(v, dur = 1100) {
+    if (RM) { cam.position.copy(v.p); controls.target.copy(v.t); controls.update(); dirty = true; return }
+    flight = { p0: cam.position.clone(), t0: controls.target.clone(), v, s: performance.now(), dur };
+  }
+  function resize() { W = st.clientWidth; H = st.clientHeight; renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); dirty = true }
+  new ResizeObserver(resize).observe(st); resize();
+  const hv = homeView();
+  if (RM) { cam.position.copy(hv.p); controls.target.copy(hv.t) }
+  else { cam.position.set(hv.p.x * 2 - 6, hv.p.y * 1.6, hv.p.z * .2 + 3); controls.target.copy(hv.t); fly(hv, 1800) }
+  controls.update();
+  controls.addEventListener('change', () => dirty = true);
+
+  // picking: click (not drag) a column to filter to that city
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), tip = $('#tip');
+  let down = null, hover = -1;
+  const pick = e => { const b = renderer.domElement.getBoundingClientRect(); ptr.set((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1); ray.setFromCamera(ptr, cam); const hit = ray.intersectObjects([cols, plinth])[0]; return hit ? hit.instanceId : -1 };
+  renderer.domElement.addEventListener('pointerdown', e => down = { x: e.clientX, y: e.clientY });
+  renderer.domElement.addEventListener('pointerup', e => {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return; down = null;
+    const i = pick(e); if (i >= 0) toggleCity(i, e.shiftKey || e.metaKey);
+  });
+  renderer.domElement.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    const i = pick(e); renderer.domElement.style.cursor = i >= 0 ? 'pointer' : 'grab';
+    if (i !== hover) { hover = i; dirty = true }
+    if (i >= 0) { const b = AUD.by[i], s = st.getBoundingClientRect(); tip.style.display = 'block'; tip.innerHTML = `<b>${CITIES[i].name}</b> · ${nf(b.n)} ${L('kişi', 'people')}<br>SMS ${nf(b.sms)} · ${L('E-posta', 'Email')} ${nf(b.email)}<br><span style="opacity:.8">${cur.rule.cities.length === 1 && cur.rule.cities[0] === i ? L('Tıkla: filtreyi kaldır', 'Click: clear the filter') : L('Tıkla: bu şehre filtrele', 'Click: filter to this city')}</span>`; tip.style.left = Math.min(e.clientX - s.left + 14, W - 250) + 'px'; tip.style.top = (e.clientY - s.top + 14) + 'px' }
+    else tip.style.display = 'none';
+  });
+  renderer.domElement.addEventListener('pointerleave', () => { tip.style.display = 'none'; hover = -1 });
+
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const tmpC = new THREE.Color();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (flight) {
+      const k = Math.min(1, (now - flight.s) / flight.dur), e = ease(k);
+      cam.position.lerpVectors(flight.p0, flight.v.p, e); cam.position.y += Math.sin(Math.PI * e) * 1.5; controls.target.lerpVectors(flight.t0, flight.v.t, e);
+      if (k >= 1) flight = null; dirty = true;
+    }
+    if (controls.update()) dirty = true;
+    let moving = false;
+    for (let i = 0; i < n; i++) {
+      const d = target[i] - h[i]; if (Math.abs(d) > .002) { h[i] += d * .14; moving = true } else h[i] = target[i];
+      if (!cols3[i].equals(colTarget[i])) { cols3[i].lerp(colTarget[i], .18); if (Math.abs(cols3[i].r - colTarget[i].r) + Math.abs(cols3[i].g - colTarget[i].g) + Math.abs(cols3[i].b - colTarget[i].b) < .004) cols3[i].copy(colTarget[i]); moving = true }
+      const hv = i === hover ? 1.06 : 1;
+      M.compose(V.set(pos[i].x, LAND_H + .06, pos[i].z), Q, SC.set(hv, h[i], hv)); cols.setMatrixAt(i, M);
+      cols.setColorAt(i, tmpC.copy(cols3[i]).multiplyScalar(i === hover ? 1.15 : 1));
+      if (pulse[i] > 0) { pulse[i] = Math.max(0, pulse[i] - .03); const rg = rings[i]; rg.visible = pulse[i] > 0; rg.position.set(pos[i].x, LAND_H + .08 + h[i], pos[i].z); rg.scale.setScalar(1 + (1 - pulse[i]) * 1.6); rg.material.opacity = pulse[i] * .7; moving = true }
+    }
+    cols.instanceMatrix.needsUpdate = true; cols.instanceColor.needsUpdate = true;
+    if (packets.length) {
+      moving = true;
+      for (let k = packets.length - 1; k >= 0; k--) { const p = packets[k]; if ((now - p.t0) / p.dur >= 1) { pulse[p.i] = 1; packets.splice(k, 1) } }
+      for (let k = 0; k < MAXP; k++) {
+        const p = packets[k];
+        if (!p) { M.makeScale(0, 0, 0); pk.setMatrixAt(k, M); continue }
+        const t = ease(Math.min(1, (now - p.t0) / p.dur)); p.curve.getPoint(t, V);
+        M.compose(V, Q, SC.setScalar(1)); pk.setMatrixAt(k, M); pk.setColorAt(k, p.col);
+      }
+      pk.instanceMatrix.needsUpdate = true; pk.instanceColor.needsUpdate = true;
+    } else if (pk.userData.had) { for (let k = 0; k < MAXP; k++) pk.setMatrixAt(k, M.makeScale(0, 0, 0)); pk.instanceMatrix.needsUpdate = true; dirty = true }
+    pk.userData.had = packets.length > 0;
+    if (!dirty && !moving) return;
+    dirty = false;
+    renderer.render(S, cam);
+    // pin tags to the column tops
+    for (let i = 0; i < n; i++) {
+      V.set(pos[i].x, LAND_H + .1 + h[i], pos[i].z).project(cam);
+      const x = (V.x * .5 + .5) * W, y = (-V.y * .5 + .5) * H - 6;
+      tagEls[i].style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+      tagEls[i].style.display = V.z > 1 ? 'none' : '';
+    }
+    V.copy(HUB_TOP).setY(1.45).project(cam); hubTag.style.transform = `translate(${((V.x * .5 + .5) * W).toFixed(1)}px,${((-V.y * .5 + .5) * H).toFixed(1)}px) translate(-50%,-100%)`; hubTag.textContent = L('Kuyruk → sağlayıcı', 'Queue → provider');
+  }
+  requestAnimationFrame(frame);
+  window.__scene = { renderer, S, cam };
+  return api;
+}
+
+// ===================== boot
+render(true); route();
+const hasGL = (() => { if (qs.has('nogl')) return false; try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false } })();
+try { scene = hasGL ? await scene3D() : fallback2D('no WebGL') } catch (err) { console.warn(err); scene = fallback2D(String(err)) }
+scene.update(AUD, cur.rule); render();
+window.__ready = true;
+</script>
+<script src="notes.js" defer></script>
+</body>
+</html>

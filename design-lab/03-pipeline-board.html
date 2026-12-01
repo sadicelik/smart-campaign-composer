@@ -1,0 +1,1236 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kampanya Hattı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700;800&family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Palette: Antep pistachio. Fill is the nut (light green, dark ink on it), ink is the shell's deep green.
+   Chosen because Gaziantep is in the user base and green is nobody's default SaaS accent. */
+:root{
+  --bg:#F2F5EE; --surface:#FFFFFF; --col:#E7EDE1; --col-over:#DCE8CC;
+  --ink:#17231A; --ink-2:#47574A; --ink-3:#526154; --line:#CFD9C8; --line-2:#B8C6AE;
+  --pista:#A9D05B; --pista-soft:#E4F1C9; --pista-ink:#2F5E0E;
+  --warn:#8A4B00; --warn-bg:#FFF1D6; --bad:#A3261B; --bad-bg:#FDE7E4; --ok:#2F5E0E;
+  --r-sm:8px; --r:12px; --r-lg:16px;
+  --font:"Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
+  --mono:"Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);overflow-x:hidden;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pista-ink);outline-offset:2px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--r-sm);border:1.5px solid var(--line-2);background:var(--surface);font-weight:600;font-size:15px;white-space:nowrap}
+.btn:hover{border-color:var(--ink-3)}
+.btn.primary{background:var(--pista);border-color:var(--pista);color:var(--ink)}
+.btn.primary:hover{background:#9BC64A;border-color:#9BC64A}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--col)}
+.btn.danger{color:var(--bad);border-color:#E7B2AB}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.iconbtn{width:44px;height:44px;display:inline-grid;place-items:center;border:0;background:transparent;border-radius:var(--r-sm);color:var(--ink-2)}
+.iconbtn:hover{background:var(--col);color:var(--ink)}
+.seg{display:inline-flex;border:1.5px solid var(--line-2);border-radius:var(--r-sm);overflow:hidden;background:var(--surface)}
+.seg button{min-height:40px;min-width:48px;padding:0 12px;border:0;background:transparent;font-weight:600;font-size:14px}
+.seg button[aria-pressed="true"],.seg button[aria-selected="true"]{background:var(--ink);color:#fff}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:16px;padding:14px 232px 10px 24px;min-height:68px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.01em}
+.brand-mark{width:30px;height:30px;border-radius:9px;background:var(--pista);display:grid;place-items:center}
+.top .grow{flex:1}
+.top-actions{display:flex;gap:10px;align-items:center}
+.strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:0 24px 12px;color:var(--ink-2);font-size:15px}
+.strip b{color:var(--ink)}
+.strip .hint{margin-left:auto;display:flex;align-items:center;gap:6px}
+.colnav{display:none}
+
+/* board */
+.board{display:grid;grid-template-columns:repeat(7,minmax(178px,1fr));gap:10px;padding:0 24px 32px;overflow-x:auto;align-items:start}
+.col{background:var(--col);border-radius:var(--r-lg);padding:10px;min-height:calc(100vh - 170px);display:flex;flex-direction:column;gap:8px;border:2px solid transparent;transition:background .15s,border-color .15s}
+.col-h{padding:4px 4px 6px}
+.col-h h2{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+.col-h .count{font:600 13px/1 var(--mono);background:var(--surface);border-radius:999px;padding:4px 8px;color:var(--ink-2)}
+.col-h p{margin:2px 0 0;font-size:13.5px;color:var(--ink-3);line-height:1.35}
+.col.over{border-color:var(--pista-ink);background:var(--col-over)}
+.col.nope{border-color:#E7B2AB;border-style:dashed}
+.drop-note{display:none;font-size:13.5px;font-weight:600;padding:8px 10px;border-radius:var(--r-sm);line-height:1.35}
+.col.over .drop-note{display:block;background:var(--surface);color:var(--pista-ink)}
+.col.nope .drop-note{display:block;background:var(--bad-bg);color:var(--bad)}
+.empty{font-size:14px;color:var(--ink-3);padding:12px 6px;text-align:center;border:1.5px dashed var(--line-2);border-radius:var(--r)}
+
+.card{position:relative;background:var(--surface);border-radius:var(--r);padding:12px 10px 12px 12px;border:1.5px solid var(--line);cursor:grab;user-select:none;touch-action:manipulation}
+.card:hover{border-color:var(--line-2)}
+.card.dragging{opacity:.35}
+.card.flash{animation:flash 1.2s ease}
+@keyframes flash{0%{box-shadow:0 0 0 4px var(--pista)}100%{box-shadow:0 0 0 0 transparent}}
+.dragghost{position:fixed;z-index:50;pointer-events:none;transform:rotate(2deg);box-shadow:0 14px 30px rgba(23,35,26,.22);cursor:grabbing}
+.card-top{display:flex;gap:4px;align-items:flex-start}
+.card-title{flex:1;min-width:0;text-align:left;border:0;background:none;padding:2px 0;font-weight:700;font-size:15.5px;line-height:1.3;overflow-wrap:anywhere}
+.card-title:hover{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+.card .iconbtn{width:36px;height:36px;margin:-6px -4px 0 0}
+.grip{display:none}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px;font-size:14px;color:var(--ink-2)}
+.chan{display:inline-flex;gap:4px}
+.chan span{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--col);color:var(--ink)}
+.chan svg.i{width:15px;height:15px}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--col);color:var(--ink-2)}
+.pill.ok{background:var(--pista-soft);color:var(--pista-ink)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.steps4{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-top:10px}
+.steps4 i{height:5px;border-radius:3px;background:var(--line)}
+.steps4 i.on{background:var(--pista-ink)}
+.cardfoot{margin-top:6px;font-size:13px;color:var(--ink-3)}
+.bar{height:6px;border-radius:3px;background:var(--col);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--pista-ink)}
+.ringrow{display:flex;align-items:center;gap:10px;margin-top:10px}
+.ring{width:48px;height:48px;flex:none;position:relative}
+.ring svg{width:48px;height:48px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:5}
+.ring .bg{stroke:var(--col)}
+.ring .fg{stroke:var(--pista-ink);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:600 12px/1 var(--mono)}
+.ringtxt{font-size:13px;line-height:1.35;color:var(--ink-2)}
+.ringtxt strong{color:var(--ink)}
+
+/* menu */
+.menu{position:fixed;z-index:60;background:var(--surface);border:1.5px solid var(--line-2);border-radius:var(--r);box-shadow:0 12px 28px rgba(23,35,26,.16);padding:6px;width:240px}
+.menu button,.menu label{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;border:0;background:none;border-radius:var(--r-sm);text-align:left;font-size:15px}
+.menu button:hover:not(:disabled){background:var(--col)}
+.menu button:disabled{color:var(--ink-3);cursor:not-allowed}
+.menu .why{font-size:12.5px;color:var(--ink-3);padding:0 10px 6px 38px;line-height:1.35}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.menu select{flex:1;min-height:36px;border:1.5px solid var(--line-2);border-radius:var(--r-sm);background:var(--surface);padding:0 6px}
+
+/* toasts */
+.toasts{position:fixed;left:20px;bottom:20px;z-index:25;display:flex;flex-direction:column-reverse;gap:8px;width:320px;pointer-events:none}
+.toast{display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:var(--r);padding:10px 14px;font-size:14.5px;box-shadow:0 8px 20px rgba(23,35,26,.25);animation:tin .25s ease}
+.toast .dot{width:10px;height:10px;border-radius:50%;background:var(--pista);flex:none}
+.toast.retry .dot{background:#F5B53D}
+.toast.fail .dot{background:#FF8A7A}
+.toast.info{background:var(--surface);color:var(--ink);border:1.5px solid var(--line-2);pointer-events:auto}
+.toast.info .dot{background:var(--pista-ink)}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(23,35,26,.32);z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(1120px,94vw);background:var(--bg);z-index:30;display:flex;flex-direction:column;box-shadow:-16px 0 40px rgba(23,35,26,.18);animation:din .22s ease}
+@keyframes din{from{transform:translateX(40px);opacity:.6}to{transform:none;opacity:1}}
+.d-head{display:flex;align-items:center;gap:10px;padding:12px 228px 8px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.d-head .btn{flex:none}
+.d-head input{flex:1;min-width:0;font-size:20px;font-weight:800;border:1.5px solid transparent;border-radius:var(--r-sm);padding:6px 8px;background:transparent}
+.d-head input:hover:not(:disabled){border-color:var(--line)}
+.d-head input:focus{border-color:var(--pista-ink);outline:none}
+.stepper{display:flex;gap:6px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line);overflow-x:auto}
+.stepper button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);font-weight:600;font-size:15px;white-space:nowrap}
+.stepper button .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--col);font:600 13px/1 var(--mono)}
+.stepper button[aria-current="step"]{border-color:var(--ink);background:var(--ink);color:#fff}
+.stepper button[aria-current="step"] .n{background:var(--pista);color:var(--ink)}
+.stepper button.done .n{background:var(--pista-soft);color:var(--pista-ink)}
+.d-body{flex:1;overflow:auto;padding:20px 24px 28px}
+.d-foot{display:flex;align-items:center;gap:10px;padding:12px 24px;background:var(--surface);border-top:1px solid var(--line)}
+.d-foot .grow{flex:1;font-size:14px;color:var(--ink-3)}
+.lock{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--warn-bg);color:var(--warn);border-radius:var(--r);padding:10px 14px;margin-bottom:16px;font-weight:600}
+.lock .btn{margin-left:auto}
+
+h3{font-size:18px;margin:0 0 4px}
+.help{font-size:14.5px;color:var(--ink-3);margin:2px 0 10px;line-height:1.45}
+.field{display:block;margin-bottom:14px}
+.field>span{display:block;font-weight:700;font-size:15px;margin-bottom:4px}
+.input,textarea.input,select.input{width:100%;min-height:44px;border:1.5px solid var(--line-2);border-radius:var(--r-sm);background:var(--surface);padding:10px 12px}
+textarea.input{resize:vertical;line-height:1.5}
+.input:focus{border-color:var(--pista-ink);outline:2px solid var(--pista);outline-offset:0}
+.input[aria-invalid="true"]{border-color:var(--bad)}
+.meter{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13.5px;color:var(--ink-3);margin-top:6px}
+.meter .bad{color:var(--bad);font-weight:700}
+.err{color:var(--bad);font-size:14px;font-weight:600;margin-top:4px}
+.panel{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r-lg);padding:16px}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start}
+.stack>*+*{margin-top:16px}
+
+/* audience */
+.cond{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:10px}
+.cond.invalid{border-color:var(--bad)}
+.cond-h{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:700}
+.cond-h .and{font:600 12px/1 var(--mono);background:var(--ink);color:#fff;border-radius:6px;padding:4px 6px}
+.cond-h .iconbtn{margin-left:auto;width:40px;height:40px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line-2);background:var(--surface);font-size:14.5px;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--pista-soft);border-color:var(--pista-ink);color:var(--pista-ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row select.input,.row input.input{width:auto;min-width:0}
+.row input[type=number]{width:88px}
+.addrow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
+.big{font-size:44px;font-weight:800;line-height:1;letter-spacing:-.02em}
+.chanbars{display:grid;gap:10px;margin-top:14px}
+.chanbar{display:grid;grid-template-columns:96px 1fr 64px;gap:10px;align-items:center;font-size:14.5px}
+.chanbar .track{height:10px;background:var(--col);border-radius:5px;overflow:hidden}
+.chanbar .track i{display:block;height:100%;background:var(--pista-ink)}
+.chanbar.off{opacity:.5}
+table.people{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:8px}
+.people th{text-align:left;font-size:13px;color:var(--ink-3);font-weight:700;padding:6px 4px;border-bottom:1.5px solid var(--line)}
+.people td{padding:8px 4px;border-bottom:1px solid var(--line)}
+.yes{color:var(--pista-ink);font-weight:700}.no{color:var(--bad);font-weight:700}
+.toggle{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.toggle input{width:22px;height:22px;accent-color:var(--pista-ink)}
+
+/* draft */
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{min-height:44px;padding:0 16px;border-radius:var(--r-sm);border:1.5px solid var(--line-2);background:var(--surface);font-weight:700}
+.tabs button[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.phs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.phs button{min-height:34px;padding:0 10px;border-radius:var(--r-sm);border:1.5px dashed var(--line-2);background:var(--surface);font:600 13px var(--mono)}
+.phone{width:250px;margin:0 auto;border:10px solid var(--ink);border-radius:34px;background:#F7F9F5;padding:14px 12px 22px;min-height:330px}
+.phone .notch{width:70px;height:6px;border-radius:3px;background:var(--line-2);margin:0 auto 12px}
+.phone .from{text-align:center;font-size:12.5px;color:var(--ink-3);margin-bottom:10px}
+.bubble{background:#E4E9E0;border-radius:16px 16px 16px 4px;padding:10px 12px;font-size:14.5px;line-height:1.4;max-width:92%;overflow-wrap:anywhere;white-space:pre-wrap}
+.bubble.pop{animation:pop .35s ease}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.mail{border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.mail-h{padding:10px 14px;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--ink-3)}
+.mail-h strong{display:block;color:var(--ink);font-size:16px;margin-top:2px;overflow-wrap:anywhere}
+.mail-b{padding:12px 14px;font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto}
+.prevgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;align-items:start}
+.abbox{border:1.5px dashed var(--line-2);border-radius:var(--r);padding:14px;margin-top:16px}
+.radios{display:flex;flex-wrap:wrap;gap:6px}
+.radios label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1.5px solid var(--line-2);border-radius:var(--r-sm);background:var(--surface);font-weight:600;font-size:14.5px;cursor:pointer}
+.radios label:has(input:checked){border-color:var(--pista-ink);background:var(--pista-soft);color:var(--pista-ink)}
+.radios input{accent-color:var(--pista-ink);width:18px;height:18px}
+
+/* checklist */
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.checks li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:var(--r);background:var(--surface);border:1.5px solid var(--line)}
+.checks li .st{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;margin-top:1px}
+.checks li.ok .st{background:var(--pista-soft);color:var(--pista-ink)}
+.checks li.no .st{background:var(--bad-bg);color:var(--bad)}
+.checks li .t{flex:1;min-width:0}
+.checks li .t b{display:block;font-size:15px}
+.checks li .t span{font-size:14px;color:var(--ink-3)}
+.checks li .btn{margin-left:auto}
+dialog{border:0;border-radius:var(--r-lg);padding:0;width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 32px);background:var(--bg);color:var(--ink);box-shadow:0 20px 50px rgba(23,35,26,.3)}
+dialog::backdrop{background:rgba(23,35,26,.4)}
+.dlg-h{padding:18px 20px 6px}
+.dlg-h h2{margin:0;font-size:21px}
+.dlg-b{padding:8px 20px 12px;overflow:auto}
+.dlg-f{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;padding:12px 20px 18px}
+
+/* live */
+.livegrid{display:grid;grid-template-columns:minmax(0,1fr) 270px minmax(0,1fr);gap:16px;align-items:start}
+.bigring{width:140px;height:140px;position:relative;margin:0 auto}
+.bigring svg{width:140px;height:140px;transform:rotate(-90deg)}
+.bigring circle{fill:none;stroke-width:12}
+.bigring .bg{stroke:var(--col)}.bigring .fg{stroke:var(--pista-ink);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.bigring b{position:absolute;inset:0;display:grid;place-items:center;font:600 28px/1 var(--mono)}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px}
+.kpi{background:var(--bg);border-radius:var(--r-sm);padding:8px 10px}
+.kpi span{display:block;font-size:13px;color:var(--ink-3)}
+.kpi b{font:600 18px/1.2 var(--mono)}
+.feed{list-style:none;margin:0;padding:0;font-size:14px}
+.feed li{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.feed li .d{width:8px;height:8px;border-radius:50%;background:var(--pista-ink);flex:none}
+.feed li.retry .d{background:#C77E00}.feed li.fail .d{background:var(--bad)}
+.feed li time{margin-left:auto;color:var(--ink-3);font:12.5px var(--mono)}
+.inbox{list-style:none;margin:0;padding:0}
+.inbox li{padding:8px 10px;border-bottom:1px solid var(--line);font-size:14px;animation:tin .3s ease}
+.inbox li b{display:block;font-size:14px}
+.inbox li span{color:var(--ink-3);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.abres{display:grid;gap:10px;margin-top:8px}
+.abres .chanbar{grid-template-columns:110px 1fr 70px}
+.verdict{margin-top:12px;padding:12px 14px;border-radius:var(--r);background:var(--pista-soft);color:var(--pista-ink);font-weight:700}
+.verdict.flat{background:var(--col);color:var(--ink-2)}
+
+@media (max-width:1180px){
+  .two,.livegrid{grid-template-columns:1fr}
+}
+@media (pointer:coarse){
+  .grip{display:inline-grid;touch-action:none;cursor:grab}
+}
+@media (max-width:760px){
+  .top{padding:12px 16px 6px;min-height:64px}
+  .top .top-actions{display:none}
+  .strip{padding:0 16px 10px;gap:8px 12px}
+  .strip .hint{display:none}
+  .mobile-actions{display:flex!important;gap:8px;padding:0 16px 10px;align-items:center}
+  .mobile-actions .btn.primary{flex:1}
+  .colnav{display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
+  .colnav button{flex:none;min-height:40px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line-2);background:var(--surface);font-weight:600;font-size:14px}
+  .board{grid-template-columns:repeat(7,82vw);padding:0 16px 24px;scroll-snap-type:x mandatory;gap:10px}
+  .col{scroll-snap-align:start;min-height:60vh}
+  .drawer{width:100vw}
+  .d-head{padding:10px 12px 8px;flex-wrap:wrap}
+  .d-head input{font-size:18px;flex-basis:100%;order:3}
+  .stepper{padding:8px 12px}
+  .stepper button{padding:0 10px 0 6px;font-size:14px}
+  .d-body{padding:16px 14px 24px}
+  .d-foot{padding:10px 14px}
+  .d-foot .grow{display:none}
+  .toasts{left:12px;right:12px;width:auto;bottom:12px}
+  .phone{width:230px}
+  .big{font-size:38px}
+  .row input[type=number]{width:76px}
+}
+.mobile-actions{display:none}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="brand-mark" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></span><span data-t="brand"></span></div>
+  <div class="grow"></div>
+  <div class="top-actions">
+    <div class="seg" role="group" aria-label="Interface language" data-langsw></div>
+    <button class="btn primary" data-act="new"></button>
+  </div>
+</header>
+<div class="strip" id="strip"></div>
+<div class="mobile-actions">
+  <button class="btn primary" data-act="new"></button>
+  <div class="seg" role="group" aria-label="Interface language" data-langsw></div>
+</div>
+<nav class="colnav" id="colnav" aria-label="Columns"></nav>
+<main id="main"><div class="board" id="board"></div></main>
+<div class="toasts" id="toasts" aria-hidden="true"></div>
+<div class="sr" aria-live="polite" id="live"></div>
+<div id="drawerRoot"></div>
+<dialog id="dlg"></dialog>
+
+<script>
+(() => {
+'use strict'
+/* ---------- tiny helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s)
+const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const P = {
+  sms: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  grip: '<circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  cal: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  pen: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  ab: '<circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/>',
+  right: '<path d="m9 18 6-6-6-6"/>',
+  move: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+}
+const ic = (n, label) => `<svg class="i" viewBox="0 0 24 24" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}>${P[n]}</svg>`
+
+/* ---------- i18n (interface only; campaign copy has its own TR/EN tabs) ---------- */
+const T = {
+  tr: {
+    brand: 'Kampanya Hattı', new: 'Yeni kampanya', hint: 'Kartı sürükleyip bırak ya da ⋯ menüsünden taşı.',
+    st_brief: 'Brief', st_audience: 'Kitle', st_draft: 'Taslak', st_approve: 'Onay', st_scheduled: 'Planlandı', st_sending: 'Gönderiliyor', st_done: 'Bitti',
+    h_brief: 'Ne göndermek istediğini yaz', h_audience: 'Kime gideceğini seç', h_draft: 'SMS ve e-posta metni', h_approve: 'Kontrol listesi ve onay', h_scheduled: 'Saati gelince kendisi gönderilir', h_sending: 'Canlı · kanal başına en çok 100/sn', h_done: 'Sonuçlar ve A/B kararı',
+    empty: 'Buraya kart sürükle', people: 'kişi', email: 'E-posta', sms: 'SMS',
+    sumSending: 'gönderiliyor', sumWaiting: 'onay bekliyor', sumSched: 'planlandı',
+    open: 'Aç ve düzenle', dup: 'Kopyala', del: 'Sil', moveTo: 'Taşı:', delWhy: 'Yalnızca taslak ve bitmiş kampanyalar silinir.',
+    stepOf: 'adım', approved: 'Onaylı', notApproved: 'Onay bekliyor', ab: 'A/B',
+    r_sending: 'Gönderim sürüyor. Bitince kendisi Bitti sütununa geçer.', r_done: 'Bitti. Yeniden göndermek için kopyala.', r_todone: 'Kampanya, gönderim bitince Bitti sütununa kendisi geçer.',
+    d_back: 'Panoya dön', d_next: 'Sonraki', d_prev: 'Önceki',
+    s_brief: 'Brief', s_audience: 'Kitle', s_draft: 'Taslak', s_approve: 'Onay', s_live: 'Canlı', s_results: 'Sonuçlar',
+    name: 'Kampanya adı', briefLabel: 'Brief', briefHelp: 'Türkçe ya da İngilizce, düz cümleyle yaz. Claude bundan bir kitle kuralı ve SMS + e-posta metni önerir. Sonra her şeyi sen kontrol edip onaylarsın.',
+    briefPh: 'Örnek: Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul\'daki kullanıcılara %30 indirim hatırlatması gönder.',
+    useSample: 'Örnek brief\'i kullan', gen: 'Claude ile kural ve metin çıkar', genning: 'Claude yazıyor…', genDone: 'Claude kuralı ve metni yazdı. Kitle adımında kontrol et.',
+    genNote: 'İzin filtresi (SMS/e-posta onayı) Claude\'a bırakılmaz; sistem her sayımda ve gönderimde kendisi uygular.',
+    channels: 'Kanallar', chHelp: 'İzni olmayan kişiye o kanaldan hiç mesaj gitmez.',
+    condsTitle: 'Kitle koşulları', condsHelp: 'Koşullar VE ile bağlanır: kişi hepsine uymalı. Koşul yoksa 5.000 kullanıcının hepsi.',
+    c_city: 'Şehir', c_age: 'Yaş', c_lang: 'Dil', c_event: 'Davranış', add: 'Ekle',
+    cityHelp: 'Birden fazla şehir seçebilirsin. Hiçbiri seçili değilse şehir fark etmez.',
+    gte: 'en az', lte: 'en çok', between: 'arasında', and: 've',
+    did: 'yaptı', didnot: 'yapmadı', lastN: 'son', days: 'gün içinde',
+    ev_cart_add: 'sepete ekleme', ev_purchase: 'satın alma', ev_product_view: 'ürün görüntüleme',
+    lang_tr: 'Türkçe', lang_en: 'İngilizce',
+    ageErr: 'Yaş 18 ile 70 arasında olmalı.', daysErr: 'Gün 1 ile 365 arasında olmalı.', condSkipped: 'Hatalı koşul sayıma katılmadı.',
+    matches: 'eşleşen kişi', sample: 'Eşleşen kişilerden örnek', nameCol: 'Ad', cityCol: 'Şehir', yes: 'var', no: 'yok', noMatch: 'Bu koşullara uyan kimse yok. Bir koşulu gevşet.',
+    contentTab: 'Metin dili', smsLabel: 'SMS metni', subjLabel: 'E-posta konusu', bodyLabel: 'E-posta gövdesi',
+    insert: 'Ekle:', smsHelp: 'En çok 160 karakter. Türkçe harf (ş ğ ı ç İ…) varsa UCS-2 olur: tek parça 70, sonrası 67\'şer.',
+    measured: 'En uzun gerçek değerle ölçülür', parts: 'parça faturalanır', chars: 'karakter',
+    gsm: 'GSM-7', ucs: 'UCS-2 (Türkçe harf var)', tooLong: 'fazla uzun', badPh: 'Yalnızca {{first_name}} ve {{city}} kullanılabilir.',
+    preview: 'Önizleme', previewAs: 'Önizleme kişisi', inbox: 'Gelen kutusu', from: 'Mağaza', today: 'şimdi',
+    abTitle: 'A/B testi', abOn: 'B varyantı ekle', abHelp: 'Kitle 50/50 bölünür. B, A\'dan yalnızca seçtiğin tek öğede ayrılır; geri kalan her şey aynı kalır.',
+    el_sms_body: 'SMS metni', el_email_subject: 'E-posta konusu', el_email_body: 'E-posta gövdesi', bText: 'B metni', showVar: 'Gösterilen varyant',
+    chkTitle: 'Onay kontrol listesi', chkHelp: 'Hepsi yeşil olunca onay düğmesi açılır. Kırmızıya tıklayıp ilgili adıma git.',
+    k_aud: 'Kitle hazır', k_lang: 'Türkçe ve İngilizce metin var', k_sms: 'SMS sınırı içinde', k_mail: 'E-posta sınırı içinde', k_ab: 'A/B varyantı tek öğede ve iki dilde farklı', k_abOff: 'A/B kapalı', k_when: 'Gönderim zamanı geçerli', k_seen: 'Önizlemelere baktım, gönderilmeye hazır',
+    fix: 'Düzelt', emptyAud: 'Kimse eşleşmiyor ya da seçili kanalda izinli kimse yok.', missing: 'Eksik:',
+    when: 'Ne zaman?', now: 'Şimdi gönder', schedule: 'Planla', istTime: 'İstanbul saati (UTC+3). 1 dakika ile 30 gün arası.', whenErr: 'Zaman 1 dakika ile 30 gün sonrası arasında olmalı.',
+    approveOnly: 'Yalnızca onayla', approveNow: 'Onayla ve şimdi gönder', approveSched: 'Onayla ve planla', approve: 'Onayla', cancel: 'Vazgeç',
+    afterApprove: 'Onaylı kartı Gönderiliyor\'a sürükle ya da Planlandı\'ya bırak.',
+    locked_scheduled: 'Planlı. Düzenlemek için planı iptal et.', locked_sending: 'Gönderiliyor. Bu sırada düzenlenemez.', locked_done: 'Bitti. Değiştirmek için kopyala.',
+    cancelSched: 'Planı iptal et', sendNowInstead: 'Şimdi gönder', confirmCancel: 'Plan iptal edilsin mi?', confirmCancelBody: 'Kampanya onay sütununa döner, onayı korunur. Hiçbir mesaj gitmez.',
+    confirmDel: 'Kampanya silinsin mi?', confirmDelBody: 'Bu işlem geri alınamaz.', delYes: 'Evet, sil', keep: 'Kalsın',
+    rate: 'Hız sınırı', perCh: '100/sn kanal başına', delivered: 'İletildi', retrying: 'Tekrar deneniyor', failed: 'Başarısız', queued: 'Kuyrukta', retries: 'Tekrar denemesi', dupes: 'Çift gönderim',
+    liveFeed: 'Canlı teslim akışı', phoneNow: 'Az önce bu telefona', inboxNow: 'Gelen kutularına düşenler',
+    t_delivered: 'iletildi', t_retry: 'tekrar deneniyor', t_fail: 'başarısız',
+    scheduledFor: 'Gönderim', countdown: 'kaldı', ctr: 'Tıklama oranı', variant: 'Varyant',
+    v_win: w => `${w} kazandı.`, v_flat: 'Fark net değil; ikisi de kullanılabilir.', v_none: 'A/B testi yoktu.',
+    started: n => `${n} gönderimi başladı.`, finished: n => `${n} bitti.`, scheduledToast: (n, w) => `${n} planlandı: ${w}`,
+    moved: (n, s) => `${n} → ${s}`, unapproved: 'Onay kaldırıldı: kampanya düzenlemeye döndü.', deleted: 'Silindi.', duplicated: 'Kopyası Taslak sütununda.',
+    copySuffix: ' (kopya)', newName: 'Yeni kampanya', ofAud: 'kitlenin', sent: 'mesaj gitti',
+    readonly: 'Salt okunur',
+  },
+  en: {
+    brand: 'Campaign Pipeline', new: 'New campaign', hint: 'Drag a card, or move it from its ⋯ menu.',
+    st_brief: 'Brief', st_audience: 'Audience', st_draft: 'Draft', st_approve: 'Approve', st_scheduled: 'Scheduled', st_sending: 'Sending', st_done: 'Done',
+    h_brief: 'Say what you want to send', h_audience: 'Pick who gets it', h_draft: 'SMS and email copy', h_approve: 'Checklist and sign-off', h_scheduled: 'Sends itself at the set time', h_sending: 'Live · at most 100/s per channel', h_done: 'Results and A/B verdict',
+    empty: 'Drag a card here', people: 'people', email: 'Email', sms: 'SMS',
+    sumSending: 'sending', sumWaiting: 'waiting for approval', sumSched: 'scheduled',
+    open: 'Open and edit', dup: 'Duplicate', del: 'Delete', moveTo: 'Move to:', delWhy: 'Only drafts and finished campaigns can be deleted.',
+    stepOf: 'steps', approved: 'Approved', notApproved: 'Needs approval', ab: 'A/B',
+    r_sending: 'Sending is under way. It moves to Done by itself.', r_done: 'Finished. Duplicate it to send again.', r_todone: 'A campaign reaches Done by itself when sending ends.',
+    d_back: 'Back to board', d_next: 'Next', d_prev: 'Back',
+    s_brief: 'Brief', s_audience: 'Audience', s_draft: 'Draft', s_approve: 'Approve', s_live: 'Live', s_results: 'Results',
+    name: 'Campaign name', briefLabel: 'Brief', briefHelp: 'Write it in plain Turkish or English. Claude suggests an audience rule and SMS + email copy. You check everything and approve.',
+    briefPh: 'Example: Send a 30% discount reminder to Istanbul users who added to cart in the last 30 days and did not buy.',
+    useSample: 'Use the sample brief', gen: 'Draft rule and copy with Claude', genning: 'Claude is writing…', genDone: 'Claude wrote the rule and copy. Check them in Audience.',
+    genNote: 'The consent filter (SMS/email opt-in) is never left to Claude; the system applies it on every count and every send.',
+    channels: 'Channels', chHelp: 'People without consent for a channel never get a message on it.',
+    condsTitle: 'Audience conditions', condsHelp: 'Conditions are joined with AND: a person must match all of them. No conditions means all 5,000 users.',
+    c_city: 'City', c_age: 'Age', c_lang: 'Language', c_event: 'Behaviour', add: 'Add',
+    cityHelp: 'Pick one or more. With none picked, city does not matter.',
+    gte: 'at least', lte: 'at most', between: 'between', and: 'and',
+    did: 'did', didnot: 'did not', lastN: 'in the last', days: 'days',
+    ev_cart_add: 'add to cart', ev_purchase: 'purchase', ev_product_view: 'view a product',
+    lang_tr: 'Turkish', lang_en: 'English',
+    ageErr: 'Age must be between 18 and 70.', daysErr: 'Days must be between 1 and 365.', condSkipped: 'Invalid condition left out of the count.',
+    matches: 'matching people', sample: 'Sample of matching people', nameCol: 'Name', cityCol: 'City', yes: 'yes', no: 'no', noMatch: 'Nobody matches these conditions. Loosen one.',
+    contentTab: 'Copy language', smsLabel: 'SMS text', subjLabel: 'Email subject', bodyLabel: 'Email body',
+    insert: 'Insert:', smsHelp: 'At most 160 characters. Turkish letters (ş ğ ı ç İ…) switch to UCS-2: 70 for one part, then 67 per part.',
+    measured: 'Measured with the longest real value', parts: 'billed parts', chars: 'characters',
+    gsm: 'GSM-7', ucs: 'UCS-2 (Turkish letters)', tooLong: 'too long', badPh: 'Only {{first_name}} and {{city}} are allowed.',
+    preview: 'Preview', previewAs: 'Preview person', inbox: 'Inbox', from: 'Store', today: 'now',
+    abTitle: 'A/B test', abOn: 'Add a variant B', abHelp: 'The audience splits 50/50. B differs from A in the one element you pick; everything else stays the same.',
+    el_sms_body: 'SMS text', el_email_subject: 'Email subject', el_email_body: 'Email body', bText: 'B text', showVar: 'Variant shown',
+    chkTitle: 'Approval checklist', chkHelp: 'The approve button unlocks when every line is green. Click a red one to jump to the fix.',
+    k_aud: 'Audience is ready', k_lang: 'Turkish and English copy exist', k_sms: 'SMS within limits', k_mail: 'Email within limits', k_ab: 'Variant B differs in one element, in both languages', k_abOff: 'A/B is off', k_when: 'Send time is valid', k_seen: 'I checked the previews and this is ready to go',
+    fix: 'Fix', emptyAud: 'Nobody matches, or nobody has consent on a chosen channel.', missing: 'Missing:',
+    when: 'When?', now: 'Send now', schedule: 'Schedule', istTime: 'Istanbul time (UTC+3). Between 1 minute and 30 days ahead.', whenErr: 'Pick a time between 1 minute and 30 days from now.',
+    approveOnly: 'Approve only', approveNow: 'Approve and send now', approveSched: 'Approve and schedule', approve: 'Approve', cancel: 'Cancel',
+    afterApprove: 'Drag the approved card to Sending, or drop it on Scheduled.',
+    locked_scheduled: 'Scheduled. Cancel the schedule to edit.', locked_sending: 'Sending. It cannot be edited now.', locked_done: 'Finished. Duplicate it to make changes.',
+    cancelSched: 'Cancel schedule', sendNowInstead: 'Send now', confirmCancel: 'Cancel the schedule?', confirmCancelBody: 'The campaign goes back to Approve and stays approved. No messages go out.',
+    confirmDel: 'Delete this campaign?', confirmDelBody: 'This cannot be undone.', delYes: 'Yes, delete', keep: 'Keep it',
+    rate: 'Rate limit', perCh: '100/s per channel', delivered: 'Delivered', retrying: 'Retrying', failed: 'Failed', queued: 'Queued', retries: 'Retry attempts', dupes: 'Duplicate sends',
+    liveFeed: 'Live delivery feed', phoneNow: 'Just reached this phone', inboxNow: 'Landing in inboxes',
+    t_delivered: 'delivered', t_retry: 'retrying', t_fail: 'failed',
+    scheduledFor: 'Sends', countdown: 'to go', ctr: 'Click-through rate', variant: 'Variant',
+    v_win: w => `${w} wins.`, v_flat: 'No clear winner; either one is fine.', v_none: 'There was no A/B test.',
+    started: n => `${n} started sending.`, finished: n => `${n} finished.`, scheduledToast: (n, w) => `${n} scheduled: ${w}`,
+    moved: (n, s) => `${n} → ${s}`, unapproved: 'Approval removed: the campaign went back to editing.', deleted: 'Deleted.', duplicated: 'The copy is in Draft.',
+    copySuffix: ' (copy)', newName: 'New campaign', ofAud: 'of audience', sent: 'messages out',
+    readonly: 'Read only',
+  },
+}
+const S = { lang: 'tr' }
+const t = (k, ...a) => { const v = T[S.lang][k]; return typeof v === 'function' ? v(...a) : (v ?? k) }
+const nf = n => n.toLocaleString(S.lang === 'tr' ? 'tr-TR' : 'en-GB')
+const pct = x => (x * 100).toLocaleString(S.lang === 'tr' ? 'tr-TR' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + (S.lang === 'tr' ? '' : '%')
+const pctS = x => S.lang === 'tr' ? '%' + pct(x) : pct(x)
+
+/* ---------- seeded users ---------- */
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+const R = mulberry(20261202)
+const pick = a => a[Math.floor(R() * a.length)]
+const F = ['Ayşe', 'Fatma', 'Zeynep', 'Elif', 'Merve', 'Büşra', 'Esra', 'Gülizar', 'Derya', 'Selin', 'Ebru', 'Hatice', 'Emine', 'Özlem', 'Tuğba', 'Melike', 'Defne', 'Ece', 'Nur', 'Şeyma', 'İrem', 'Sibel', 'Cansu', 'Gizem', 'Hülya', 'Pınar']
+const M = ['Mehmet', 'Mustafa', 'Ahmet', 'Ali', 'Hüseyin', 'Hasan', 'İbrahim', 'Murat', 'Emre', 'Burak', 'Oğuz', 'Kerem', 'Can', 'Barış', 'Serkan', 'Tolga', 'Uğur', 'Yusuf', 'Ömer', 'Çağrı', 'Selim', 'Deniz', 'Kaan', 'Eren', 'Tarık', 'Volkan']
+const L = ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Yıldırım', 'Öztürk', 'Aydın', 'Özdemir', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç', 'Kurt', 'Özkan', 'Şimşek', 'Polat', 'Erdoğan', 'Güneş', 'Aktaş', 'Bulut', 'Korkmaz', 'Acar', 'Tekin', 'Ünal', 'Sarı']
+const CITIES = ['İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Antalya', 'Adana', 'Konya', 'Gaziantep', 'Kayseri', 'Eskişehir', 'Trabzon', 'Samsun']
+const CW = [31, 12, 10, 7, 7, 6, 6, 5, 4, 4, 4, 4]
+const EVENTS = ['cart_add', 'purchase', 'product_view']
+const ascii = s => s.toLocaleLowerCase('tr').replace(/[çğıöşüâ]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a' }[c])).replace(/i̇/g, 'i')
+function wpick(items, w) { let r = R() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < items.length; i++) { r -= w[i]; if (r < 0) return items[i] } return items[0] }
+const USERS = []
+for (let i = 0; i < 5000; i++) {
+  const fem = R() < .52, first = pick(fem ? F : M), last = pick(L)
+  const last_ev = {}
+  const n = Math.floor(R() * R() * 16)
+  for (let k = 0; k < n; k++) {
+    const e = wpick(EVENTS, [32, 14, 54]), d = Math.floor(Math.pow(R(), 1.7) * 365)
+    if (last_ev[e] === undefined || d < last_ev[e]) last_ev[e] = d
+  }
+  const p = () => String(Math.floor(R() * 100)).padStart(2, '0')
+  USERS.push({
+    id: i + 1, first, last, city: wpick(CITIES, CW), age: 18 + Math.floor(R() * 53), lang: R() < .83 ? 'tr' : 'en',
+    sms: R() < .72, email: R() < .81, ev: last_ev,
+    mail: `${ascii(first)}.${ascii(last)}${i % 97}@example.com`, phone: `+90 5${3 + Math.floor(R() * 3)}${Math.floor(R() * 10)} ${Math.floor(100 + R() * 900)} ${p()} ${p()}`,
+  })
+}
+
+/* ---------- audience rule (AND-joined; consent applied here in code, never by the prompt) ---------- */
+function condValid(c) {
+  if (c.type === 'age') { const ok = v => Number.isInteger(+v) && +v >= 18 && +v <= 70; return (c.op !== 'lte' ? ok(c.a) : true) && (c.op !== 'gte' ? ok(c.b) : true) && (c.op !== 'between' || +c.a <= +c.b) }
+  if (c.type === 'event') return Number.isInteger(+c.days) && +c.days >= 1 && +c.days <= 365
+  return true
+}
+function match(u, conds) {
+  for (const c of conds) {
+    if (!condValid(c)) continue
+    if (c.type === 'city' && c.values.length && !c.values.includes(u.city)) return false
+    if (c.type === 'lang' && u.lang !== c.value) return false
+    if (c.type === 'age') { if (c.op !== 'lte' && u.age < +c.a) return false; if (c.op !== 'gte' && u.age > +c.b) return false }
+    if (c.type === 'event') { const d = u.ev[c.event]; const hit = d !== undefined && d < +c.days; if (hit !== c.did) return false }
+  }
+  return true
+}
+const audCache = new Map()
+function audience(c) {
+  const key = JSON.stringify(c.rule) + c.channels.join()
+  if (audCache.has(key)) return audCache.get(key)
+  const users = USERS.filter(u => match(u, c.rule))
+  const sms = c.channels.includes('sms') ? users.filter(u => u.sms).length : 0
+  const email = c.channels.includes('email') ? users.filter(u => u.email).length : 0
+  const longest = { first_name: 0, city: 0 }
+  for (const u of users) { longest.first_name = Math.max(longest.first_name, u.first.length); longest.city = Math.max(longest.city, u.city.length) }
+  const r = { users, n: users.length, sms, email, longest }
+  if (audCache.size > 200) audCache.clear()
+  audCache.set(key, r)
+  return r
+}
+
+/* ---------- content limits (mirrors web/src/lib/sms.js) ---------- */
+const GSM_BASIC = '@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà'
+const GSM_EXT = '^{}\\[~]|€\f'
+const MAX = { sms: 160, subject: 80, body: 5000 }
+const parts = (n, s, m) => n === 0 ? 0 : n <= s ? 1 : Math.ceil(n / m)
+function encoding(text) {
+  let sep = 0
+  for (const ch of text) { if (GSM_BASIC.includes(ch)) sep += 1; else if (GSM_EXT.includes(ch)) sep += 2; else return { enc: 'UCS-2', seg: parts(text.length, 70, 67) } }
+  return { enc: 'GSM-7', seg: parts(sep, 160, 153) }
+}
+const TOKEN = /\{\{([a-z_]+)\}\}/g
+const phBad = s => { const names = [...s.matchAll(TOKEN)].map(m => m[1]); return names.some(n => n !== 'first_name' && n !== 'city') || /[{}]/.test(s.replace(TOKEN, '')) }
+function expandedLen(s, longest) { let n = [...s].length; for (const m of s.matchAll(TOKEN)) n += (longest[m[1]] ?? 0) - m[0].length; return n }
+const fill = (s, u) => s.replace(TOKEN, (_, k) => k === 'first_name' ? u.first : k === 'city' ? u.city : '')
+const longestFill = (s, longest) => s.replace(TOKEN, (_, k) => 'x'.repeat(longest[k] || 0))
+
+/* ---------- campaigns ---------- */
+const STAGES = ['brief', 'audience', 'draft', 'approve', 'scheduled', 'sending', 'done']
+const EDIT = STAGES.slice(0, 4)
+const SAMPLE_BRIEF = "Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun."
+let seq = 1
+const blankContent = () => ({ tr: { sms: '', subject: '', body: '' }, en: { sms: '', subject: '', body: '' } })
+function mk(o) { return Object.assign({ id: 'c' + seq++, name: '', brief: '', stage: 'brief', approved: false, channels: ['sms', 'email'], rule: [], content: blankContent(), ab: { on: false, el: 'sms_body', b: { tr: '', en: '' } }, when: { mode: 'now', at: '' }, scheduledAt: 0, send: null, res: null, _seen: !!o.approved }, o) }
+function copyFrom(p) {
+  const d = p.disc
+  return {
+    tr: {
+      sms: `{{first_name}}, ${p.trHook}. ${d ? `Bu hafta %${d} indirim: ` : 'Kod: '}${p.code}`,
+      subject: `{{first_name}}, ${p.trSubj}`,
+      body: `Merhaba {{first_name}},\n\n${p.trBody}\n\nÖdeme adımında ${p.code} kodunu yazman yeterli. Fırsat pazar gece yarısına kadar geçerli.\n\nGörüşmek üzere`,
+    },
+    en: {
+      sms: `{{first_name}}, ${p.enHook}. ${d ? `${d}% off this week: ` : 'Code: '}${p.code}`,
+      subject: `{{first_name}}, ${p.enSubj}`,
+      body: `Hi {{first_name}},\n\n${p.enBody}\n\nJust enter ${p.code} at checkout. The offer ends Sunday at midnight.\n\nSee you soon`,
+    },
+  }
+}
+const CART = { disc: 30, code: 'SEPET30', trHook: 'sepetindekiler hâlâ seni bekliyor', enHook: 'your cart is still waiting', trSubj: 'sepetin seni bekliyor: %30 indirim', enSubj: 'your cart is waiting: 30% off', trBody: 'Sepetine eklediğin ürünler hâlâ orada. Bu hafta {{city}} adresine gelen tüm siparişlerde %30 indirim var.', enBody: 'The items you added are still in your cart. This week every order delivered in {{city}} is 30% off.' }
+
+const camps = [
+  mk({ name: 'Ankara kış montu ön satış', stage: 'brief', brief: 'Ankara\'da son 60 günde mont kategorisinde ürün görüntüleyen 25-45 yaş arası kullanıcılara ön satış duyurusu. %15 indirim.' }),
+  mk({ name: 'İzmir yaz sonu indirimi', stage: 'audience', brief: 'İzmir\'de son 90 günde alışveriş yapan herkese yaz sonu indirimi.', rule: [{ type: 'city', values: ['İzmir'] }, { type: 'event', did: true, event: 'purchase', days: 90 }] }),
+  mk({ name: 'Doğum günü kuponu · 25–34', stage: 'draft', channels: ['email'], rule: [{ type: 'age', op: 'between', a: 25, b: 34 }], content: copyFrom({ disc: 20, code: 'IYIKI20', trHook: 'doğum günün kutlu olsun', enHook: 'happy birthday', trSubj: 'doğum gününe özel %20 hediye', enSubj: 'a 20% gift for your birthday', trBody: 'Bu ay senin ayın. Tüm ürünlerde %20 indirim hediyemiz.', enBody: 'This month is yours. Take 20% off everything, on us.' }), ab: { on: true, el: 'email_subject', b: { tr: '{{first_name}}, bu ay hediye bizden', en: '{{first_name}}, this month the gift is on us' } } }),
+  mk({ name: 'Sepet hatırlatma · İstanbul', stage: 'approve', approved: true, brief: SAMPLE_BRIEF, rule: [{ type: 'city', values: ['İstanbul'] }, { type: 'event', did: true, event: 'cart_add', days: 30 }, { type: 'event', did: false, event: 'purchase', days: 30 }], content: copyFrom(CART), ab: { on: true, el: 'sms_body', b: { tr: '{{first_name}}, sepetin dolu duruyor. %30 indirimle bu hafta tamamla: SEPET30', en: '{{first_name}}, your cart is full. Finish it with 30% off this week: CART30' } } }),
+  mk({ name: 'Bursa mağaza açılışı', stage: 'approve', channels: ['sms'], rule: [{ type: 'city', values: ['Bursa'] }], content: copyFrom({ disc: 0, code: 'BURSA', trHook: 'Bursa mağazamız cumartesi açılıyor', enHook: 'our Bursa store opens on Saturday', trSubj: 'Bursa mağazamız açılıyor', enSubj: 'our Bursa store is opening', trBody: 'Nilüfer\'deki yeni mağazamız cumartesi 10:00\'da açılıyor.', enBody: 'Our new store in Nilüfer opens on Saturday at 10:00.' }) }),
+  mk({ name: 'Aralık başı · tüm Türkiye', stage: 'scheduled', approved: true, rule: [{ type: 'event', did: true, event: 'product_view', days: 14 }], content: copyFrom({ disc: 25, code: 'ARALIK25', trHook: 'aralığa %25 indirimle başla', enHook: 'start December with 25% off', trSubj: 'aralık indirimleri başladı', enSubj: 'December deals are live', trBody: 'Baktığın ürünlerin çoğu bu hafta indirimde.', enBody: 'Most of the items you looked at are on sale this week.' }) }),
+  mk({ name: 'Trabzon yeni sezon çay seti', stage: 'sending', approved: true, rule: [{ type: 'city', values: ['Trabzon', 'Samsun'] }], content: copyFrom({ disc: 10, code: 'CAY10', trHook: 'yeni sezon çay setleri geldi', enHook: 'the new tea sets are in', trSubj: 'yeni sezon çay setleri', enSubj: 'new season tea sets', trBody: 'Rize\'den yeni gelen setler stokta.', enBody: 'The new sets from Rize are in stock.' }) }),
+  mk({ name: 'Efsane Cuma erken erişim', stage: 'done', approved: true, rule: [{ type: 'event', did: true, event: 'purchase', days: 180 }], content: copyFrom({ disc: 40, code: 'ERKEN40', trHook: 'Efsane Cuma senin için bir gün erken', enHook: 'Black Friday starts a day early for you', trSubj: 'Efsane Cuma bir gün erken başladı', enSubj: 'Black Friday started a day early', trBody: 'Sadık müşterilerimize bir gün erken erişim.', enBody: 'Early access for our regular customers.' }), ab: { on: true, el: 'email_subject', b: { tr: '{{first_name}}, %40 indirim yalnızca sana erken açıldı', en: '{{first_name}}, 40% off opened early just for you' } } }),
+  mk({ name: 'Antalya otel ortaklığı', stage: 'done', approved: true, channels: ['email'], rule: [{ type: 'city', values: ['Antalya'] }, { type: 'age', op: 'gte', a: 30, b: 70 }], content: copyFrom({ disc: 15, code: 'TATIL15', trHook: 'Antalya otellerinde %15 senin', enHook: '15% off Antalya hotels', trSubj: 'Antalya otellerinde sana özel fiyat', enSubj: 'your price at Antalya hotels', trBody: 'Ortak otellerimizde kış sezonu fiyatları açıldı.', enBody: 'Winter prices at our partner hotels are open.' }) }),
+]
+// Seed times: scheduled in ~2 days at 10:00 Istanbul
+const istStr = ms => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(ms)).replace(' ', 'T')
+const parseIst = v => Date.parse(v + ':00+03:00')
+const fmtIst = ms => new Intl.DateTimeFormat(S.lang === 'tr' ? 'tr-TR' : 'en-GB', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ms))
+const defaultAt = () => istStr(Date.now() + 86400000).slice(0, 10) + 'T10:00'
+{ const c = camps.find(c => c.stage === 'scheduled'); c.when = { mode: 'schedule', at: istStr(Date.now() + 2 * 86400000).slice(0, 10) + 'T10:00' }; c.scheduledAt = parseIst(c.when.at) }
+
+/* ---------- send simulation: queue, 100/s per channel, retry with backoff, no duplicates ---------- */
+const NOW = () => performance.now()
+function startSend(c, preDone = 0) {
+  const a = audience(c)
+  const ch = {}
+  for (const k of c.channels) {
+    const list = a.users.filter(u => u[k])
+    ch[k] = { list, idx: 0, delivered: 0, failed: 0, retryQ: [], retries: 0, total: list.length, sent: new Set() }
+  }
+  c.stage = 'sending'; c.send = { ch, feed: [], lastSms: null, inbox: [], varDel: { A: 0, B: 0 }, startedAt: Date.now() }
+  if (preDone) for (const k in ch) { const s = ch[k], n = Math.floor(s.total * preDone); for (let i = 0; i < n; i++) deliver(c, k, s.list[i], i, true); s.idx = n; s.retries = Math.floor(n * .05); s.failed = Math.floor(n * .003); s.delivered -= s.failed }
+}
+function deliver(c, k, u, i, silent) {
+  const s = c.send.ch[k]
+  if (s.sent.has(u.id)) return // dedup: one person, one message per channel
+  s.sent.add(u.id); s.delivered++
+  c.send.varDel[c.ab.on && i % 2 ? 'B' : 'A']++
+  if (silent) return
+  const item = { u, k, kind: 'ok', at: Date.now() }
+  c.send.feed.unshift(item); c.send.feed.length = Math.min(c.send.feed.length, 30)
+  if (k === 'sms') c.send.lastSms = { u, i }
+  else { c.send.inbox.unshift({ u, i }); c.send.inbox.length = Math.min(c.send.inbox.length, 5) }
+  maybeToast(item)
+}
+function attempt(c, k, job) {
+  const s = c.send.ch[k], r = Math.random()
+  if (r < .055) { // mock provider: 429, 503 or a timeout
+    const code = r < .03 ? '429' : r < .045 ? '503' : 'timeout'
+    job.tries++
+    if (job.tries >= 4) { s.failed++; const it = { u: job.u, k, kind: 'fail', code, at: Date.now() }; c.send.feed.unshift(it); maybeToast(it, true); return }
+    s.retries++
+    const wait = 200 * 2 ** job.tries
+    job.due = NOW() + wait
+    s.retryQ.push(job)
+    const it = { u: job.u, k, kind: 'retry', code, wait, at: Date.now() }
+    c.send.feed.unshift(it); c.send.feed.length = Math.min(c.send.feed.length, 30)
+    maybeToast(it)
+    return
+  }
+  deliver(c, k, job.u, job.i)
+}
+// The 100/s ceiling is a cap, not a pace: provider latency and a small worker pool set the real speed.
+const WORKERS = 6
+function tickSend(c) {
+  let busy = false
+  for (const k in c.send.ch) {
+    const s = c.send.ch[k], now = NOW()
+    s.fly ??= []
+    for (const job of s.fly.filter(j => j.end <= now)) attempt(c, k, job)
+    s.fly = s.fly.filter(j => j.end > now)
+    let budget = 10 // 100 per second per channel at a 100 ms tick
+    s.retryQ.sort((a, b) => a.due - b.due)
+    const lat = () => now + 120 + Math.random() * 580
+    while (budget > 0 && s.fly.length < WORKERS && s.retryQ.length && s.retryQ[0].due <= now) { const j = s.retryQ.shift(); j.end = lat(); s.fly.push(j); budget-- }
+    while (budget > 0 && s.fly.length < WORKERS && s.idx < s.total) { const i = s.idx++; s.fly.push({ u: s.list[i], i, tries: 0, end: lat() }); budget-- }
+    s.rate = (s.rate ?? 0) * .9 + (10 - budget) // smoothed messages per second
+    if (s.idx < s.total || s.retryQ.length || s.fly.length) busy = true
+  }
+  if (!busy) finish(c)
+}
+function hash(s) { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296 }
+function finish(c) {
+  const v = c.send.varDel, h = hash(c.name)
+  const rA = .028 + h * .03, rB = rA + (hash(c.name + 'b') - .3) * .025
+  const nA = v.A, nB = v.B
+  c.res = { nA, nB, cA: Math.round(nA * rA), cB: c.ab.on ? Math.round(nB * Math.max(.005, rB)) : 0 }
+  c.stage = 'done'
+  if (c._seeded) return
+  toastInfo(t('finished', c.name)); announce(t('finished', c.name))
+  renderBoard(); if (D.id === c.id) renderDrawer()
+}
+function sendTotals(c) {
+  let total = 0, delivered = 0, failed = 0, retrying = 0, retries = 0
+  for (const k in c.send.ch) { const s = c.send.ch[k]; total += s.total; delivered += s.delivered; failed += s.failed; retrying += s.retryQ.length; retries += s.retries }
+  return { total, delivered, failed, retrying, retries, done: delivered + failed, p: total ? (delivered + failed) / total : 1 }
+}
+// seed the running and finished ones
+{ const c = camps.find(c => c.stage === 'sending'); startSend(c, .38) }
+for (const c of camps.filter(c => c.stage === 'done')) { c._seeded = true; startSend(c, 1); finish(c); c._seeded = false }
+
+/* ---------- toasts ---------- */
+let lastToast = 0
+function maybeToast(it, force) {
+  if (!force && NOW() - lastToast < 420) return
+  lastToast = NOW()
+  const u = it.u, chName = it.k === 'sms' ? 'SMS' : t('email')
+  const txt = it.kind === 'ok' ? t('t_delivered') : it.kind === 'retry' ? `${it.code} · ${t('t_retry')}` : `${it.code} · ${t('t_fail')}`
+  pushToast(`${esc(u.first)} ${esc(u.last[0])}. · ${chName} ${txt}`, it.kind === 'ok' ? '' : it.kind)
+}
+function pushToast(html, cls = '', ms = 3200) {
+  const box = $('#toasts')
+  const el = document.createElement('div'); el.className = 'toast ' + cls; el.innerHTML = `<span class="dot"></span><span>${html}</span>`
+  box.prepend(el)
+  while (box.children.length > (innerWidth < 760 ? 2 : 4)) box.lastChild.remove()
+  setTimeout(() => el.remove(), ms)
+}
+const toastInfo = s => pushToast(esc(s), 'info', 4200)
+const announce = s => { $('#live').textContent = s }
+
+/* ---------- board ---------- */
+const stepIndex = c => Math.min(EDIT.indexOf(c.stage) + 1, 4)
+function ringSVG(c, p) { const C = 2 * Math.PI * 19; return `<div class="ring"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="bg" cx="24" cy="24" r="19"/><circle class="fg" data-ring="${c.id}" cx="24" cy="24" r="19" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - p)).toFixed(1)}"/></svg><b data-ringtxt="${c.id}">${Math.floor(p * 100)}%</b></div>` }
+function cardHTML(c) {
+  const a = audience(c)
+  const chs = c.channels.map(k => `<span title="${k === 'sms' ? 'SMS' : t('email')}">${ic(k === 'sms' ? 'sms' : 'mail', k === 'sms' ? 'SMS' : t('email'))}</span>`).join('')
+  let body = ''
+  if (EDIT.includes(c.stage)) {
+    const n = stepIndex(c)
+    const badge = c.stage === 'approve' ? (c.approved ? `<span class="pill ok">${ic('check')}${t('approved')}</span>` : `<span class="pill warn">${t('notApproved')}</span>`) : ''
+    body = `<div class="steps4" aria-label="${n}/4 ${t('stepOf')}">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div><div class="cardfoot">${n}/4 ${t('stepOf')} ${badge}</div>`
+  } else if (c.stage === 'scheduled') {
+    body = `<div class="cardfoot" style="display:flex;gap:6px;align-items:center;color:var(--ink)">${ic('clock')}<b>${fmtIst(c.scheduledAt)}</b></div>`
+  } else if (c.stage === 'sending') {
+    const s = sendTotals(c)
+    body = `<div class="ringrow">${ringSVG(c, s.p)}<div class="ringtxt" data-ringinfo="${c.id}">${ringInfo(s)}</div></div>`
+  } else {
+    const s = sendTotals(c), r = c.res
+    const ctr = (r.cA + r.cB) / Math.max(1, r.nA + r.nB)
+    body = `<div class="bar"><i style="width:${(s.delivered / Math.max(1, s.total) * 100).toFixed(1)}%"></i></div><div class="cardfoot"><span class="num">${nf(s.delivered)}</span> ${t('t_delivered')} · ${t('ctr')} <b class="num">${pctS(ctr)}</b></div>`
+  }
+  const abTag = c.ab.on ? `<span class="pill">${ic('ab')}A/B</span>` : ''
+  return `<article class="card" data-id="${c.id}" aria-label="${esc(c.name)}">
+    <div class="card-top">
+      <button class="iconbtn grip" data-grip aria-label="${esc(c.name)}: drag">${ic('grip')}</button>
+      <button class="card-title" data-act="open" data-id="${c.id}">${esc(c.name || t('newName'))}</button>
+      <button class="iconbtn" data-act="menu" data-id="${c.id}" aria-label="${esc(c.name)}: menu" aria-haspopup="menu">${ic('more')}</button>
+    </div>
+    <div class="meta"><span class="chan">${chs}</span><span><b class="num">${nf(a.n)}</b> ${t('people')}</span>${abTag}</div>
+    ${body}
+  </article>`
+}
+const ringInfo = s => `<strong class="num">${nf(s.done)}</strong> / <span class="num">${nf(s.total)}</span> ${t('sent')}${s.retrying ? `<br><span style="color:var(--warn)">${nf(s.retrying)} ${t('retrying').toLowerCase()}</span>` : ''}${s.failed ? `<br><span style="color:var(--bad)">${nf(s.failed)} ${t('failed').toLowerCase()}</span>` : ''}`
+function renderBoard() {
+  $('#board').innerHTML = STAGES.map(st => {
+    const list = camps.filter(c => c.stage === st)
+    return `<section class="col" data-stage="${st}" aria-labelledby="h-${st}">
+      <div class="col-h"><h2 id="h-${st}">${t('st_' + st)} <span class="count">${list.length}</span></h2><p>${t('h_' + st)}</p></div>
+      <div class="drop-note" aria-hidden="true"></div>
+      ${list.map(cardHTML).join('') || `<div class="empty">${t('empty')}</div>`}
+    </section>`
+  }).join('')
+  const n = st => camps.filter(c => c.stage === st).length
+  const waiting = camps.filter(c => c.stage === 'approve' && !c.approved).length
+  $('#strip').innerHTML = `<span><b class="num">${n('sending')}</b> ${t('sumSending')}</span><span><b class="num">${waiting}</b> ${t('sumWaiting')}</span><span><b class="num">${n('scheduled')}</b> ${t('sumSched')}</span><span class="hint">${ic('grip')}${t('hint')}</span>`
+  $('#colnav').innerHTML = STAGES.map(st => `<button data-act="jump" data-stage="${st}">${t('st_' + st)} <span class="num">${n(st)}</span></button>`).join('')
+}
+function patchRings() {
+  for (const c of camps) if (c.stage === 'sending') {
+    const s = sendTotals(c), C = 2 * Math.PI * 19
+    const r = $(`[data-ring="${c.id}"]`); if (r) r.setAttribute('stroke-dashoffset', (C * (1 - s.p)).toFixed(1))
+    const tx = $(`[data-ringtxt="${c.id}"]`); if (tx) tx.textContent = Math.floor(s.p * 100) + '%'
+    const inf = $(`[data-ringinfo="${c.id}"]`); if (inf) inf.innerHTML = ringInfo(s)
+  }
+}
+function flash(id) { requestAnimationFrame(() => { const el = $(`.card[data-id="${id}"]`); if (el) { el.classList.add('flash'); el.scrollIntoView({ block: 'nearest', inline: 'nearest' }) } }) }
+
+/* ---------- moving cards ---------- */
+function canMove(c, to) {
+  if (c.stage === to) return { ok: false, same: true }
+  if (c.stage === 'sending') return { ok: false, reason: t('r_sending') }
+  if (c.stage === 'done') return { ok: false, reason: t('r_done') }
+  if (to === 'done') return { ok: false, reason: t('r_todone') }
+  return { ok: true }
+}
+async function moveCard(c, to) {
+  const m = canMove(c, to)
+  if (!m.ok) { if (m.reason) toastInfo(m.reason); return }
+  if (c.stage === 'scheduled' && to !== 'sending') {
+    if (!await confirmDlg(t('confirmCancel'), t('confirmCancelBody'), t('cancelSched'))) return
+    c.scheduledAt = 0
+    if (to === 'approve') { c.stage = 'approve'; done(); return }
+  }
+  if (['brief', 'audience', 'draft'].includes(to)) {
+    if (c.approved) toastInfo(t('unapproved'))
+    c.approved = false; c._seen = false; c.stage = to; done(); return
+  }
+  if (to === 'approve') return checklistDlg(c, 'approve')
+  if (to === 'scheduled') return checklistDlg(c, 'scheduled')
+  if (to === 'sending') {
+    if (c.approved && (c.stage === 'approve' || c.stage === 'scheduled')) { go(c); return }
+    return checklistDlg(c, 'sending')
+  }
+  function done() { renderBoard(); flash(c.id); announce(t('moved', c.name, t('st_' + c.stage))) }
+}
+function go(c) { startSend(c); renderBoard(); flash(c.id); toastInfo(t('started', c.name)); announce(t('started', c.name)); if (D.id === c.id) { D.step = 4; renderDrawer() } }
+function schedule(c, at) { c.stage = 'scheduled'; c.scheduledAt = parseIst(at); c.when = { mode: 'schedule', at }; renderBoard(); flash(c.id); toastInfo(t('scheduledToast', c.name, fmtIst(c.scheduledAt))) }
+
+/* ---------- drag and drop (pointer events: mouse drags the card, touch drags the grip) ---------- */
+let drag = null, suppressClick = false
+const board = $('#board')
+board.addEventListener('pointerdown', e => {
+  const card = e.target.closest('.card'); if (!card || e.button !== 0) return
+  const grip = e.target.closest('[data-grip]')
+  if (!grip && e.target.closest('[data-act="menu"]')) return
+  if (e.pointerType !== 'mouse' && !grip) return
+  drag = { id: card.dataset.id, card, x0: e.clientX, y0: e.clientY, started: false }
+  if (grip) e.preventDefault()
+})
+window.addEventListener('pointermove', e => {
+  if (!drag) return
+  if (!drag.started) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return
+    const r = drag.card.getBoundingClientRect()
+    drag.started = true; drag.dx = e.clientX - r.left; drag.dy = e.clientY - r.top
+    drag.ghost = drag.card.cloneNode(true); drag.ghost.classList.add('dragghost'); drag.ghost.style.width = r.width + 'px'
+    document.body.append(drag.ghost); drag.card.classList.add('dragging'); closeMenu()
+  }
+  drag.ghost.style.left = (e.clientX - drag.dx) + 'px'; drag.ghost.style.top = (e.clientY - drag.dy) + 'px'
+  const br = board.getBoundingClientRect()
+  if (e.clientX > br.right - 40) board.scrollLeft += 14; else if (e.clientX < br.left + 40) board.scrollLeft -= 14
+  const col = document.elementFromPoint(e.clientX, e.clientY)?.closest('.col')
+  $$('.col').forEach(x => { if (x !== col) x.classList.remove('over', 'nope') })
+  if (col) {
+    const c = byId(drag.id), m = canMove(c, col.dataset.stage)
+    col.classList.toggle('over', m.ok); col.classList.toggle('nope', !m.ok && !m.same)
+    const note = $('.drop-note', col)
+    note.textContent = m.ok ? dropHint(c, col.dataset.stage) : (m.reason || '')
+  }
+  drag.col = col
+})
+function dropHint(c, to) {
+  if (to === 'approve') return S.lang === 'tr' ? 'Bırak: kontrol listesi açılır' : 'Drop: the checklist opens'
+  if (to === 'sending') return c.approved ? (S.lang === 'tr' ? 'Bırak: hemen gönderilir' : 'Drop: sends right away') : (S.lang === 'tr' ? 'Bırak: önce onay listesi' : 'Drop: checklist first')
+  if (to === 'scheduled') return S.lang === 'tr' ? 'Bırak: saat seç' : 'Drop: pick a time'
+  return S.lang === 'tr' ? 'Bırak: buraya taşı' : 'Drop to move here'
+}
+function endDrag(e) {
+  if (!drag) return
+  const d = drag; drag = null
+  if (!d.started) return
+  suppressClick = true; setTimeout(() => suppressClick = false, 0)
+  d.ghost.remove(); d.card.classList.remove('dragging')
+  $$('.col').forEach(x => x.classList.remove('over', 'nope'))
+  if (d.col && e.type === 'pointerup') moveCard(byId(d.id), d.col.dataset.stage)
+}
+window.addEventListener('pointerup', endDrag)
+window.addEventListener('pointercancel', endDrag)
+const byId = id => camps.find(c => c.id === id)
+
+/* ---------- card menu ---------- */
+let menuEl = null
+function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null } }
+function openMenu(c, btn) {
+  closeMenu()
+  const delOk = EDIT.includes(c.stage) || c.stage === 'done'
+  menuEl = document.createElement('div'); menuEl.className = 'menu'; menuEl.setAttribute('role', 'menu')
+  menuEl.innerHTML = `<button role="menuitem" data-m="open">${ic('pen')}${t('open')}</button>
+    <button role="menuitem" data-m="dup">${ic('copy')}${t('dup')}</button>
+    <button role="menuitem" data-m="del" ${delOk ? '' : 'disabled'} style="${delOk ? 'color:var(--bad)' : ''}">${ic('trash')}${t('del')}</button>
+    ${delOk ? '' : `<div class="why">${t('delWhy')}</div>`}
+    <hr><label>${ic('move')}<span class="sr">${t('moveTo')}</span><select data-m="move" aria-label="${t('moveTo')}"><option value="">${t('moveTo')}</option>${STAGES.filter(s => canMove(c, s).ok).map(s => `<option value="${s}">${t('st_' + s)}</option>`).join('')}</select></label>`
+  document.body.append(menuEl)
+  const r = btn.getBoundingClientRect()
+  menuEl.style.top = Math.min(r.bottom + 4, innerHeight - menuEl.offsetHeight - 8) + 'px'
+  menuEl.style.left = Math.max(8, Math.min(r.right - 240, innerWidth - 248)) + 'px'
+  menuEl.querySelector('button').focus()
+  menuEl.addEventListener('click', async e => {
+    const b = e.target.closest('button[data-m]'); if (!b) return
+    closeMenu()
+    if (b.dataset.m === 'open') openDrawer(c.id)
+    if (b.dataset.m === 'dup') duplicate(c)
+    if (b.dataset.m === 'del' && await confirmDlg(t('confirmDel'), `“${c.name}” · ${t('confirmDelBody')}`, t('delYes'), true)) { camps.splice(camps.indexOf(c), 1); renderBoard(); toastInfo(t('deleted')) }
+  })
+  menuEl.addEventListener('change', e => { if (e.target.dataset.m === 'move' && e.target.value) { const to = e.target.value; closeMenu(); moveCard(c, to) } })
+  menuEl.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); btn.focus() } })
+}
+function duplicate(c) {
+  const n = mk({ name: c.name + t('copySuffix'), brief: c.brief, stage: 'draft', channels: [...c.channels], rule: structuredClone(c.rule), content: structuredClone(c.content), ab: structuredClone(c.ab) })
+  camps.push(n); renderBoard(); flash(n.id); toastInfo(t('duplicated'))
+}
+document.addEventListener('click', e => {
+  if (menuEl && !menuEl.contains(e.target) && !e.target.closest('[data-act="menu"]')) closeMenu()
+  const a = e.target.closest('[data-act]'); if (!a) {
+    const card = e.target.closest('#board .card'); if (card && !suppressClick) openDrawer(card.dataset.id)
+    return
+  }
+  if (suppressClick) return
+  const act = a.dataset.act
+  if (act === 'open') openDrawer(a.dataset.id)
+  if (act === 'menu') { const c = byId(a.dataset.id); menuEl ? closeMenu() : openMenu(c, a) }
+  if (act === 'new') { const c = mk({ name: t('newName') }); camps.unshift(c); renderBoard(); openDrawer(c.id) }
+  if (act === 'jump') $(`.col[data-stage="${a.dataset.stage}"]`).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', inline: 'start', block: 'nearest' })
+  if (act === 'lang') { S.lang = a.dataset.lang; document.documentElement.lang = S.lang; renderAll() }
+})
+
+/* ---------- dialogs ---------- */
+const dlg = $('#dlg')
+function confirmDlg(title, body, yes, danger) {
+  return new Promise(res => {
+    dlg.innerHTML = `<div class="dlg-h"><h2>${esc(title)}</h2></div><div class="dlg-b"><p style="margin:0">${esc(body)}</p></div>
+      <div class="dlg-f"><button class="btn" data-r="0">${t('keep')}</button><button class="btn ${danger ? 'danger' : 'primary'}" data-r="1">${esc(yes)}</button></div>`
+    dlg.onclick = e => { const b = e.target.closest('[data-r]'); if (b) { dlg.close(); res(b.dataset.r === '1') } }
+    dlg.onclose = () => res(false)
+    dlg.showModal(); $('[data-r="0"]', dlg).focus()
+  })
+}
+function checks(c, opts = {}) {
+  const a = audience(c), out = []
+  const chOk = c.channels.length && c.channels.every(k => a[k] > 0)
+  out.push({ k: 'aud', step: 1, ok: a.n > 0 && chOk, d: a.n > 0 && chOk ? audLine(c) : t('emptyAud') })
+  const need = [...(c.channels.includes('sms') ? ['sms'] : []), ...(c.channels.includes('email') ? ['subject', 'body'] : [])]
+  const miss = []; for (const l of ['tr', 'en']) for (const f of need) if (!c.content[l][f].trim()) miss.push(`${l.toUpperCase()} ${f === 'sms' ? 'SMS' : f === 'subject' ? t('subjLabel') : t('bodyLabel')}`)
+  out.push({ k: 'lang', step: 2, ok: !miss.length, d: miss.length ? `${t('missing')} ${miss.join(', ')}` : 'TR · EN' })
+  if (c.channels.includes('sms')) {
+    const d = ['tr', 'en'].map(l => { const s = c.content[l].sms, n = expandedLen(s, a.longest), e = encoding(longestFill(s, a.longest)); return { l, n, seg: e.seg, ok: n <= MAX.sms && !phBad(s) && s.trim() } })
+    out.push({ k: 'sms', step: 2, ok: d.every(x => x.ok), d: d.map(x => `${x.l.toUpperCase()} ${x.n}/160 · ${x.seg} ${t('parts')}`).join(' — ') })
+  }
+  if (c.channels.includes('email')) {
+    const d = ['tr', 'en'].map(l => { const x = c.content[l]; return { l, s: expandedLen(x.subject, a.longest), b: expandedLen(x.body, a.longest), ok: x.subject.trim() && x.body.trim() && expandedLen(x.subject, a.longest) <= 80 && expandedLen(x.body, a.longest) <= 5000 && !phBad(x.subject) && !phBad(x.body) } })
+    out.push({ k: 'mail', step: 2, ok: d.every(x => x.ok), d: d.map(x => `${x.l.toUpperCase()} ${x.s}/80 · ${nf(x.b)}/5.000`).join(' — ') })
+  }
+  if (c.ab.on) {
+    const f = abField(c.ab.el), ok = ['tr', 'en'].every(l => c.ab.b[l].trim() && c.ab.b[l].trim() !== c.content[l][f].trim() && !phBad(c.ab.b[l]) && abLenOk(c, l, a))
+    const chOk2 = c.ab.el === 'sms_body' ? c.channels.includes('sms') : c.channels.includes('email')
+    out.push({ k: 'ab', step: 2, ok: ok && chOk2, d: t('el_' + c.ab.el) })
+  }
+  if (opts.when === 'schedule') { const ok = whenOk(c.when.at); out.push({ k: 'when', step: 3, ok, d: ok ? fmtIst(parseIst(c.when.at)) + ' · İstanbul' : t('whenErr') }) }
+  return out
+}
+const abField = el => el === 'sms_body' ? 'sms' : el === 'email_subject' ? 'subject' : 'body'
+function abLenOk(c, l, a) { const f = abField(c.ab.el), n = expandedLen(c.ab.b[l], a.longest); return n <= MAX[f] }
+const whenOk = v => { const ms = parseIst(v) - Date.now(); return Number.isFinite(ms) && ms >= 60000 && ms <= 30 * 86400000 }
+const audLine = c => { const a = audience(c); return `${nf(a.n)} ${t('people')}` + (c.channels.includes('sms') ? ` · SMS ${nf(a.sms)}` : '') + (c.channels.includes('email') ? ` · ${t('email')} ${nf(a.email)}` : '') }
+function checkList(c, opts) {
+  return `<ul class="checks">${checks(c, opts).map(x => `<li class="${x.ok ? 'ok' : 'no'}"><span class="st">${ic(x.ok ? 'check' : 'alert')}</span><span class="t"><b>${t('k_' + x.k)}</b><span>${esc(x.d)}</span></span>${x.ok ? '' : `<button class="btn sm" data-fix="${x.step}">${t('fix')}</button>`}</li>`).join('')}</ul>`
+}
+function checklistDlg(c, target) {
+  if (target === 'scheduled') { c.when.mode = 'schedule'; if (!c.when.at) c.when.at = defaultAt() }
+  const draw = () => {
+    const opts = target === 'scheduled' ? { when: 'schedule' } : {}
+    const all = checks(c, opts).every(x => x.ok) && c._seen
+    const label = target === 'approve' ? t('approve') : target === 'scheduled' ? t('approveSched') : t('approveNow')
+    dlg.innerHTML = `<div class="dlg-h"><h2>${t('chkTitle')}</h2><p class="help" style="margin:4px 0 0">${esc(c.name)} · ${t('chkHelp')}</p></div>
+      <div class="dlg-b">${checkList(c, opts)}
+        ${target === 'scheduled' ? `<label class="field" style="margin-top:14px"><span>${t('schedule')}</span><input class="input" type="datetime-local" data-at value="${esc(c.when.at)}" min="${istStr(Date.now() + 60000)}" max="${istStr(Date.now() + 30 * 86400000)}" aria-describedby="ist-h"><span class="help" id="ist-h">${t('istTime')}</span></label>` : ''}
+        <label class="toggle" style="margin-top:12px"><input type="checkbox" data-seen ${c._seen ? 'checked' : ''}>${t('k_seen')}</label>
+        ${target === 'approve' ? `<p class="help">${t('afterApprove')}</p>` : ''}
+      </div>
+      <div class="dlg-f"><button class="btn" data-r="0">${t('cancel')}</button><button class="btn primary" data-r="1" ${all ? '' : 'disabled'}>${ic(target === 'sending' ? 'send' : target === 'scheduled' ? 'cal' : 'check')}${label}</button></div>`
+  }
+  draw()
+  dlg.onclick = e => {
+    const fx = e.target.closest('[data-fix]'); if (fx) { dlg.close(); openDrawer(c.id, +fx.dataset.fix); return }
+    const b = e.target.closest('[data-r]'); if (!b) return
+    dlg.close()
+    if (b.dataset.r !== '1') return
+    c.approved = true
+    if (target === 'approve') { c.stage = 'approve'; renderBoard(); flash(c.id); announce(t('approved')) }
+    if (target === 'sending') go(c)
+    if (target === 'scheduled') schedule(c, c.when.at)
+  }
+  dlg.oninput = e => {
+    if (e.target.matches('[data-seen]')) { c._seen = e.target.checked; draw(); $('[data-seen]', dlg).focus() }
+    if (e.target.matches('[data-at]')) { c.when.at = e.target.value; const pos = e.target.value; draw(); const i = $('[data-at]', dlg); i.focus(); i.value = pos }
+  }
+  dlg.onclose = null
+  dlg.showModal()
+}
+
+/* ---------- drawer (composer) ---------- */
+const D = { id: null, step: 0, lang: 'tr', showB: false, gen: false }
+const readOnly = c => !EDIT.includes(c.stage)
+function openDrawer(id, step) {
+  const c = byId(id); if (!c) return
+  const s = step ?? (c.stage === 'sending' || c.stage === 'done' ? 4 : c.stage === 'scheduled' ? 3 : Math.max(0, EDIT.indexOf(c.stage)))
+  location.hash = `#/c/${id}/${s}`
+}
+function closeDrawer() { if (location.hash !== '#/' && location.hash) location.hash = '#/'; else route() }
+function route() {
+  const m = location.hash.match(/^#\/c\/(c\d+)\/(\d)$/)
+  const c = m && byId(m[1])
+  if (!c) {
+    const was = D.id; D.id = null; $('#drawerRoot').innerHTML = ''; $('#main').inert = false
+    if (was) { const b = $(`.card[data-id="${was}"] .card-title`); b && b.focus() }
+    return
+  }
+  const fresh = D.id !== c.id
+  D.id = c.id; D.step = +m[2]; if (fresh) { D.lang = 'tr'; D.showB = false }
+  $('#main').inert = true
+  renderDrawer(fresh)
+}
+window.addEventListener('hashchange', route)
+const stepKeys = c => ['s_brief', 's_audience', 's_draft', 's_approve', c.stage === 'done' ? 's_results' : 's_live']
+function renderDrawer(focusHead) {
+  const c = byId(D.id); if (!c) return
+  const keys = stepKeys(c), ro = readOnly(c), liveOk = c.stage === 'sending' || c.stage === 'done'
+  const cur = EDIT.includes(c.stage) ? EDIT.indexOf(c.stage) : 4
+  const lock = ro ? `<div class="lock">${ic('alert')}<span>${t('locked_' + c.stage)}</span>${c.stage === 'scheduled' ? `<button class="btn sm" data-d="cancelSched">${t('cancelSched')}</button><button class="btn sm primary" data-d="sendNow">${ic('send')}${t('sendNowInstead')}</button>` : c.stage === 'done' ? `<button class="btn sm" data-d="dup">${ic('copy')}${t('dup')}</button>` : ''}</div>` : ''
+  $('#drawerRoot').innerHTML = `<div class="scrim" data-d="close"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title">
+    <div class="d-head">
+      <button class="btn ghost" data-d="close">${ic('back')}${t('d_back')}</button>
+      <label class="sr" for="d-title">${t('name')}</label>
+      <input id="d-title" value="${esc(c.name)}" ${ro ? 'disabled' : ''} data-f="name" tabindex="-1">
+    </div>
+    <nav class="stepper" aria-label="Composer">${keys.map((k, i) => `<button data-step="${i}" ${i === D.step ? 'aria-current="step"' : ''} class="${i < cur ? 'done' : ''}" ${i === 4 && !liveOk ? 'disabled style="opacity:.5"' : ''}><span class="n">${i < cur && i < 4 ? ic('check') : i + 1}</span>${t(k)}</button>`).join('')}</nav>
+    <div class="d-body" id="dbody">${lock}${[stepBrief, stepAudience, stepDraft, stepApprove, stepLive][D.step](c, ro)}</div>
+    <div class="d-foot"><span class="grow" id="dfoot">${audLine(c)}</span>
+      ${D.step > 0 ? `<button class="btn" data-step="${D.step - 1}">${t('d_prev')}</button>` : ''}
+      ${D.step < 3 ? `<button class="btn primary" data-step="${D.step + 1}">${t('d_next')}: ${t(keys[D.step + 1])}${ic('right')}</button>` : ''}
+    </div>
+  </aside>`
+  if (focusHead) $('#d-title').focus()
+}
+const drawerRoot = $('#drawerRoot')
+drawerRoot.addEventListener('keydown', e => { if (e.key === 'Escape' && !dlg.open) closeDrawer() })
+drawerRoot.addEventListener('click', async e => {
+  const c = byId(D.id); if (!c) return
+  const st = e.target.closest('[data-step]'); if (st && !st.disabled) { const s = +st.dataset.step; if (!readOnly(c) && s < 4 && EDIT.indexOf(c.stage) < s) { c.stage = EDIT[s]; renderBoard() } location.hash = `#/c/${c.id}/${s}`; return }
+  const d = e.target.closest('[data-d]')?.dataset.d
+  if (d === 'close') return closeDrawer()
+  if (d === 'sample') { c.brief = SAMPLE_BRIEF; renderDrawer(); return }
+  if (d === 'gen') return generate(c)
+  if (d === 'cancelSched') { if (await confirmDlg(t('confirmCancel'), t('confirmCancelBody'), t('cancelSched'))) { c.stage = 'approve'; c.scheduledAt = 0; renderBoard(); renderDrawer() } return }
+  if (d === 'sendNow') { go(c); return }
+  if (d === 'dup') { duplicate(c); closeDrawer(); return }
+  if (d === 'addcond') { const ty = e.target.closest('[data-ty]').dataset.ty; c.rule.push(ty === 'city' ? { type: 'city', values: [] } : ty === 'age' ? { type: 'age', op: 'between', a: 25, b: 40 } : ty === 'lang' ? { type: 'lang', value: 'tr' } : { type: 'event', did: true, event: 'cart_add', days: 30 }); audChanged(c, true); return }
+  if (d === 'rm') { c.rule.splice(+e.target.closest('[data-ci]').dataset.ci, 1); audChanged(c, true); return }
+  if (d === 'city') { const b = e.target.closest('[data-city]'), cond = c.rule[+b.closest('[data-ci]').dataset.ci], v = b.dataset.city; cond.values = cond.values.includes(v) ? cond.values.filter(x => x !== v) : [...cond.values, v]; b.setAttribute('aria-pressed', cond.values.includes(v)); audChanged(c); return }
+  if (d === 'ctab') { D.lang = e.target.closest('[data-l]').dataset.l; renderDrawer(); $(`[data-d="ctab"][data-l="${D.lang}"]`).focus(); return }
+  if (d === 'ph') { const ta = $(`#${e.target.closest('[data-for]').dataset.for}`); const tok = e.target.closest('[data-tok]').dataset.tok; const p = ta.selectionStart ?? ta.value.length; ta.setRangeText(tok, p, ta.selectionEnd ?? p, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); return }
+  if (d === 'showB') { D.showB = !D.showB; renderDrawer(); return }
+  if (d === 'fix') { location.hash = `#/c/${c.id}/${e.target.closest('[data-d]').dataset.s}`; return }
+  if (d === 'approveOnly' || d === 'approveGo') {
+    c.approved = true
+    if (d === 'approveOnly') { c.stage = 'approve'; renderBoard(); renderDrawer(); toastInfo(t('approved') + ' · ' + c.name); return }
+    if (c.when.mode === 'now') { closeDrawer(); go(c) } else { closeDrawer(); schedule(c, c.when.at) }
+  }
+})
+drawerRoot.addEventListener('input', e => {
+  const c = byId(D.id); if (!c || readOnly(c)) return
+  const f = e.target.dataset.f; if (!f) return
+  const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value
+  if (f === 'name') { c.name = v; renderBoard(); return }
+  if (f === 'brief') { c.brief = v; return }
+  if (f.startsWith('ch-')) { const k = f.slice(3); c.channels = v ? [...new Set([...c.channels, k])].sort().reverse() : c.channels.filter(x => x !== k); audChanged(c); return }
+  if (f.startsWith('cond.')) { const [, i, key] = f.split('.'); const cond = c.rule[+i]; cond[key] = key === 'did' ? v === '1' : v; audChanged(c, key === 'op'); return }
+  if (f.startsWith('ct.')) { const key = f.slice(3); c.content[D.lang][key] = v; patchDraft(c); return }
+  if (f === 'ab.on') { c.ab.on = v; renderDrawer(); renderBoard(); return }
+  if (f === 'ab.el') { c.ab.el = v; c.ab.b = { tr: c.content.tr[abField(v)], en: c.content.en[abField(v)] }; renderDrawer(); return }
+  if (f === 'ab.b') { c.ab.b[D.lang] = v; patchDraft(c); return }
+  if (f === 'prevU') { D.prevU = +v; patchDraft(c); return }
+  if (f === 'seen') { c._seen = v; patchApprove(c); return }
+  if (f === 'when') { c.when.mode = v; if (v === 'schedule' && !c.when.at) c.when.at = defaultAt(); renderDrawer(); return }
+  if (f === 'at') { c.when.at = v; patchApprove(c); return }
+})
+function audChanged(c, rebuild) {
+  if (rebuild) { const y = $('#dbody').scrollTop; renderDrawer(); $('#dbody').scrollTop = y }
+  else { $('#audres').innerHTML = audResult(c); $$('.cond').forEach((el, i) => { const ok = condValid(c.rule[i]); el.classList.toggle('invalid', !ok); const er = $('.cerr', el); if (er) er.hidden = ok }) }
+  $('#dfoot').textContent = audLine(c)
+  renderBoard()
+}
+
+/* step 1: brief */
+function stepBrief(c, ro) {
+  return `<div class="two"><div>
+    <label class="field"><span>${t('briefLabel')}</span>
+      <textarea class="input" rows="6" data-f="brief" placeholder="${esc(t('briefPh'))}" ${ro ? 'disabled' : ''} aria-describedby="bh">${esc(c.brief)}</textarea>
+      <span class="help" id="bh">${t('briefHelp')}</span></label>
+    ${ro ? '' : `<div class="row"><button class="btn primary" data-d="gen" ${D.gen ? 'disabled' : ''}>${ic('pen')}${D.gen ? t('genning') : t('gen')}</button><button class="btn" data-d="sample">${t('useSample')}</button></div>`}
+    <p class="help" style="margin-top:12px">${t('genNote')}</p>
+  </div>
+  <div class="panel"><h3>${t('s_audience')}</h3><p class="help">${c.rule.length ? ruleText(c) : '—'}</p><h3 style="margin-top:12px">${t('smsLabel')} · TR</h3><p class="help" style="white-space:pre-wrap">${esc(c.content.tr.sms) || '—'}</p></div></div>`
+}
+function ruleText(c) {
+  return c.rule.map(x => x.type === 'city' ? `${t('c_city')}: ${x.values.join(', ') || '—'}` : x.type === 'age' ? `${t('c_age')} ${x.op === 'between' ? `${x.a}–${x.b}` : x.op === 'gte' ? '≥ ' + x.a : '≤ ' + x.b}` : x.type === 'lang' ? `${t('c_lang')}: ${t('lang_' + x.value)}` : `${x.did ? t('did') : t('didnot')} ${t('ev_' + x.event)} · ${t('lastN')} ${x.days} ${t('days')}`).map(esc).join(` <b>${t('and').toUpperCase()}</b> `)
+}
+/* Mock Claude: reads the brief, returns a rule from the whitelisted fields and both languages of copy. */
+function parseBrief(text) {
+  const s = text.toLocaleLowerCase('tr'), rule = []
+  const cities = CITIES.filter(ct => s.includes(ct.toLocaleLowerCase('tr')) || s.includes(ascii(ct)))
+  if (cities.length) rule.push({ type: 'city', values: cities })
+  const dm = s.match(/(\d{1,3})\s*(gün|gun|day)/), days = dm ? Math.min(365, Math.max(1, +dm[1])) : 30
+  const age = s.match(/(\d{2})\s*[-–]\s*(\d{2})/); if (age) rule.push({ type: 'age', op: 'between', a: Math.max(18, +age[1]), b: Math.min(70, +age[2]) })
+  if (/sepet|cart/.test(s)) rule.push({ type: 'event', did: true, event: 'cart_add', days })
+  if (/görüntüle|baktı|viewed|view/.test(s)) rule.push({ type: 'event', did: true, event: 'product_view', days })
+  if (/alışveriş yapmayan|satın almayan|almayan|did ?n.?t (buy|purchase)|not buy|no purchase/.test(s)) rule.push({ type: 'event', did: false, event: 'purchase', days })
+  else if (/alışveriş yapan|satın alan|bought|purchased/.test(s)) rule.push({ type: 'event', did: true, event: 'purchase', days })
+  if (/ingilizce konuşan|english speakers/.test(s)) rule.push({ type: 'lang', value: 'en' })
+  const pm = s.match(/%\s*(\d{1,2})|(\d{1,2})\s*%/), disc = pm ? +(pm[1] || pm[2]) : 0
+  const cart = /sepet|cart/.test(s)
+  const p = cart ? { ...CART, disc, code: disc ? 'SEPET' + disc : 'SEPET', trSubj: `sepetin seni bekliyor${disc ? `: %${disc} indirim` : ''}`, enSubj: `your cart is waiting${disc ? `: ${disc}% off` : ''}` }
+    : { disc, code: disc ? 'FIRSAT' + disc : 'FIRSAT', trHook: 'sana özel bir fırsat ayırdık', enHook: 'we saved an offer for you', trSubj: 'sana özel bir fırsat', enSubj: 'an offer saved for you', trBody: `Bu hafta {{city}} için${disc ? ` %${disc} indirim` : ' özel fiyatlar'} var.`, enBody: `This week there is${disc ? ` ${disc}% off` : ' a special price'} for {{city}}.` }
+  if (cart && disc) { p.trBody = `Sepetine eklediğin ürünler hâlâ orada. Bu hafta {{city}} adresine gelen siparişlerde %${disc} indirim var.`; p.enBody = `The items you added are still in your cart. This week orders delivered in {{city}} are ${disc}% off.` }
+  const where = cities.length ? cities.slice(0, 2).join(', ') : (S.lang === 'tr' ? 'tüm Türkiye' : 'all Türkiye')
+  return { rule, content: copyFrom(p), name: `${cart ? (S.lang === 'tr' ? 'Sepet hatırlatma' : 'Cart reminder') : (S.lang === 'tr' ? 'Fırsat duyurusu' : 'Offer')} · ${where}` }
+}
+function generate(c) {
+  if (!c.brief.trim()) { $('[data-f="brief"]').focus(); $('[data-f="brief"]').setAttribute('aria-invalid', 'true'); return }
+  D.gen = true; renderDrawer()
+  const out = parseBrief(c.brief)
+  setTimeout(() => {
+    D.gen = false; c.rule = out.rule; c.content = out.content
+    if (!c.name || c.name === T.tr.newName || c.name === T.en.newName) c.name = out.name
+    if (c.stage === 'brief') c.stage = 'audience'
+    renderBoard(); toastInfo(t('genDone')); announce(t('genDone'))
+    if (D.id === c.id) location.hash = `#/c/${c.id}/1`
+  }, 1100)
+}
+
+/* step 2: audience */
+function condHTML(x, i, ro) {
+  const dis = ro ? 'disabled' : ''
+  let inner = ''
+  if (x.type === 'city') inner = `<div class="chips" role="group" aria-label="${t('c_city')}">${CITIES.map(ct => `<button class="chip" data-d="city" data-city="${ct}" aria-pressed="${x.values.includes(ct)}" ${dis}>${ct}</button>`).join('')}</div><p class="help" style="margin:8px 0 0">${t('cityHelp')}</p>`
+  if (x.type === 'age') inner = `<div class="row"><select class="input" data-f="cond.${i}.op" aria-label="${t('c_age')}" ${dis}>${['gte', 'lte', 'between'].map(o => `<option value="${o}" ${x.op === o ? 'selected' : ''}>${t(o)}</option>`).join('')}</select>
+    ${x.op !== 'lte' ? `<input class="input" type="number" min="18" max="70" value="${x.a}" data-f="cond.${i}.a" aria-label="${t('c_age')} min" ${dis}>` : ''}${x.op === 'between' ? `<span>–</span>` : ''}${x.op !== 'gte' ? `<input class="input" type="number" min="18" max="70" value="${x.b}" data-f="cond.${i}.b" aria-label="${t('c_age')} max" ${dis}>` : ''}</div><p class="err cerr" ${condValid(x) ? 'hidden' : ''}>${t('ageErr')} ${t('condSkipped')}</p>`
+  if (x.type === 'lang') inner = `<div class="radios">${['tr', 'en'].map(l => `<label><input type="radio" name="lang${i}" value="${l}" data-f="cond.${i}.value" ${x.value === l ? 'checked' : ''} ${dis}>${t('lang_' + l)}</label>`).join('')}</div>`
+  if (x.type === 'event') inner = `<div class="row"><select class="input" data-f="cond.${i}.did" aria-label="${t('did')} / ${t('didnot')}" ${dis}><option value="1" ${x.did ? 'selected' : ''}>${t('did')}</option><option value="0" ${x.did ? '' : 'selected'}>${t('didnot')}</option></select>
+    <select class="input" data-f="cond.${i}.event" aria-label="${t('c_event')}" ${dis}>${EVENTS.map(ev => `<option value="${ev}" ${x.event === ev ? 'selected' : ''}>${t('ev_' + ev)}</option>`).join('')}</select>
+    <span>${t('lastN')}</span><input class="input" type="number" min="1" max="365" value="${x.days}" data-f="cond.${i}.days" aria-label="${t('days')}" ${dis}><span>${t('days')}</span></div><p class="err cerr" ${condValid(x) ? 'hidden' : ''}>${t('daysErr')} ${t('condSkipped')}</p>`
+  return `<div class="cond ${condValid(x) ? '' : 'invalid'}" data-ci="${i}"><div class="cond-h">${i ? `<span class="and">${t('and').toUpperCase()}</span>` : ''}${t('c_' + x.type)}${ro ? '' : `<button class="iconbtn" data-d="rm" aria-label="${t('c_' + x.type)}: ${t('del')}">${ic('x')}</button>`}</div>${inner}</div>`
+}
+function audResult(c) {
+  const a = audience(c), max = Math.max(1, a.n)
+  const sample = a.users.slice(0, 8)
+  return `<div class="panel"><div class="big num">${nf(a.n)}</div><div style="font-weight:700;margin-top:4px">${t('matches')}</div>
+    <div class="chanbars">${['sms', 'email'].map(k => { const on = c.channels.includes(k), v = on ? a[k] : 0; return `<div class="chanbar ${on ? '' : 'off'}"><span>${k === 'sms' ? 'SMS' : t('email')}</span><span class="track"><i style="width:${(v / max * 100).toFixed(1)}%"></i></span><b class="num">${on ? nf(v) : '—'}</b></div>` }).join('')}</div>
+    <p class="help" style="margin-top:10px">${t('chHelp')}</p></div>
+    <div class="panel"><h3>${t('sample')}</h3>${a.n ? `<table class="people"><thead><tr><th>${t('nameCol')}</th><th>${t('cityCol')}</th><th>SMS</th><th>${t('email')}</th></tr></thead><tbody>${sample.map(u => `<tr><td>${esc(u.first)} ${esc(u.last)} <span class="num" style="color:var(--ink-3);font-size:12.5px">${u.age} · ${u.lang.toUpperCase()}</span></td><td>${u.city}</td><td class="${u.sms ? 'yes' : 'no'}">${u.sms ? t('yes') : t('no')}</td><td class="${u.email ? 'yes' : 'no'}">${u.email ? t('yes') : t('no')}</td></tr>`).join('')}</tbody></table>` : `<p class="help">${t('noMatch')}</p>`}</div>`
+}
+function stepAudience(c, ro) {
+  return `<div class="two"><div>
+    <h3>${t('channels')}</h3><div class="radios" style="margin-bottom:16px">${['sms', 'email'].map(k => `<label><input type="checkbox" data-f="ch-${k}" ${c.channels.includes(k) ? 'checked' : ''} ${ro ? 'disabled' : ''}>${ic(k === 'sms' ? 'sms' : 'mail')}${k === 'sms' ? 'SMS' : t('email')}</label>`).join('')}</div>
+    <h3>${t('condsTitle')}</h3><p class="help">${t('condsHelp')}</p>
+    ${c.rule.map((x, i) => condHTML(x, i, ro)).join('')}
+    ${ro ? '' : `<div class="addrow">${['city', 'age', 'lang', 'event'].map(ty => `<button class="btn sm" data-d="addcond" data-ty="${ty}">${ic('plus')}${t('c_' + ty)}</button>`).join('')}</div>`}
+  </div><div class="stack" id="audres">${audResult(c)}</div></div>`
+}
+
+/* step 3: draft, previews, A/B */
+function meter(c, key, text) {
+  const a = audience(c), n = expandedLen(text, a.longest), max = MAX[key], bad = phBad(text)
+  let h = `<span class="${n > max ? 'bad' : ''}"><span class="num">${nf(n)}</span>/${nf(max)} ${t('chars')}${n > max ? ` · ${n - max} ${t('tooLong')}` : ''}</span>`
+  if (key === 'sms') { const e = encoding(longestFill(text, a.longest)); h += `<span>${e.enc === 'UCS-2' ? t('ucs') : t('gsm')}</span><span><b class="num">${e.seg}</b> ${t('parts')}</span>` }
+  if (/\{\{/.test(text)) h += `<span>${t('measured')} (${a.longest.first_name}/${a.longest.city})</span>`
+  if (bad) h += `<span class="bad">${t('badPh')}</span>`
+  return h
+}
+function previewUser(c) {
+  const a = audience(c), pool = a.users.filter(u => u.lang === D.lang).slice(0, 6)
+  const ayse = { first: 'Ayşe', last: 'Kaya', city: 'İstanbul' }
+  return pool.length ? pool[Math.min(D.prevU || 0, pool.length - 1)] : ayse
+}
+function variantText(c, field, lang) { return (c.ab.on && D.showB && abField(c.ab.el) === field) ? c.ab.b[lang] : c.content[lang][field] }
+function previews(c) {
+  const u = previewUser(c), l = D.lang
+  const sms = c.channels.includes('sms') ? `<div><div class="phone" aria-label="SMS ${t('preview')}"><div class="notch"></div><div class="from">${t('from')} · ${t('today')}</div><div class="bubble">${esc(fill(variantText(c, 'sms', l), u)) || '—'}</div></div></div>` : ''
+  const mail = c.channels.includes('email') ? `<div class="mail" aria-label="${t('email')} ${t('preview')}"><div class="mail-h">${t('inbox')} · ${esc(u.first)} &lt;${esc(u.mail || 'ayse.kaya@example.com')}&gt;<strong>${esc(fill(variantText(c, 'subject', l), u)) || '—'}</strong></div><div class="mail-b">${esc(fill(variantText(c, 'body', l), u))}</div></div>` : ''
+  return `<div class="prevgrid">${sms}${mail}</div>`
+}
+function stepDraft(c, ro) {
+  const x = c.content[D.lang], dis = ro ? 'disabled' : '', a = audience(c)
+  const pool = a.users.filter(u => u.lang === D.lang).slice(0, 6)
+  const ph = id => ro ? '' : `<div class="phs" data-for="${id}"><span class="help" style="margin:0;align-self:center">${t('insert')}</span><button data-d="ph" data-tok="{{first_name}}">{{first_name}}</button><button data-d="ph" data-tok="{{city}}">{{city}}</button></div>`
+  const abF = abField(c.ab.el)
+  return `<div class="tabs" role="tablist" aria-label="${t('contentTab')}">${['tr', 'en'].map(l => `<button role="tab" data-d="ctab" data-l="${l}" aria-selected="${D.lang === l}">${l === 'tr' ? 'Türkçe' : 'English'}</button>`).join('')}</div>
+  <div class="two"><div role="tabpanel">
+    ${c.channels.includes('sms') ? `<label class="field"><span>${t('smsLabel')}</span><textarea class="input" id="f-sms" rows="3" data-f="ct.sms" ${dis} aria-describedby="m-sms sh">${esc(x.sms)}</textarea></label><div class="meter" id="m-sms">${meter(c, 'sms', x.sms)}</div><p class="help" id="sh">${t('smsHelp')}</p>${ph('f-sms')}<div style="height:14px"></div>` : ''}
+    ${c.channels.includes('email') ? `<label class="field"><span>${t('subjLabel')}</span><input class="input" id="f-subject" data-f="ct.subject" value="${esc(x.subject)}" ${dis} aria-describedby="m-subject"></label><div class="meter" id="m-subject">${meter(c, 'subject', x.subject)}</div>${ph('f-subject')}<div style="height:14px"></div>
+    <label class="field"><span>${t('bodyLabel')}</span><textarea class="input" id="f-body" rows="7" data-f="ct.body" ${dis} aria-describedby="m-body">${esc(x.body)}</textarea></label><div class="meter" id="m-body">${meter(c, 'body', x.body)}</div>${ph('f-body')}` : ''}
+    <div class="abbox"><h3>${ic('ab')} ${t('abTitle')}</h3><label class="toggle"><input type="checkbox" data-f="ab.on" ${c.ab.on ? 'checked' : ''} ${dis}>${t('abOn')}</label><p class="help">${t('abHelp')}</p>
+      ${c.ab.on ? `<div class="radios" role="radiogroup" aria-label="${t('abTitle')}">${['sms_body', 'email_subject', 'email_body'].map(el => `<label><input type="radio" name="abel" value="${el}" data-f="ab.el" ${c.ab.el === el ? 'checked' : ''} ${dis}>${t('el_' + el)}</label>`).join('')}</div>
+      <label class="field" style="margin-top:12px"><span>${t('bText')} · ${t('el_' + c.ab.el)} · ${D.lang.toUpperCase()}</span>${abF === 'subject' ? `<input class="input" id="f-b" data-f="ab.b" value="${esc(c.ab.b[D.lang])}" ${dis}>` : `<textarea class="input" id="f-b" rows="${abF === 'body' ? 6 : 3}" data-f="ab.b" ${dis}>${esc(c.ab.b[D.lang])}</textarea>`}</label><div class="meter" id="m-b">${meter(c, abF, c.ab.b[D.lang])}</div>${ph('f-b')}` : ''}
+    </div>
+  </div>
+  <div class="stack"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${t('preview')}</h3>
+    ${pool.length ? `<label class="row" style="font-size:14px">${t('previewAs')} <select class="input" data-f="prevU" style="min-height:40px">${pool.map((u, i) => `<option value="${i}" ${(D.prevU || 0) === i ? 'selected' : ''}>${esc(u.first)}, ${u.city}</option>`).join('')}</select></label>` : ''}</div>
+    ${c.ab.on ? `<div class="seg" role="group" aria-label="${t('showVar')}"><button data-d="showB" aria-pressed="${!D.showB}">A</button><button data-d="showB" aria-pressed="${D.showB}">B</button></div>` : ''}
+    <div id="prev">${previews(c)}</div></div></div>`
+}
+function patchDraft(c) {
+  const x = c.content[D.lang]
+  for (const k of ['sms', 'subject', 'body']) { const m = $('#m-' + k); if (m) m.innerHTML = meter(c, k, x[k]) }
+  const mb = $('#m-b'); if (mb) mb.innerHTML = meter(c, abField(c.ab.el), c.ab.b[D.lang])
+  $('#prev').innerHTML = previews(c)
+}
+
+/* step 4: approve + schedule */
+function stepApprove(c, ro) {
+  const opts = c.when.mode === 'schedule' ? { when: 'schedule' } : {}
+  const all = checks(c, opts).every(x => x.ok) && c._seen
+  return `<div class="two"><div><h3>${t('chkTitle')}</h3><p class="help">${t('chkHelp')}</p><div id="chk">${checkList(c, opts).replaceAll('data-fix=', 'data-d="fix" data-s=')}</div>
+    <label class="toggle" style="margin-top:12px"><input type="checkbox" data-f="seen" ${c._seen ? 'checked' : ''} ${ro ? 'disabled' : ''}>${t('k_seen')}</label></div>
+  <div class="panel"><h3>${t('when')}</h3>
+    <div class="radios" style="margin:8px 0 12px">${['now', 'schedule'].map(m => `<label><input type="radio" name="when" value="${m}" data-f="when" ${c.when.mode === m ? 'checked' : ''} ${ro ? 'disabled' : ''}>${ic(m === 'now' ? 'send' : 'cal')}${t(m)}</label>`).join('')}</div>
+    ${c.when.mode === 'schedule' ? `<label class="field"><span>${t('schedule')}</span><input class="input" type="datetime-local" data-f="at" value="${esc(c.when.at)}" min="${istStr(Date.now() + 60000)}" max="${istStr(Date.now() + 30 * 86400000)}" ${ro ? 'disabled' : ''} aria-describedby="ist2"></label><p class="help" id="ist2">${t('istTime')}</p>` : ''}
+    <p class="help">${audLine(c)} · ${t('perCh')}</p>
+    ${ro ? '' : `<div class="row" style="margin-top:12px"><button class="btn primary" data-d="approveGo" id="goBtn" ${all ? '' : 'disabled'}>${ic(c.when.mode === 'now' ? 'send' : 'cal')}${c.when.mode === 'now' ? t('approveNow') : t('approveSched')}</button><button class="btn" data-d="approveOnly" id="okBtn" ${all ? '' : 'disabled'}>${t('approveOnly')}</button></div>`}
+  </div></div>`
+}
+function patchApprove(c) {
+  const opts = c.when.mode === 'schedule' ? { when: 'schedule' } : {}
+  $('#chk').innerHTML = checkList(c, opts).replaceAll('data-fix=', 'data-d="fix" data-s=')
+  const all = checks(c, opts).every(x => x.ok) && c._seen
+  for (const id of ['#goBtn', '#okBtn']) { const b = $(id); if (b) b.disabled = !all }
+}
+
+/* step 5: live send / results */
+function stepLive(c) {
+  if (c.stage === 'done') return results(c)
+  if (c.stage !== 'sending') return ''
+  const C = 2 * Math.PI * 58
+  return `<div class="livegrid">
+    <div class="panel"><div class="bigring"><svg viewBox="0 0 140 140" aria-hidden="true"><circle class="bg" cx="70" cy="70" r="58"/><circle class="fg" id="lv-ring" cx="70" cy="70" r="58" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${C}"/></svg><b id="lv-pct">0%</b></div>
+      <div class="kpis" id="lv-kpi"></div>
+      <p class="help" style="margin-top:12px" id="lv-rate"></p></div>
+    <div><h3>${t('phoneNow')}</h3><div class="phone"><div class="notch"></div><div class="from">${t('from')} · ${t('today')}</div><div id="lv-sms"></div></div></div>
+    <div class="stack"><div class="panel"><h3>${t('liveFeed')}</h3><ul class="feed" id="lv-feed"></ul></div>
+      ${c.channels.includes('email') ? `<div class="panel"><h3>${t('inboxNow')}</h3><ul class="inbox" id="lv-inbox"></ul></div>` : ''}</div>
+  </div>`
+}
+let lastSmsShown = null, lastInboxShown = null
+function patchLive(c) {
+  if (!$('#lv-ring')) return
+  const s = sendTotals(c), C = 2 * Math.PI * 58
+  $('#lv-ring').setAttribute('stroke-dashoffset', (C * (1 - s.p)).toFixed(1)); $('#lv-pct').textContent = Math.floor(s.p * 100) + '%'
+  $('#lv-kpi').innerHTML = [[t('delivered'), s.delivered], [t('queued'), s.total - s.done - s.retrying], [t('retrying'), s.retrying], [t('failed'), s.failed]].map(([k, v]) => `<div class="kpi"><span>${k}</span><b>${nf(Math.max(0, v))}</b></div>`).join('')
+  $('#lv-rate').innerHTML = `${t('rate')}: ${t('perCh')}. ${Object.entries(c.send.ch).map(([k, x]) => `${k === 'sms' ? 'SMS' : t('email')} <b class="num">${Math.round(x.rate || 0)}</b>/${S.lang === 'tr' ? 'sn' : 's'}`).join(' · ')}. ${t('dupes')}: <b class="num">0</b>`
+  const ls = c.send.lastSms
+  const slow = NOW() - (patchLive.at || 0) > 1300; if (slow) patchLive.at = NOW()
+  if (slow && ls && ls !== lastSmsShown) { lastSmsShown = ls; const txt = fill(c.ab.on && ls.i % 2 && c.ab.el === 'sms_body' ? c.ab.b[ls.u.lang] : c.content[ls.u.lang].sms, ls.u); $('#lv-sms').innerHTML = `<div class="bubble pop">${esc(txt)}</div><p class="help" style="text-align:center">${esc(ls.u.first)} ${esc(ls.u.last[0])}. · ${ls.u.phone.slice(0, 8)}…</p>` }
+  const ib = $('#lv-inbox'); if (slow && ib && c.send.inbox[0] !== lastInboxShown) { lastInboxShown = c.send.inbox[0]; ib.innerHTML = c.send.inbox.map(({ u, i }) => `<li><b>${esc(u.first)} ${esc(u.last)}</b><span>${esc(fill(c.ab.on && i % 2 && c.ab.el === 'email_subject' ? c.ab.b[u.lang] : c.content[u.lang].subject, u))}</span></li>`).join('') }
+  $('#lv-feed').innerHTML = c.send.feed.slice(0, 9).map(f => `<li class="${f.kind === 'ok' ? '' : f.kind}"><span class="d"></span>${esc(f.u.first)} ${esc(f.u.last[0])}. · ${f.k === 'sms' ? 'SMS' : t('email')} ${f.kind === 'ok' ? t('t_delivered') : f.kind === 'retry' ? `${f.code} · ${t('t_retry')} (${(f.wait / 1000).toLocaleString(S.lang)} s)` : `${f.code} · ${t('t_fail')}`}<time>${new Date(f.at).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul' })}</time></li>`).join('')
+}
+function results(c) {
+  const s = sendTotals(c), r = c.res
+  const ctrA = r.cA / Math.max(1, r.nA), ctrB = r.cB / Math.max(1, r.nB)
+  let verdict = `<div class="verdict flat">${t('v_none')}</div>`
+  if (c.ab.on) {
+    const p = (r.cA + r.cB) / Math.max(1, r.nA + r.nB), se = Math.sqrt(p * (1 - p) * (1 / Math.max(1, r.nA) + 1 / Math.max(1, r.nB))), z = se ? (ctrB - ctrA) / se : 0
+    verdict = Math.abs(z) >= 1.96 ? `<div class="verdict">${t('v_win', z > 0 ? 'B' : 'A')} ${pctS(Math.max(ctrA, ctrB))} vs ${pctS(Math.min(ctrA, ctrB))} · z = ${z.toFixed(2)}</div>` : `<div class="verdict flat">${t('v_flat')} z = ${z.toFixed(2)}</div>`
+  }
+  const mx = Math.max(ctrA, ctrB, .0001)
+  return `<div class="two"><div class="panel"><h3>${t('s_results')}</h3><div class="kpis" style="grid-template-columns:repeat(2,1fr)">${[[t('delivered'), s.delivered], [t('failed'), s.failed], [t('retries'), s.retries], [t('dupes'), 0]].map(([k, v]) => `<div class="kpi"><span>${k}</span><b>${nf(v)}</b></div>`).join('')}</div>
+    <p class="help" style="margin-top:12px">${audLine(c)}</p></div>
+    <div class="panel"><h3>${t('ctr')}${c.ab.on ? ' · ' + t('el_' + c.ab.el) : ''}</h3><div class="abres">
+      <div class="chanbar"><span>${t('variant')} A</span><span class="track"><i style="width:${(ctrA / mx * 100).toFixed(1)}%"></i></span><b class="num">${pctS(ctrA)}</b></div>
+      ${c.ab.on ? `<div class="chanbar"><span>${t('variant')} B</span><span class="track"><i style="width:${(ctrB / mx * 100).toFixed(1)}%"></i></span><b class="num">${pctS(ctrB)}</b></div><p class="help">A: ${nf(r.nA)} · B: ${nf(r.nB)} ${t('t_delivered')}</p>` : ''}
+    </div>${verdict}</div></div>`
+}
+
+/* ---------- loop ---------- */
+setInterval(() => {
+  let changed = false
+  for (const c of camps) {
+    if (c.stage === 'sending') tickSend(c)
+    if (c.stage === 'scheduled' && c.scheduledAt && Date.now() >= c.scheduledAt) { startSend(c); changed = true }
+  }
+  if (changed) renderBoard()
+  patchRings()
+  const dc = D.id && byId(D.id); if (dc && dc.stage === 'sending' && D.step === 4) patchLive(dc)
+}, 100)
+
+function renderAll() {
+  $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t))
+  $$('[data-act="new"]').forEach(b => b.innerHTML = ic('plus') + t('new'))
+  $$('[data-langsw]').forEach(g => g.innerHTML = ['tr', 'en'].map(l => `<button data-act="lang" data-lang="${l}" aria-pressed="${S.lang === l}">${l.toUpperCase()}</button>`).join(''))
+  document.title = t('brand')
+  renderBoard(); if (D.id) renderDrawer()
+}
+renderAll(); route()
+})()
+</script>
+<script src="notes.js" defer></script>
+</body>
+</html>

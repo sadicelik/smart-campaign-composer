@@ -1,0 +1,1930 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>20 · Enterprise console · Smart Campaign Composer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Fragment+Mono&display=swap" rel="stylesheet">
+<!-- Icons: paths copied from Lucide (ISC license, lucide.dev). -->
+<style>
+:root{
+  /* warm-grey neutrals + one accent: Iznik teal, the glaze of the tiles, chosen over the default blue/indigo */
+  --bg:#F5F4F1; --surface:#FFFFFF; --sunken:#EEECE8; --hover:#F2F0EC; --line:#E4E1DB; --line-2:#D1CDC5;
+  --text:#1E1C19; --text-2:#504C45; --text-3:#686359;
+  --accent:#0D6B66; --accent-h:#0A5853; --accent-weak:#E3F0EE; --accent-ink:#09504C;
+  --ok:#2E6A35; --ok-bg:#E6F1E4; --warn:#875200; --warn-bg:#FAF0DA; --err:#AE261C; --err-bg:#FBE9E6; --info:#45495F; --info-bg:#ECEDF1;
+  --r1:6px; --r2:10px; --r3:16px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+  --sh1:0 1px 2px rgba(30,28,25,.06);
+  --shpop:0 16px 40px -12px rgba(30,28,25,.28), 0 2px 6px rgba(30,28,25,.08);
+  --font:'Albert Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono:'Fragment Mono', ui-monospace, Menlo, monospace;
+  --side:236px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.5 var(--font);-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
+body{overflow-x:hidden}
+h1,h2,h3,h4,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mono{font-family:var(--mono);font-size:12.5px;letter-spacing:-.01em}
+.muted{color:var(--text-3)}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- shell */
+.shell{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:100vh;transition:grid-template-columns .2s ease}
+.shell.collapsed{--side:64px}
+.side{position:sticky;top:0;height:100vh;background:var(--sunken);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:var(--s3) var(--s2);gap:var(--s2);z-index:30;min-width:0}
+.ws{display:flex;align-items:center;gap:var(--s3);padding:var(--s2);border-radius:var(--r1);min-height:48px}
+.ws-logo{flex:none;width:32px;height:32px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;letter-spacing:-.02em}
+.ws-t{min-width:0}
+.ws-name{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-sub{font-size:12.5px;color:var(--text-3);white-space:nowrap}
+.nav{display:flex;flex-direction:column;gap:2px;margin-top:var(--s2)}
+.nav a{display:flex;align-items:center;gap:var(--s3);height:36px;padding:0 10px;border-radius:var(--r1);color:var(--text-2);text-decoration:none;font-weight:500;white-space:nowrap;position:relative}
+.nav a:hover{background:var(--hover);color:var(--text)}
+.nav a[aria-current=page]{background:var(--surface);color:var(--text);box-shadow:var(--sh1),inset 0 0 0 1px var(--line)}
+.nav a[aria-current=page] svg{color:var(--accent)}
+.nav .count{margin-left:auto;font-size:12.5px;color:var(--text-3)}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:var(--s1);position:relative}
+.side-btn{display:flex;align-items:center;gap:var(--s3);height:36px;padding:0 10px;border:0;background:none;border-radius:var(--r1);color:var(--text-2);cursor:pointer;width:100%;text-align:left;white-space:nowrap;font-weight:500}
+.side-btn:hover{background:var(--hover);color:var(--text)}
+.side-btn .dot-on{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--err)}
+@media (min-width:901px){
+  .collapsed .hide-c{display:none}
+  .collapsed .nav a,.collapsed .side-btn{justify-content:center;padding:0}
+  .collapsed .ws{justify-content:center;padding:var(--s2) 0}
+  .only-m{display:none!important}
+}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{height:56px;display:flex;align-items:center;gap:var(--s3);padding:0 var(--s5);border-bottom:1px solid var(--line);background:rgba(245,244,241,.92);position:sticky;top:0;z-index:20;backdrop-filter:saturate(1.2) blur(8px)}
+.crumbs{display:flex;align-items:center;gap:6px;color:var(--text-3);font-size:13.5px;min-width:0;white-space:nowrap;overflow:hidden}
+.crumbs b{color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.topbar-r{margin-left:auto;margin-right:212px;display:flex;align-items:center;gap:var(--s2)}
+.content{padding:var(--s5) var(--s6) var(--s7);max-width:1280px;width:100%;margin:0 auto;min-width:0}
+.devbanner{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s5);background:var(--err-bg);color:var(--err);font-size:13px;font-weight:500;border-bottom:1px solid #F1CFC9}
+.devbanner button{margin-left:auto}
+
+.page-h{display:flex;align-items:flex-end;gap:var(--s4);margin-bottom:var(--s5);flex-wrap:wrap}
+.page-h h1{font-size:22px;line-height:1.25;font-weight:600;letter-spacing:-.015em}
+.page-h p{color:var(--text-3);font-size:13.5px;margin-top:2px}
+.page-h .acts{margin-left:auto;display:flex;gap:var(--s2);flex-wrap:wrap}
+
+/* ---------- primitives */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;border-radius:var(--r1);border:1px solid transparent;font-weight:500;font-size:14px;cursor:pointer;white-space:nowrap;text-decoration:none;transition:background .12s,border-color .12s,color .12s}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-p{background:var(--accent);color:#fff}
+.btn-p:hover:not(:disabled){background:var(--accent-h)}
+.btn-s{background:var(--surface);border-color:var(--line-2);color:var(--text);box-shadow:var(--sh1)}
+.btn-s:hover:not(:disabled){background:var(--hover)}
+.btn-g{background:none;color:var(--text-2)}
+.btn-g:hover:not(:disabled){background:var(--hover);color:var(--text)}
+.btn-d{background:var(--err);color:#fff}
+.btn-d:hover:not(:disabled){background:#931E16}
+.btn-sm{height:28px;padding:0 10px;font-size:13px}
+.ibtn{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:var(--r1);border:0;background:none;color:var(--text-2);cursor:pointer}
+.ibtn:hover:not(:disabled){background:var(--hover);color:var(--text)}
+.ibtn:disabled{opacity:.35;cursor:not-allowed}
+.ibtn.danger:hover:not(:disabled){background:var(--err-bg);color:var(--err)}
+.input,.select{width:100%;height:36px;padding:0 10px;border:1px solid var(--line-2);border-radius:var(--r1);background:var(--surface);font-size:14px;transition:border-color .12s, box-shadow .12s}
+textarea.input{height:auto;padding:8px 10px;line-height:1.5;resize:vertical}
+.input:hover,.select:hover{border-color:#B9B4AA}
+.input:focus,.select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(13,107,102,.16)}
+.input[aria-invalid=true]{border-color:var(--err)}
+.select{appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23686359' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+.input.sm,.select.sm{height:32px;font-size:13.5px}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--sh1);min-width:0}
+.card-h{display:flex;align-items:flex-start;gap:var(--s3);padding:var(--s4) var(--s4) 0}
+.card-h>div:first-child{min-width:0;flex:1}
+.card-t{font-size:15px;font-weight:600;letter-spacing:-.005em}
+.card-s{font-size:13px;color:var(--text-3);margin-top:2px}
+.card-a{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap}
+.card-b{padding:var(--s4)}
+.card-f{padding:var(--s3) var(--s4);border-top:1px solid var(--line);display:flex;gap:var(--s2);align-items:center;background:#FBFAF8;border-radius:0 0 var(--r2) var(--r2)}
+
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field-l{display:flex;align-items:baseline;gap:var(--s2)}
+.field-l label{font-size:13px;font-weight:600;color:var(--text)}
+.field-c{margin-left:auto;font-size:12.5px;color:var(--text-3)}
+.field-h{font-size:12.5px;color:var(--text-3)}
+.field-e{font-size:12.5px;color:var(--err);display:flex;gap:6px;align-items:flex-start}
+.field-e svg{flex:none;margin-top:2px}
+.field.err .field-c{color:var(--err);font-weight:600}
+
+.badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap;background:var(--sunken);color:var(--text-2)}
+.badge .bd{width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-ok{background:var(--ok-bg);color:var(--ok)}
+.b-warn{background:var(--warn-bg);color:var(--warn)}
+.b-err{background:var(--err-bg);color:var(--err)}
+.b-info{background:var(--info-bg);color:var(--info)}
+.b-accent{background:var(--accent-weak);color:var(--accent-ink)}
+.b-accent .bd{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+
+.seg{display:inline-flex;padding:2px;background:var(--sunken);border:1px solid var(--line);border-radius:8px;gap:2px;max-width:100%;overflow-x:auto}
+.seg button{border:0;background:none;height:28px;padding:0 10px;border-radius:6px;font-size:13px;font-weight:500;color:var(--text-2);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--text);box-shadow:var(--sh1),0 0 0 1px var(--line)}
+.seg button:hover:not([aria-pressed=true]){color:var(--text)}
+
+.switch{display:inline-flex;align-items:center;gap:var(--s3);border:0;background:none;padding:0;cursor:pointer;text-align:left;font-size:14px}
+.switch .trk{flex:none;width:32px;height:18px;border-radius:999px;background:#C9C4BB;position:relative;transition:background .15s}
+.switch .trk::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
+.switch[aria-checked=true] .trk{background:var(--accent)}
+.switch[aria-checked=true] .trk::after{transform:translateX(14px)}
+.switch small{display:block;color:var(--text-3);font-size:12.5px}
+
+.skel{background:linear-gradient(90deg,#ECEAE5 0%,#F5F3EF 40%,#ECEAE5 80%);background-size:300% 100%;animation:shim 1.4s linear infinite;border-radius:5px;height:12px}
+@keyframes shim{from{background-position:100% 0}to{background-position:-200% 0}}
+.skel-row{display:grid;grid-template-columns:2.4fr 1fr 1fr 1.2fr 1fr;gap:var(--s5);padding:16px 12px;border-bottom:1px solid var(--line);align-items:center}
+.skel-lines{display:flex;flex-direction:column;gap:10px}
+
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:var(--s7) var(--s5);gap:var(--s2)}
+.empty-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--sunken);color:var(--text-2);margin-bottom:var(--s2)}
+.empty.error .empty-ic{background:var(--err-bg);color:var(--err)}
+.empty h3{font-size:15px;font-weight:600}
+.empty p{color:var(--text-3);font-size:13.5px;max-width:420px}
+.empty .acts{display:flex;gap:var(--s2);margin-top:var(--s3);flex-wrap:wrap;justify-content:center}
+.code-chip{font-family:var(--mono);font-size:12px;background:var(--sunken);padding:1px 6px;border-radius:4px;color:var(--text-2)}
+
+/* modal + drawer */
+.scrim{position:fixed;inset:0;background:rgba(30,28,25,.38);z-index:100;display:grid;place-items:center;padding:var(--s4)}
+.modal{background:var(--surface);border-radius:var(--r2);box-shadow:var(--shpop);width:min(460px,100%);max-height:calc(100vh - 32px);overflow:auto}
+.modal-h{display:flex;gap:var(--s3);padding:var(--s5) var(--s5) 0;align-items:flex-start}
+.modal-ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--sunken);color:var(--text-2)}
+.modal-ic.danger{background:var(--err-bg);color:var(--err)}
+.modal-ic.accent{background:var(--accent-weak);color:var(--accent)}
+.modal h2{font-size:16px;font-weight:600;line-height:1.35}
+.modal-b{padding:var(--s2) var(--s5) var(--s5) calc(var(--s5) + 48px);color:var(--text-2);font-size:14px}
+.modal-f{display:flex;justify-content:flex-end;gap:var(--s2);padding:var(--s3) var(--s5);border-top:1px solid var(--line);background:#FBFAF8;border-radius:0 0 var(--r2) var(--r2)}
+.dscrim{position:fixed;inset:0;background:rgba(30,28,25,.28);z-index:90}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,100vw);background:var(--surface);z-index:91;box-shadow:var(--shpop);display:flex;flex-direction:column}
+.drawer-h{display:flex;align-items:flex-start;gap:var(--s3);padding:var(--s4) var(--s5);border-bottom:1px solid var(--line);padding-top:64px}
+.drawer-h h2{font-size:17px;font-weight:600;line-height:1.3}
+.drawer-b{flex:1;overflow:auto;padding:var(--s5);display:flex;flex-direction:column;gap:var(--s5)}
+.drawer-f{padding:var(--s3) var(--s5);border-top:1px solid var(--line);display:flex;gap:var(--s2);flex-wrap:wrap;background:#FBFAF8}
+.modal-enter-active,.modal-leave-active{transition:opacity .16s ease}
+.modal-enter-active .modal,.modal-leave-active .modal{transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.modal-enter-from,.modal-leave-to{opacity:0}
+.modal-enter-from .modal,.modal-leave-to .modal{transform:translateY(8px) scale(.98)}
+.drawer-enter-active,.drawer-leave-active{transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+.drawer-enter-from,.drawer-leave-to{transform:translateX(100%)}
+.fade-enter-active,.fade-leave-active{transition:opacity .16s}
+.fade-enter-from,.fade-leave-to{opacity:0}
+
+/* toasts */
+.toasts{position:fixed;right:var(--s5);bottom:var(--s5);z-index:200;display:flex;flex-direction:column;gap:var(--s2);width:min(380px,calc(100vw - 32px))}
+.toast{position:relative;overflow:hidden;display:flex;align-items:flex-start;gap:var(--s3);padding:12px 8px 12px 14px;background:#24221F;color:#F4F2EE;border-radius:var(--r2);box-shadow:var(--shpop);font-size:13.5px}
+.toast>svg{flex:none;margin-top:2px;color:#B9B3A8}
+.toast.t-ok>svg{color:#8FD19A}
+.toast.t-err>svg{color:#FF9C90}
+.toast.t-accent>svg{color:#7FD3CB}
+.toast-m{flex:1;min-width:0}
+.toast-t{font-weight:600;line-height:1.35}
+.toast-b{color:#CFCAC1;margin-top:2px;font-size:13px}
+.toast .tact{flex:none;height:28px;padding:0 10px;border-radius:6px;border:1px solid #57524A;background:none;color:#fff;font-weight:600;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.toast .tact:hover{background:#3A3732}
+.toast .tx{flex:none;width:28px;height:28px;border:0;background:none;color:#B9B3A8;border-radius:6px;cursor:pointer;display:grid;place-items:center}
+.toast .tx:hover{background:#3A3732;color:#fff}
+.toast-bar{position:absolute;left:0;bottom:0;height:2px;width:100%;background:#7FD3CB;transform-origin:left;animation:bar linear forwards}
+@keyframes bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.toast-enter-active,.toast-leave-active{transition:all .22s cubic-bezier(.2,.8,.2,1)}
+.toast-enter-from{opacity:0;transform:translateY(12px)}
+.toast-leave-to{opacity:0;transform:translateX(24px)}
+.toast-leave-active{position:absolute;width:100%}
+
+/* dev panel */
+.devpop{position:absolute;bottom:calc(100% + 8px);left:0;width:260px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--shpop);padding:var(--s4);display:flex;flex-direction:column;gap:var(--s4);z-index:40}
+@media (min-width:901px){.collapsed .devpop{left:calc(100% + 8px);bottom:0}}
+.devpop h3{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.devpop p{font-size:12.5px;color:var(--text-3)}
+
+/* ---------- campaigns */
+.toolbar{display:flex;gap:var(--s3);align-items:center;padding:var(--s3);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.search{position:relative;flex:1;min-width:200px;max-width:320px}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-3)}
+.search .input{padding-left:32px;height:32px;font-size:13.5px}
+.tabs{display:flex;gap:2px;flex-wrap:wrap}
+.tab{border:0;background:none;height:32px;padding:0 10px;border-radius:var(--r1);font-weight:500;font-size:13.5px;color:var(--text-2);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.tab:hover{background:var(--hover);color:var(--text)}
+.tab[aria-pressed=true]{background:var(--accent-weak);color:var(--accent-ink)}
+.tab .n{font-size:12px;color:inherit;opacity:.8}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:12.5px;font-weight:500;color:var(--text-3);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:#FBFAF8}
+.tbl td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:14px}
+.tbl tbody tr{transition:background .1s}
+.tbl tbody tr:hover{background:#FAF9F6}
+.tbl tbody tr.sel{background:var(--accent-weak)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .r{text-align:right}
+.cname{border:0;background:none;padding:0;text-align:left;cursor:pointer;font-weight:600;color:var(--text);font-size:14px;line-height:1.35}
+.cname:hover{color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px}
+.cmeta{display:flex;gap:var(--s2);align-items:center;margin-top:2px;color:var(--text-3);font-size:12.5px;flex-wrap:wrap}
+.row-acts{display:flex;gap:2px;justify-content:flex-end}
+.minibar{height:4px;background:var(--sunken);border-radius:4px;overflow:hidden;width:96px;margin-top:6px}
+.minibar span{display:block;height:100%;background:var(--accent);transition:width .2s}
+.row-enter-active,.row-leave-active{transition:opacity .2s, transform .2s}
+.row-enter-from{opacity:0;transform:translateY(-4px)}
+.row-leave-to{opacity:0;transform:translateX(12px)}
+.chans{display:flex;gap:6px;color:var(--text-2)}
+.dl{display:grid;grid-template-columns:130px 1fr;gap:10px var(--s4);font-size:13.5px}
+.dl dt{color:var(--text-3)}
+.dl dd{margin:0;min-width:0}
+.sec-t{font-size:12.5px;font-weight:600;color:var(--text-3);margin-bottom:var(--s2);letter-spacing:.01em}
+.quote{border-left:3px solid var(--line-2);padding:2px 0 2px 12px;color:var(--text-2);font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:2px 10px;border-radius:6px;background:var(--sunken);border:1px solid var(--line);font-size:13px;color:var(--text-2)}
+.chip b{font-weight:600;color:var(--text)}
+.mini-msg{background:var(--sunken);border-radius:8px;padding:10px 12px;font-size:13px;white-space:pre-wrap;color:var(--text-2)}
+
+/* ---------- composer */
+.stepbar{display:flex;gap:0;margin-bottom:var(--s5);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:4px;box-shadow:var(--sh1);overflow-x:auto}
+.stepbar button{flex:1;display:flex;align-items:center;gap:10px;border:0;background:none;padding:8px 12px;border-radius:7px;cursor:pointer;text-align:left;min-width:0;color:var(--text-2)}
+.stepbar button:hover:not(:disabled){background:var(--hover)}
+.stepbar button:disabled{cursor:not-allowed;opacity:.55}
+.stepbar button[aria-current=step]{background:var(--accent-weak);color:var(--accent-ink)}
+.sn{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:600;border:1.5px solid var(--line-2);background:var(--surface)}
+[aria-current=step] .sn{border-color:var(--accent);color:var(--accent)}
+.done .sn{background:var(--accent);border-color:var(--accent);color:#fff}
+.sl{font-weight:600;font-size:13.5px;white-space:nowrap}
+.ss{font-size:12px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.comp{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--s5);align-items:start}
+.comp-main{display:flex;flex-direction:column;gap:var(--s4);min-width:0}
+.summary{position:sticky;top:72px;display:flex;flex-direction:column}
+.sum-row{display:flex;justify-content:space-between;gap:var(--s3);padding:10px 0;border-top:1px solid var(--line);font-size:13.5px}
+.sum-row:first-of-type{border-top:0}
+.sum-row dt{color:var(--text-3)}
+.sum-row dd{margin:0;text-align:right;font-weight:500}
+.big{font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.mbar{display:none}
+.gen-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
+.example{display:flex;gap:var(--s2);align-items:flex-start;padding:10px 12px;border:1px dashed var(--line-2);border-radius:var(--r1);background:#FBFAF8;font-size:13px;color:var(--text-2);text-align:left;cursor:pointer;width:100%}
+.example:hover{border-color:var(--accent);color:var(--text)}
+.valid{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;color:var(--ok)}
+
+/* audience builder */
+.ab-grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:var(--s4);align-items:start}
+.conds{display:flex;flex-direction:column}
+.cond{display:grid;grid-template-columns:110px minmax(0,1fr) 32px;gap:var(--s3);align-items:start;padding:var(--s3) 0}
+.cond+.and{margin:0}
+.and{display:flex;align-items:center;gap:var(--s2);font-size:11.5px;font-weight:700;color:var(--text-3);letter-spacing:.06em}
+.and::after{content:"";flex:1;height:1px;background:var(--line)}
+.cond-k{font-weight:600;font-size:13.5px;padding-top:6px;display:flex;gap:6px;align-items:center}
+.cond-v{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;min-width:0}
+.cond-v .select{width:auto}
+.cond-v .input.n{width:76px}
+.tog{height:28px;padding:0 10px;border-radius:6px;border:1px solid var(--line-2);background:var(--surface);font-size:13px;cursor:pointer;color:var(--text-2)}
+.tog:hover{border-color:#B9B4AA;color:var(--text)}
+.tog[aria-pressed=true]{background:var(--accent-weak);border-color:#9CCAC4;color:var(--accent-ink);font-weight:500}
+.cond-err{flex-basis:100%;font-size:12.5px;color:var(--err)}
+.add-row{display:flex;gap:var(--s2);flex-wrap:wrap;padding-top:var(--s3);border-top:1px solid var(--line);margin-top:var(--s2)}
+.reach{display:flex;flex-direction:column;gap:var(--s3)}
+.reach-ch{display:grid;grid-template-columns:72px 1fr auto;gap:var(--s2);align-items:center;font-size:13px}
+.track{height:6px;border-radius:4px;background:var(--sunken);overflow:hidden}
+.track span{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .25s ease}
+.track.alt span{background:#6F8E8B}
+.people{width:100%;border-collapse:collapse;font-size:13px}
+.people th{text-align:left;color:var(--text-3);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line)}
+.people td{padding:7px 8px;border-bottom:1px solid var(--line)}
+.people tr:last-child td{border-bottom:0}
+.yes{color:var(--ok)} .no{color:#A39D93}
+.segrow{display:flex;gap:var(--s2);flex-wrap:wrap;align-items:center}
+
+/* draft */
+.draft-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:var(--s4);align-items:start}
+.editor{display:flex;flex-direction:column;gap:var(--s4)}
+.meter{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--text-3);margin-top:-2px}
+.previews{display:flex;flex-direction:column;gap:var(--s4)}
+.phone{width:100%;max-width:272px;margin:0 auto;border-radius:30px;background:#1E1C19;padding:9px;box-shadow:var(--sh1)}
+.phone-s{background:#F3F1ED;border-radius:22px;min-height:360px;display:flex;flex-direction:column;overflow:hidden}
+.phone-top{display:flex;justify-content:space-between;padding:10px 18px 4px;font-size:11.5px;font-weight:600}
+.phone-who{text-align:center;padding:6px 0 10px;border-bottom:1px solid #E2DED6;font-size:12px}
+.phone-who b{display:block;font-size:13px}
+.phone-body{flex:1;padding:12px;display:flex;flex-direction:column;gap:6px;justify-content:flex-end}
+.bubble{align-self:flex-start;max-width:88%;background:#fff;border:1px solid #E2DED6;border-radius:16px 16px 16px 4px;padding:8px 11px;font-size:13px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+.bubble-t{font-size:11px;color:var(--text-3);padding-left:4px}
+.mail{border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;background:var(--surface)}
+.mail-bar{display:flex;gap:6px;padding:8px 10px;background:var(--sunken);border-bottom:1px solid var(--line)}
+.mail-bar i{width:9px;height:9px;border-radius:50%;background:#D1CDC5}
+.mail-h{padding:12px 14px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--text-3);display:flex;flex-direction:column;gap:2px}
+.mail-subj{font-size:15px;font-weight:600;color:var(--text);margin-bottom:4px;line-height:1.35;word-break:break-word}
+.mail-b{padding:14px;font-size:13.5px;white-space:pre-wrap;line-height:1.55;max-height:260px;overflow:auto;word-break:break-word}
+.vtag{font-family:var(--mono);font-size:11.5px;padding:1px 6px;border-radius:4px;background:var(--accent-weak);color:var(--accent-ink)}
+.ab-split{display:flex;height:8px;border-radius:4px;overflow:hidden;gap:2px}
+.ab-split span{background:var(--accent)} .ab-split span+span{background:#6F8E8B}
+
+/* schedule */
+.tznote{display:flex;gap:var(--s2);align-items:flex-start;font-size:12.5px;color:var(--text-2);background:var(--sunken);padding:8px 10px;border-radius:var(--r1)}
+.tznote svg{flex:none;margin-top:2px;color:var(--text-3)}
+.recap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-radius:var(--r1);overflow:hidden;border:1px solid var(--line)}
+.recap>div{background:var(--surface);padding:12px 14px}
+.recap dt{font-size:12.5px;color:var(--text-3)}
+.recap dd{margin:2px 0 0;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.issues{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.issues li{display:flex;gap:6px;color:var(--err)}
+.issues ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+
+/* live */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;margin-bottom:var(--s4)}
+.kpis>div{background:var(--surface);padding:14px 16px}
+.kpis dt{font-size:12.5px;color:var(--text-3)}
+.kpis dd{margin:4px 0 0;font-size:22px;font-weight:600;letter-spacing:-.02em}
+.live-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:var(--s4);align-items:start}
+.chline{display:grid;grid-template-columns:90px 1fr auto;gap:var(--s3);align-items:center;font-size:13.5px;padding:8px 0}
+.chline .track{height:8px}
+.chline small{display:block;color:var(--text-3);font-size:12px}
+.feed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;position:relative}
+.feed li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:var(--s2);align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;background:var(--surface)}
+.feed li:last-child{border-bottom:0}
+.feed .who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.feed-enter-active{transition:all .3s cubic-bezier(.2,.8,.2,1)}
+.feed-leave-active{transition:opacity .2s;position:absolute;width:100%}
+.feed-enter-from{opacity:0;transform:translateY(-8px)}
+.feed-leave-to{opacity:0}
+.feed-move{transition:transform .3s}
+.recv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s4);align-items:start}
+.notif{background:rgba(255,255,255,.95);border-radius:12px;padding:8px 10px;font-size:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin:0 8px}
+.notif b{font-size:12px}
+.notif p{color:var(--text-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.phone.sm{max-width:220px}
+.phone.sm .phone-s{min-height:300px;background:linear-gradient(#D7DCD8,#C9CFCB)}
+.phone.sm .phone-body{justify-content:flex-start;gap:6px;padding:8px 0}
+.lock{text-align:center;color:#2A2C2B;padding:14px 0 6px}
+.lock b{font-size:34px;font-weight:300;letter-spacing:-.02em;display:block;line-height:1}
+.lock small{font-size:11px}
+.inbox{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;position:relative}
+.inbox li{padding:9px 12px;border-bottom:1px solid var(--line);font-size:12.5px;background:var(--surface);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px}
+.inbox li:last-child{border-bottom:0}
+.inbox .s{grid-column:1/-1;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inbox li.new{background:#F4FAF9}
+.verdict{display:flex;gap:var(--s3);align-items:flex-start;padding:12px 14px;border-radius:var(--r1);background:var(--accent-weak);color:var(--accent-ink);font-size:13.5px}
+.verdict.flat{background:var(--sunken);color:var(--text-2)}
+.ctr{display:grid;grid-template-columns:60px 1fr 64px;gap:var(--s3);align-items:center;font-size:13.5px;padding:6px 0}
+
+/* lists (segments, templates) */
+.split{display:grid;grid-template-columns:300px minmax(0,1fr);gap:var(--s4);align-items:start}
+.list{list-style:none;margin:0;padding:4px}
+.list button{width:100%;display:flex;flex-direction:column;gap:2px;align-items:flex-start;border:0;background:none;text-align:left;padding:10px 12px;border-radius:var(--r1);cursor:pointer}
+.list button:hover{background:var(--hover)}
+.list button[aria-current=true]{background:var(--accent-weak)}
+.list .t{font-weight:600;font-size:14px}
+.list .m{font-size:12.5px;color:var(--text-3)}
+.tpl{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:var(--s4);align-items:center;padding:var(--s4);border-bottom:1px solid var(--line)}
+.tpl:last-child{border-bottom:0}
+.tpl-ic{width:40px;height:40px;border-radius:10px;background:var(--sunken);display:grid;place-items:center;color:var(--text-2)}
+.tpl h3{font-size:14.5px;font-weight:600}
+.tpl p{font-size:13px;color:var(--text-3);margin-top:2px}
+.settings{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s4);align-items:start}
+.stack{display:flex;flex-direction:column;gap:var(--s4)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
+.foot{margin-top:var(--s6);font-size:12px;color:var(--text-3)}
+
+.view-enter-active,.view-leave-active{transition:opacity .14s ease, transform .14s ease}
+.view-enter-from{opacity:0;transform:translateY(4px)}
+.view-leave-to{opacity:0}
+
+/* ---------- responsive */
+@media (max-width:1180px){
+  .comp{grid-template-columns:minmax(0,1fr)}
+  .summary{position:static}
+  .ab-grid,.draft-grid{grid-template-columns:minmax(0,1fr)}
+  .live-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:900px){
+  .shell,.shell.collapsed{grid-template-columns:minmax(0,1fr);--side:248px}
+  .side{position:fixed;left:0;top:0;bottom:0;width:248px;transform:translateX(-100%);transition:transform .22s ease;box-shadow:var(--shpop)}
+  .side.open{transform:none}
+  .only-d{display:none!important}
+  .topbar{padding:0 var(--s3)}
+  .topbar-r{display:none}
+  .crumbs{max-width:calc(100vw - 280px)}
+  .crumbs>span,.crumbs>svg{display:none}
+  .content{padding:var(--s4) var(--s4) 96px}
+  .page-h h1{font-size:20px}
+  .page-h .acts{margin-left:0;width:100%}
+  .split,.settings,.row2,.gen-grid{grid-template-columns:minmax(0,1fr)}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpis>div:first-child{grid-column:1/-1}
+  .recap{grid-template-columns:minmax(0,1fr)}
+  .skel-row{grid-template-columns:1fr 70px}
+  .skel-row>:nth-child(n+3){display:none}
+  .tbl thead{display:none}
+  .tbl,.tbl tbody{display:block}
+  .tbl tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px var(--s2);padding:12px;border-bottom:1px solid var(--line)}
+  .tbl td{padding:0;border:0}
+  .tbl td.hide-s{display:none}
+  .tbl td.c-acts{grid-row:1/span 2;grid-column:2;align-self:center}
+  .row-acts .ibtn{width:36px;height:36px}
+  .cond{grid-template-columns:minmax(0,1fr) 32px}
+  .cond-k{grid-column:1/-1;padding-top:0}
+  .cond-v{grid-column:1}
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--surface);border-top:1px solid var(--line);padding:10px var(--s4);gap:var(--s3);align-items:center;box-shadow:0 -6px 20px -12px rgba(0,0,0,.2)}
+  .mbar .grow{flex:1;min-width:0;font-size:13px;line-height:1.3}
+  .toasts{left:16px;right:16px;bottom:76px;width:auto}
+  .recv{grid-template-columns:minmax(0,1fr)}
+  .drawer-h{padding-top:68px}
+  .dl{grid-template-columns:110px 1fr}
+  .modal-b{padding-left:var(--s5)}
+  .tpl{grid-template-columns:40px minmax(0,1fr)}
+  .tpl .btn{grid-column:2;justify-self:start}
+}
+@media (pointer:coarse){.btn{min-height:40px}.btn-sm{min-height:34px}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  .skel{animation:none}
+  .toast-bar{animation:bar linear forwards!important}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
+<script>
+const { createApp, reactive, ref, computed, watch, provide, inject, onMounted, onBeforeUnmount, nextTick } = Vue;
+
+/* ================= i18n ================= */
+const I18N = {
+  tr: {
+    'nav.campaigns':'Kampanyalar','nav.segments':'Kitleler','nav.templates':'Şablonlar','nav.settings':'Ayarlar',
+    'ws.sub':'Çalışma alanı · Pro','collapse':'Kenar çubuğunu daralt','expand':'Kenar çubuğunu genişlet','menu':'Menüyü aç','closeMenu':'Menüyü kapat',
+    'dev':'Geliştirici paneli','dev.title':'Geliştirici paneli','dev.note':'API çağrıları simüle edilir. Buradaki anahtarlar hata, boş ve yavaş durumları gösterir.',
+    'dev.503':'Simüle 503','dev.503s':'API ve sağlayıcı 503 Service Unavailable döndürür','dev.empty':'Boş veri','dev.emptys':'Kampanya listesi boş gelir','dev.slow':'Yavaş ağ','dev.slows':'Her istek 3 kat uzun sürer',
+    'dev.banner':'Geliştirici modu: API 503 döndürüyor. Kayıt, silme ve üretim başarısız olur.','dev.off':'503’ü kapat',
+    'lang':'Arayüz dili',
+    'c.title':'Kampanyalar','c.sub':'{n} kampanya · 5.000 kişilik test kitlesi','c.new':'Yeni kampanya','c.search':'Kampanya ara','c.searchL':'Kampanyalarda ara',
+    'f.all':'Tümü','f.draft':'Taslak','f.scheduled':'Zamanlandı','f.live':'Gönderimde','f.finished':'Tamamlandı',
+    'th.name':'Kampanya','th.status':'Durum','th.aud':'Kitle','th.ch':'Kanal','th.res':'Sonuç','th.date':'Güncellendi','th.acts':'İşlemler',
+    'st.draft':'Taslak','st.scheduled':'Zamanlandı','st.queued':'Kuyrukta','st.sending':'Gönderiliyor','st.finished':'Tamamlandı',
+    'a.edit':'Düzenle','a.dup':'Çoğalt','a.del':'Sil','a.view':'Ayrıntılar','a.live':'Canlı görünüm','a.cancel':'Zamanlamayı iptal et',
+    'a.noEdit':'Gönderilen kampanya düzenlenemez. Çoğaltıp yenisini oluşturun.','a.noDel':'Yalnızca taslak ve tamamlanmış kampanyalar silinebilir.',
+    'people':'kişi','sms':'SMS','email':'E-posta','delivered':'iletildi','ctr':'TO',
+    'empty.none':'Henüz kampanya yok','empty.noneB':'Bir brief yazın; Claude kitle kuralını ve SMS ile e-posta metnini hazırlasın.','empty.tpl':'Şablondan başla',
+    'empty.filter':'Bu filtreyle eşleşen kampanya yok','empty.filterB':'Arama veya durum filtresini değiştirin.','empty.clear':'Filtreyi temizle',
+    'err.load':'Kampanyalar yüklenemedi','err.loadB':'Sunucu {code} döndürdü. Veriniz güvende; bağlantı düzelince yeniden deneyin.','retry':'Yeniden dene',
+    'del.t':'“{name}” silinsin mi?','del.b':'Tamamlanmış kampanyanın metrikleri de silinir. Silmeden sonra 6 saniye içinde geri alabilirsiniz.','del.ok':'Sil','cancel':'Vazgeç',
+    'edit.t':'Zamanlama iptal edilsin mi?','edit.b':'Zamanlanmış kampanyayı düzenlemek için önce taslağa çevrilir. Yeniden onaylamanız gerekir.','edit.ok':'Taslağa çevir ve düzenle',
+    'cs.t':'Zamanlama iptal edilsin mi?','cs.b':'Kampanya taslağa döner, hiçbir mesaj gönderilmez.','cs.ok':'İptal et',
+    'toast.deleted':'“{name}” silindi','toast.deletedB':'6 saniye içinde geri alabilirsiniz.','undo':'Geri al','toast.restored':'Kampanya geri getirildi',
+    'toast.delFail':'Silme kaydedilemedi','toast.delFailB':'Sunucu 503 döndürdü; kampanya listeye geri kondu.',
+    'toast.dup':'Kopya oluşturuldu','toast.cancelled':'Zamanlama iptal edildi','toast.saved':'Taslak kaydedildi','toast.saveFail':'Kaydedilemedi','toast.saveFailB':'Sunucu 503 döndürdü. Değişiklikleriniz bu sayfada duruyor.',
+    'd.brief':'Brief','d.rule':'Kitle kuralı','d.reach':'Erişim','d.copy':'Metin','d.schedule':'Gönderim','d.results':'Sonuçlar','d.created':'Oluşturuldu','d.id':'Kimlik','d.now':'Onaylanınca hemen','d.ab':'A/B testi','d.none':'Yok','d.close':'Kapat',
+    'step.brief':'Brief','step.audience':'Kitle','step.draft':'Taslak','step.approve':'Onay',
+    'step.briefS':'Ne göndermek istiyorsunuz?','step.audienceS':'Kime gidecek','step.draftS':'SMS ve e-posta','step.approveS':'Zaman ve onay',
+    'comp.new':'Yeni kampanya','comp.edit':'Kampanyayı düzenle','comp.notfound':'Kampanya bulunamadı','comp.notfoundB':'Silinmiş olabilir. Listeye dönün.','comp.back':'Kampanyalara dön',
+    'b.label':'Kampanya brief’i','b.hint':'Türkçe veya İngilizce, düz metin. Şehir, gün sayısı ve indirim oranını yazarsanız kurala dönüşür.','b.example':'Örnek brief','b.gen':'Claude ile oluştur','b.regen':'Yeniden oluştur','b.genning':'Claude kural ve metni yazıyor…',
+    'b.genningS':'Yanıt şemaya göre sıkı ayrıştırılıp doğrulanır.','b.err':'Claude’a ulaşılamadı','b.errB':'Model servisi 503 döndürdü. Brief’iniz kaybolmadı.','b.errHint':'Geliştirici panelinde “Simüle 503” açık.',
+    'b.ok':'Kural ve metin hazır','b.okB':'Yanıt şemaya uydu, beyaz listedeki alanlarla doğrulandı.','b.next':'Kitleye geç','b.short':'Brief en az 20 karakter olmalı.',
+    'b.toast':'Claude taslağı hazırladı','b.toastB':'{n} kişilik kitle, TR ve EN metin.',
+    'aud.conds':'Koşullar','aud.condsS':'Tüm koşullar VE ile bağlanır. Rıza filtresi kodda uygulanır, kuralda değil.','aud.and':'VE','aud.add':'Koşul ekle',
+    'k.city':'Şehir','k.age':'Yaş','k.lang':'Dil','k.event':'Davranış','op.gte':'en az','op.lte':'en çok','op.between':'arasında','did':'yaptı','didnt':'yapmadı','lastDays':'son','days':'gün içinde',
+    'ev.cart_add':'sepete ekleme','ev.purchase':'satın alma','ev.product_view':'ürün görüntüleme',
+    'aud.remove':'Koşulu kaldır','aud.reach':'Canlı erişim','aud.reachS':'5.000 kişiden eşleşen','aud.consent':'Kanalda rızası olmayan kişi o kanaldan asla mesaj almaz.',
+    'aud.sample':'Eşleşen kişilerden örnek','aud.sampleS':'İlk {n} kişi','aud.name':'Ad','aud.city':'Şehir','aud.noone':'Kimse eşleşmiyor','aud.nooneB':'Bir koşulu gevşetin ya da kaldırın.',
+    'aud.segs':'Kayıtlı segmentler','aud.saveSeg':'Segment olarak kaydet','aud.segName':'Segment adı','aud.segApplied':'“{name}” uygulandı','aud.segSaved':'Segment kaydedildi',
+    'err.days':'Gün 1 ile 365 arasında olmalı.','err.age':'Yaş 18 ile 70 arasında olmalı.','err.between':'Alt sınır üst sınırdan büyük olamaz.','err.city':'En az bir şehir seçin.',
+    'dr.channels':'Kanallar','dr.copyLang':'Metin dili','dr.sms':'SMS metni','dr.subject':'E-posta konusu','dr.body':'E-posta gövdesi','dr.ph':'Yer tutucular: {{first_name}}, {{city}}',
+    'dr.measured':'En uzun gerçek değerle ölçüldü: {name}, {city}','dr.parts':'{n} parça','dr.part':'{n} parça faturalanır',
+    'pv.sms':'Telefon önizlemesi','pv.email':'E-posta önizlemesi','pv.for':'{name}, {city} için','pv.now':'şimdi','pv.to':'Kime','pv.from':'Kimden',
+    'ab.t':'A/B testi','ab.s':'B varyantı yalnızca bir öğeyi değiştirir. Kitle 50/50 bölünür.','ab.on':'B varyantı ekle','ab.varies':'Değişen öğe',
+    'ab.el.sms':'SMS metni','ab.el.subject':'E-posta konusu','ab.el.body':'E-posta gövdesi','ab.b':'B · {lang}','ab.same':'B, A ile aynı olamaz ({lang}).','ab.split':'A: {a} kişi · B: {b} kişi',
+    'e.empty':'Bu alan boş olamaz.','e.ph':'Yer tutucuyu düzeltin: tam olarak {{first_name}} veya {{city}} yazın.','e.unk':'{{{n}}} kullanılamaz. {{first_name}} veya {{city}} kullanın.','e.long':'En uzun gerçek adla {n} karakter fazla.','e.chan':'En az bir kanal seçin.',
+    'ap.recap':'Gönderim özeti','ap.reach':'Kitle','ap.sms':'SMS','ap.email':'E-posta','ap.issues':'Onaydan önce düzeltin','ap.ready':'Her şey hazır','ap.readyB':'Kural, metin ve kanal limitleri doğrulandı.',
+    'sch.t':'Gönderim zamanı','sch.now':'Hemen gönder','sch.later':'Zamanla','sch.at':'Tarih ve saat (İstanbul)','sch.tz':'Saat İstanbul saatine göredir (UTC+03:00).','sch.tzYou':'Tarayıcınız {tz} saatinde; bu sizin için {local}.',
+    'sch.range':'En erken 1 dakika, en geç 30 gün sonrası.','sch.errEmpty':'Bir tarih ve saat seçin.','sch.errSoon':'En az 1 dakika sonrası olmalı.','sch.errFar':'En fazla 30 gün sonrası olabilir.',
+    'sch.nowS':'Mesajlar kuyruğa alınır; kanal başına saniyede en fazla 100 gönderim.',
+    'ap.approve':'Onayla ve gönder','ap.approveSch':'Onayla ve zamanla','ap.confirmT':'{n} kişiye gönderim onaylansın mı?','ap.confirmB':'SMS {s} · E-posta {e}. Rızası olmayanlar atlanır, aynı kişi aynı mesajı iki kez almaz.','ap.confirmSch':'{at} (İstanbul) saatinde kuyruğa alınır. İptal edilebilir.',
+    'ap.toastNow':'Gönderim başladı','ap.toastSch':'Kampanya zamanlandı','ap.view':'Görüntüle',
+    'sum.t':'Özet','sum.name':'Kampanya adı','sum.status':'Durum','sum.reach':'Erişim','sum.copy':'Metin','sum.ab':'A/B','sum.when':'Zaman','sum.save':'Taslağı kaydet','sum.next':'Devam: {step}',
+    'sum.ok':'Hazır','sum.issues':'{n} sorun','sum.off':'Kapalı','sum.newName':'Adsız kampanya',
+    'live.t':'Canlı gönderim','live.total':'Toplam mesaj','live.del':'İletildi','live.retry':'Yeniden deneniyor','live.failed':'Başarısız','live.elapsed':'Süre',
+    'live.ch':'Kanallar','live.rate':'Sınır: 100/sn','live.feed':'Teslimat akışı','live.feedS':'Kişi bazında son teslimatlar','live.phone':'Alıcının telefonu','live.inbox':'Alıcıların gelen kutusu',
+    'live.dedup':'Tekrar yok: her kişi + kanal tek kez (UNIQUE kampanya · kişi · kanal).','live.r429':'{n} kez 429, geri çekilerek tekrar',
+    'live.st.delivered':'iletildi','live.st.failed':'başarısız','live.st.retry':'tekrar denenecek',
+    'live.notSent':'Bu kampanya henüz gönderilmedi','live.notSentB':'Onaylandığında teslimatlar burada canlı akar.','live.open':'Composer’da aç',
+    'live.done':'Gönderim tamamlandı','live.doneB':'{d} iletildi · {f} başarısız','live.start':'Gönderim başladı','live.startB':'{n} mesaj kuyruğa alındı.',
+    'live.429':'Sağlayıcı 429 döndürdü','live.429B':'Mesajlar üstel geri çekilmeyle yeniden deneniyor.','live.queued':'Kuyrukta, işçiler başlıyor…',
+    'res.t':'Sonuçlar','res.ab':'A/B tıklanma oranı','res.ctr':'Tıklanma oranı','res.win':'{v} kazandı: tıklanma {d} puan yüksek, fark anlamlı (p < 0,05).','res.flat':'Fark anlamlı değil. Daha büyük kitleyle tekrar deneyin.',
+    'res.noAb':'Bu kampanyada A/B testi yoktu.','res.clicks':'{c} tıklama / {n} teslimat',
+    'seg.t':'Kitleler','seg.s':'Kayıtlı segmentler composer’da tek tıkla uygulanır.','seg.new':'Yeni segment','seg.save':'Segmenti kaydet','seg.use':'Kampanyada kullan','seg.newName':'Yeni segment',
+    'tpl.t':'Şablonlar','tpl.s':'Hazır brief’ler. Seçin, gerekirse düzenleyin, Claude gerisini yazar.','tpl.use':'Bu şablonla başla',
+    'set.t':'Ayarlar','set.s':'Çalışma alanı ve gönderim tercihleri','set.ws':'Çalışma alanı','set.wsName':'Çalışma alanı adı','set.sender':'SMS gönderici adı','set.senderH':'En fazla 11 karakter, Latin harfler.',
+    'set.from':'E-posta gönderen','set.save':'Kaydet','set.saved':'Ayarlar kaydedildi','set.send':'Gönderim kuralları','set.sendS':'Bu değerler sistemde sabittir.',
+    'set.r1':'Kanal başına hız sınırı','set.r1v':'100 mesaj/sn','set.r2':'Yeniden deneme','set.r2v':'429 ve 5xx, üstel geri çekilme, 4 deneme','set.r3':'Tekrar koruması','set.r3v':'Kampanya · kişi · kanal başına bir mesaj','set.r4':'Zamanlama aralığı','set.r4v':'1 dakika – 30 gün, İstanbul saati',
+    'toasts':'Bildirimler','foot':'İkonlar: Lucide (ISC). Veriler tohumlu rastgele üretilmiştir; kişiler gerçek değildir.',
+  },
+  en: {
+    'nav.campaigns':'Campaigns','nav.segments':'Audiences','nav.templates':'Templates','nav.settings':'Settings',
+    'ws.sub':'Workspace · Pro','collapse':'Collapse sidebar','expand':'Expand sidebar','menu':'Open menu','closeMenu':'Close menu',
+    'dev':'Developer panel','dev.title':'Developer panel','dev.note':'API calls are simulated. These switches show the error, empty and slow states.',
+    'dev.503':'Simulate 503','dev.503s':'API and provider return 503 Service Unavailable','dev.empty':'Empty data','dev.emptys':'Campaign list comes back empty','dev.slow':'Slow network','dev.slows':'Every request takes 3× longer',
+    'dev.banner':'Developer mode: the API is returning 503. Saves, deletes and generation will fail.','dev.off':'Turn 503 off',
+    'lang':'Interface language',
+    'c.title':'Campaigns','c.sub':'{n} campaigns · 5,000-person test audience','c.new':'New campaign','c.search':'Search campaigns','c.searchL':'Search campaigns',
+    'f.all':'All','f.draft':'Draft','f.scheduled':'Scheduled','f.live':'Sending','f.finished':'Finished',
+    'th.name':'Campaign','th.status':'Status','th.aud':'Audience','th.ch':'Channels','th.res':'Result','th.date':'Updated','th.acts':'Actions',
+    'st.draft':'Draft','st.scheduled':'Scheduled','st.queued':'Queued','st.sending':'Sending','st.finished':'Finished',
+    'a.edit':'Edit','a.dup':'Duplicate','a.del':'Delete','a.view':'Details','a.live':'Live view','a.cancel':'Cancel schedule',
+    'a.noEdit':'A sent campaign cannot be edited. Duplicate it instead.','a.noDel':'Only draft and finished campaigns can be deleted.',
+    'people':'people','sms':'SMS','email':'Email','delivered':'delivered','ctr':'CTR',
+    'empty.none':'No campaigns yet','empty.noneB':'Write a brief and Claude drafts the audience rule plus SMS and email copy.','empty.tpl':'Start from a template',
+    'empty.filter':'No campaigns match this filter','empty.filterB':'Change the search or the status filter.','empty.clear':'Clear filter',
+    'err.load':'Could not load campaigns','err.loadB':'The server returned {code}. Your data is safe; try again once the connection recovers.','retry':'Try again',
+    'del.t':'Delete “{name}”?','del.b':'The finished campaign’s metrics are deleted too. You can undo for 6 seconds after deleting.','del.ok':'Delete','cancel':'Cancel',
+    'edit.t':'Cancel the schedule?','edit.b':'To edit a scheduled campaign it goes back to draft first. You will need to approve it again.','edit.ok':'Back to draft and edit',
+    'cs.t':'Cancel the schedule?','cs.b':'The campaign returns to draft and no message is sent.','cs.ok':'Cancel schedule',
+    'toast.deleted':'“{name}” deleted','toast.deletedB':'You can undo for 6 seconds.','undo':'Undo','toast.restored':'Campaign restored',
+    'toast.delFail':'Delete was not saved','toast.delFailB':'The server returned 503; the campaign is back in the list.',
+    'toast.dup':'Copy created','toast.cancelled':'Schedule cancelled','toast.saved':'Draft saved','toast.saveFail':'Could not save','toast.saveFailB':'The server returned 503. Your changes are still on this page.',
+    'd.brief':'Brief','d.rule':'Audience rule','d.reach':'Reach','d.copy':'Copy','d.schedule':'Delivery','d.results':'Results','d.created':'Created','d.id':'ID','d.now':'Right after approval','d.ab':'A/B test','d.none':'None','d.close':'Close',
+    'step.brief':'Brief','step.audience':'Audience','step.draft':'Draft','step.approve':'Approve',
+    'step.briefS':'What do you want to send?','step.audienceS':'Who receives it','step.draftS':'SMS and email','step.approveS':'Timing and approval',
+    'comp.new':'New campaign','comp.edit':'Edit campaign','comp.notfound':'Campaign not found','comp.notfoundB':'It may have been deleted. Go back to the list.','comp.back':'Back to campaigns',
+    'b.label':'Campaign brief','b.hint':'Turkish or English, plain text. Mention a city, a number of days and a discount and they become rule conditions.','b.example':'Sample brief','b.gen':'Generate with Claude','b.regen':'Generate again','b.genning':'Claude is writing the rule and the copy…',
+    'b.genningS':'The answer is parsed strictly against the schema and validated.','b.err':'Could not reach Claude','b.errB':'The model service returned 503. Your brief is not lost.','b.errHint':'“Simulate 503” is on in the developer panel.',
+    'b.ok':'Rule and copy are ready','b.okB':'The answer matched the schema and passed the whitelist validator.','b.next':'Go to audience','b.short':'The brief needs at least 20 characters.',
+    'b.toast':'Claude prepared the draft','b.toastB':'{n}-person audience, TR and EN copy.',
+    'aud.conds':'Conditions','aud.condsS':'All conditions are joined with AND. Consent is applied in code, not in the rule.','aud.and':'AND','aud.add':'Add condition',
+    'k.city':'City','k.age':'Age','k.lang':'Language','k.event':'Behaviour','op.gte':'at least','op.lte':'at most','op.between':'between','did':'did','didnt':'did not','lastDays':'in the last','days':'days',
+    'ev.cart_add':'cart add','ev.purchase':'purchase','ev.product_view':'product view',
+    'aud.remove':'Remove condition','aud.reach':'Live reach','aud.reachS':'matching out of 5,000','aud.consent':'People without consent on a channel never get messages on that channel.',
+    'aud.sample':'Sample of matching people','aud.sampleS':'First {n}','aud.name':'Name','aud.city':'City','aud.noone':'Nobody matches','aud.nooneB':'Loosen or remove a condition.',
+    'aud.segs':'Saved segments','aud.saveSeg':'Save as segment','aud.segName':'Segment name','aud.segApplied':'“{name}” applied','aud.segSaved':'Segment saved',
+    'err.days':'Days must be between 1 and 365.','err.age':'Age must be between 18 and 70.','err.between':'The lower bound cannot exceed the upper bound.','err.city':'Pick at least one city.',
+    'dr.channels':'Channels','dr.copyLang':'Copy language','dr.sms':'SMS text','dr.subject':'Email subject','dr.body':'Email body','dr.ph':'Placeholders: {{first_name}}, {{city}}',
+    'dr.measured':'Measured with the longest real value: {name}, {city}','dr.parts':'{n} parts','dr.part':'{n} part(s) billed',
+    'pv.sms':'Phone preview','pv.email':'Email preview','pv.for':'for {name}, {city}','pv.now':'now','pv.to':'To','pv.from':'From',
+    'ab.t':'A/B test','ab.s':'Variant B changes exactly one element. The audience splits 50/50.','ab.on':'Add variant B','ab.varies':'Element that varies',
+    'ab.el.sms':'SMS text','ab.el.subject':'Email subject','ab.el.body':'Email body','ab.b':'B · {lang}','ab.same':'B cannot equal A ({lang}).','ab.split':'A: {a} people · B: {b} people',
+    'e.empty':'This field cannot be empty.','e.ph':'Fix the placeholder: use exactly {{first_name}} or {{city}}.','e.unk':'{{{n}}} is not available. Use {{first_name}} or {{city}}.','e.long':'{n} characters too long with the longest real name filled in.','e.chan':'Pick at least one channel.',
+    'ap.recap':'Delivery summary','ap.reach':'Audience','ap.sms':'SMS','ap.email':'Email','ap.issues':'Fix before approving','ap.ready':'Everything is ready','ap.readyB':'Rule, copy and channel limits are validated.',
+    'sch.t':'Delivery time','sch.now':'Send now','sch.later':'Schedule','sch.at':'Date and time (Istanbul)','sch.tz':'Times are Istanbul time (UTC+03:00).','sch.tzYou':'Your browser is on {tz}; that is {local} for you.',
+    'sch.range':'From 1 minute to 30 days ahead.','sch.errEmpty':'Pick a date and time.','sch.errSoon':'Must be at least 1 minute ahead.','sch.errFar':'Can be at most 30 days ahead.',
+    'sch.nowS':'Messages are queued; at most 100 sends per second per channel.',
+    'ap.approve':'Approve and send','ap.approveSch':'Approve and schedule','ap.confirmT':'Approve sending to {n} people?','ap.confirmB':'SMS {s} · Email {e}. People without consent are skipped, and no one gets the same message twice.','ap.confirmSch':'Queued at {at} (Istanbul). It can be cancelled.',
+    'ap.toastNow':'Sending started','ap.toastSch':'Campaign scheduled','ap.view':'View',
+    'sum.t':'Summary','sum.name':'Campaign name','sum.status':'Status','sum.reach':'Reach','sum.copy':'Copy','sum.ab':'A/B','sum.when':'When','sum.save':'Save draft','sum.next':'Next: {step}',
+    'sum.ok':'Ready','sum.issues':'{n} issues','sum.off':'Off','sum.newName':'Untitled campaign',
+    'live.t':'Live send','live.total':'Total messages','live.del':'Delivered','live.retry':'Retrying','live.failed':'Failed','live.elapsed':'Elapsed',
+    'live.ch':'Channels','live.rate':'Limit: 100/s','live.feed':'Delivery feed','live.feedS':'Latest per-recipient deliveries','live.phone':'A recipient’s phone','live.inbox':'Recipients’ inboxes',
+    'live.dedup':'No duplicates: one message per person + channel (UNIQUE campaign · user · channel).','live.r429':'{n}× HTTP 429, retried with backoff',
+    'live.st.delivered':'delivered','live.st.failed':'failed','live.st.retry':'will retry',
+    'live.notSent':'This campaign has not been sent','live.notSentB':'Once approved, deliveries stream here live.','live.open':'Open in composer',
+    'live.done':'Send finished','live.doneB':'{d} delivered · {f} failed','live.start':'Sending started','live.startB':'{n} messages queued.',
+    'live.429':'Provider returned 429','live.429B':'Messages are retried with exponential backoff.','live.queued':'Queued, workers starting…',
+    'res.t':'Results','res.ab':'A/B click-through rate','res.ctr':'Click-through rate','res.win':'{v} wins: {d} points higher CTR, the difference is significant (p < 0.05).','res.flat':'No significant difference. Try again with a larger audience.',
+    'res.noAb':'This campaign had no A/B test.','res.clicks':'{c} clicks / {n} delivered',
+    'seg.t':'Audiences','seg.s':'Saved segments apply in one click inside the composer.','seg.new':'New segment','seg.save':'Save segment','seg.use':'Use in a campaign','seg.newName':'New segment',
+    'tpl.t':'Templates','tpl.s':'Ready-made briefs. Pick one, adjust it, and Claude writes the rest.','tpl.use':'Start with this',
+    'set.t':'Settings','set.s':'Workspace and delivery preferences','set.ws':'Workspace','set.wsName':'Workspace name','set.sender':'SMS sender name','set.senderH':'Up to 11 Latin characters.',
+    'set.from':'Email sender','set.save':'Save','set.saved':'Settings saved','set.send':'Delivery rules','set.sendS':'These values are fixed by the system.',
+    'set.r1':'Rate limit per channel','set.r1v':'100 messages/s','set.r2':'Retries','set.r2v':'429 and 5xx, exponential backoff, 4 attempts','set.r3':'Duplicate guard','set.r3v':'One message per campaign · user · channel','set.r4':'Scheduling window','set.r4v':'1 minute – 30 days, Istanbul time',
+    'toasts':'Notifications','foot':'Icons: Lucide (ISC). Data is generated with a seeded random function; the people are not real.',
+  }
+};
+
+/* ================= seeded users ================= */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R = mulberry32(20261130);
+const pick = a => a[Math.floor(R()*a.length)];
+const CITIES = ['İstanbul','Ankara','İzmir','Bursa','Antalya','Adana','Konya','Gaziantep','Kayseri','Eskişehir','Trabzon','Samsun'];
+const CITY_W = [28,12,9,7,7,5,5,5,4,4,4,4];
+const F_NAMES = ['Ayşe','Fatma','Zeynep','Elif','Merve','Büşra','Esra','Selin','Deniz','Ece','Gizem','Derya','Hülya','Cansu','İrem','Şeyma','Gülşen','Nazlı','Özge','Tuğba','Ceren','Melis','Sevgi','Yağmur'];
+const M_NAMES = ['Mehmet','Mustafa','Ahmet','Ali','Hüseyin','Emre','Burak','Can','Oğuz','Serkan','Murat','Kerem','Barış','Onur','Çağrı','İbrahim','Yusuf','Tolga','Gökhan','Uğur','Hakan','Eren','Furkan','Kaan'];
+const L_NAMES = ['Yılmaz','Kaya','Demir','Şahin','Çelik','Yıldız','Yıldırım','Öztürk','Aydın','Özdemir','Arslan','Doğan','Kılıç','Aslan','Çetin','Kara','Koç','Kurt','Özkan','Şimşek','Polat','Güneş','Aksoy','Bulut','Karaca','Ekinci','Tekin','Uçar','Erbil','Sezer'];
+const fold = s => s.replace(/[çÇ]/g,'c').replace(/[ğĞ]/g,'g').replace(/[ıİ]/g,'i').replace(/[öÖ]/g,'o').replace(/[şŞ]/g,'s').replace(/[üÜ]/g,'u').toLowerCase();
+function cityPick(){ let x=R()*94; for(let i=0;i<CITIES.length;i++){ x-=CITY_W[i]; if(x<0) return CITIES[i]; } return CITIES[0]; }
+const d2 = () => String(Math.floor(R()*100)).padStart(2,'0');
+const USERS = Array.from({length:5000}, (_, i) => {
+  const female = R() < .52, first = pick(female?F_NAMES:M_NAMES), last = pick(L_NAMES);
+  const ev = {
+    product_view: R() < .82 ? Math.floor(R()**1.4*200) : null,
+    cart_add: R() < .52 ? Math.floor(R()**2*120) : null,
+    purchase: R() < .46 ? Math.floor(R()**1.3*300) : null,
+  };
+  return { id:i+1, first, last, email:`${fold(first)}.${fold(last)}${i%97}@ornek.com.tr`,
+    phone:`+90 5${pick(['30','32','33','35','42','44','05','06','52','55'])} ${String(Math.floor(R()*1000)).padStart(3,'0')} ${d2()} ${d2()}`,
+    city: cityPick(), age: 18 + Math.floor(R()*53), lang: R() < .82 ? 'tr' : 'en', sms: R() < .71, mail: R() < .83, ev };
+});
+
+/* ================= audience rule (whitelist) ================= */
+const EVENTS = ['cart_add','purchase','product_view'];
+function condOk(c){
+  if(c.k==='city') return c.v.length>0;
+  if(c.k==='age'){ const ok=x=>Number.isInteger(+x)&&+x>=18&&+x<=70; return c.op==='between'? ok(c.a)&&ok(c.b)&&+c.a<=+c.b : ok(c.a); }
+  if(c.k==='event') return Number.isInteger(+c.days)&&+c.days>=1&&+c.days<=365;
+  return true;
+}
+function condErr(c){
+  if(c.k==='city'&&!c.v.length) return 'err.city';
+  if(c.k==='age'){ const ok=x=>Number.isInteger(+x)&&+x>=18&&+x<=70; if(!ok(c.a)||(c.op==='between'&&!ok(c.b))) return 'err.age'; if(c.op==='between'&&+c.a>+c.b) return 'err.between'; }
+  if(c.k==='event'&&!condOk(c)) return 'err.days';
+  return '';
+}
+function matchOne(u,c){
+  if(!condOk(c)) return true; // an invalid condition is shown as an error and ignored until fixed
+  switch(c.k){
+    case 'city': return c.v.includes(u.city);
+    case 'age': return c.op==='gte'? u.age>=+c.a : c.op==='lte'? u.age<=+c.a : u.age>=+c.a && u.age<=+c.b;
+    case 'lang': return u.lang===c.v;
+    case 'event': { const d=u.ev[c.ev]; const hit = d!=null && d<=+c.days; return c.did? hit : !hit; }
+  }
+  return true;
+}
+const matchUsers = rule => USERS.filter(u => rule.every(c => matchOne(u,c)));
+function reachOf(rule, channels={sms:true,email:true}){
+  const m = matchUsers(rule); let s=0, e=0;
+  for(const u of m){ if(u.sms) s++; if(u.mail) e++; }
+  return { users:m, total:m.length, sms: channels.sms? s:0, email: channels.email? e:0, smsAll:s, emailAll:e };
+}
+
+/* ================= content limits (mirrors web/src/lib/sms.js) ================= */
+const GSM_BASIC='@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà';
+const GSM_EXT='^{}\\[~]|€\f';
+const MAX = { sms:160, subject:80, body:5000 };
+const parts = (n,single,multi) => n===0?0 : n<=single?1 : Math.ceil(n/multi);
+function encoding(text){
+  let sep=0;
+  for(const ch of text){ if(GSM_BASIC.includes(ch)) sep+=1; else if(GSM_EXT.includes(ch)) sep+=2; else return {enc:'UCS-2', segments:parts(text.length,70,67)}; }
+  return {enc:'GSM-7', segments:parts(sep,160,153)};
+}
+const TOKEN=/\{\{([a-z_]+)\}\}/g;
+const render = (text, vals) => (text||'').replace(TOKEN, (_,k) => vals[k] ?? '');
+function expandedLength(text, longest){ let n=[...text].length; for(const m of text.matchAll(TOKEN)) n += (longest[m[1]]?.length ?? 0) - m[0].length; return n; }
+function localErrors(text, max, longest){
+  const errs=[];
+  if(!text.trim()) errs.push(t('e.empty'));
+  const names=[]; for(const m of text.matchAll(TOKEN)) if(!names.includes(m[1])) names.push(m[1]);
+  if(/[{}]/.test(text.replace(TOKEN,''))) errs.push(t('e.ph'));
+  for(const n of names) if(!['first_name','city'].includes(n)) errs.push(t('e.unk',{n}));
+  const over = expandedLength(text, longest) - max;
+  if(over>0) errs.push(t('e.long',{n:over}));
+  return errs;
+}
+function longestOf(users){
+  const src = users.length? users : USERS; let f='', c='';
+  for(const u of src){ if(u.first.length>f.length) f=u.first; if(u.city.length>c.length) c=u.city; }
+  return { first_name:f, city:c };
+}
+
+/* ================= "Claude" (scripted) ================= */
+function parseBrief(text){
+  const low = text.toLocaleLowerCase('tr'), flat = fold(text);
+  const cities = CITIES.filter(c => low.includes(c.toLocaleLowerCase('tr')) || flat.includes(fold(c)));
+  const dm = flat.match(/(\d{1,3})\s*(gun|day)/); const days = dm? Math.min(365,Math.max(1,+dm[1])) : 30;
+  const pm = text.match(/%\s?(\d{1,2})|(\d{1,2})\s?%/); const pct = pm? +(pm[1]||pm[2]) : null;
+  const am = flat.match(/(\d{2})\s*[-–]\s*(\d{2})\s*(yas|age)/);
+  const rule=[]; let kind='generic';
+  if(cities.length) rule.push({k:'city', v:cities});
+  if(am) rule.push({k:'age', op:'between', a:+am[1], b:+am[2]});
+  else { const gm = flat.match(/(\d{2})\s*(yas ve uzeri|\+|and over|or older)/); if(gm) rule.push({k:'age',op:'gte',a:+gm[1],b:70}); }
+  if(/ingilizce|english[- ]speaking|english speakers/.test(flat)) rule.push({k:'lang', v:'en'});
+  if(/sepet|cart/.test(flat)){ rule.push({k:'event', ev:'cart_add', did:true, days}); kind='cart'; }
+  if(/goruntule|bakip|view/.test(flat)){ rule.push({k:'event', ev:'product_view', did:true, days}); kind='view'; }
+  if(/alisveris yapmayan|satin almayan|almayan|alisverissiz|without (buying|purchas)|did not (buy|purchase)|no purchase|haven.t (bought|purchased)/.test(flat)){
+    rule.push({k:'event', ev:'purchase', did:false, days}); if(kind==='generic') kind='winback';
+  }
+  if(!rule.some(c=>c.k==='event')) rule.push({k:'event', ev:'product_view', did:true, days});
+  return { rule, pct, kind, city: cities[0] };
+}
+function genCopy({pct, kind}){
+  const p = pct || 15, link = 'kmp.li/'+({cart:'s',view:'v',winback:'g',generic:'k'}[kind])+p;
+  const C = {
+    cart: {
+      tr:{ sms:`{{first_name}}, sepetindekiler seni bekliyor! %${p} indirim 48 saat geçerli: ${link}`,
+           subject:`{{first_name}}, sepetine %${p} indirim tanımlandı`,
+           body:`Merhaba {{first_name}},\n\nSepetine eklediğin ürünler hâlâ orada. {{city}} için tanımladığımız %${p} indirim 48 saat boyunca geçerli.\n\nSepete dön: ${link}\n\nBu e-postaları almak istemiyorsan aboneliğini tek tıkla bırakabilirsin.` },
+      en:{ sms:`{{first_name}}, your cart is waiting. ${p}% off for the next 48 hours: ${link}`,
+           subject:`{{first_name}}, ${p}% off what is in your cart`,
+           body:`Hi {{first_name}},\n\nThe items you added to your cart are still there. Your ${p}% discount for {{city}} is valid for 48 hours.\n\nBack to your cart: ${link}\n\nDon't want these emails? Unsubscribe in one click.` } },
+    view: {
+      tr:{ sms:`{{first_name}}, baktığın ürünlerde fiyat düştü. %${p} ek indirimle: ${link}`,
+           subject:`Göz attığın ürünlerde %${p} indirim, {{first_name}}`,
+           body:`Merhaba {{first_name}},\n\nGeçen günlerde incelediğin ürünlerde fiyatlar düştü; üstüne %${p} ek indirim de seni bekliyor. {{city}} teslimatları 2 iş günü.\n\nÜrünlere dön: ${link}\n\nAboneliğini istediğin zaman bırakabilirsin.` },
+      en:{ sms:`{{first_name}}, prices dropped on items you viewed. Extra ${p}% off: ${link}`,
+           subject:`${p}% off the items you looked at, {{first_name}}`,
+           body:`Hi {{first_name}},\n\nPrices dropped on the items you viewed recently, and an extra ${p}% off is waiting. Delivery to {{city}} takes 2 working days.\n\nSee the items: ${link}\n\nYou can unsubscribe at any time.` } },
+    winback: {
+      tr:{ sms:`{{first_name}}, seni özledik. Bir sonraki alışverişine %${p} indirim: ${link}`,
+           subject:`{{first_name}}, dönüşüne özel %${p} indirim`,
+           body:`Merhaba {{first_name}},\n\nBir süredir görüşemedik. Dönüşüne özel %${p} indirim tanımladık; {{city}} için kargo da ücretsiz.\n\nAlışverişe başla: ${link}\n\nAboneliğini istediğin zaman bırakabilirsin.` },
+      en:{ sms:`{{first_name}}, we miss you. ${p}% off your next order: ${link}`,
+           subject:`{{first_name}}, ${p}% off to welcome you back`,
+           body:`Hi {{first_name}},\n\nIt has been a while. Here is ${p}% off to welcome you back, with free shipping to {{city}}.\n\nStart shopping: ${link}\n\nYou can unsubscribe at any time.` } },
+    generic: {
+      tr:{ sms:`{{first_name}}, bu hafta sana özel %${p} indirim var. Kaçırma: ${link}`,
+           subject:`{{first_name}}, bu haftaya özel %${p} indirim`,
+           body:`Merhaba {{first_name}},\n\nBu hafta {{city}} müşterilerimize özel %${p} indirim tanımladık.\n\nİndirimi gör: ${link}\n\nAboneliğini istediğin zaman bırakabilirsin.` },
+      en:{ sms:`{{first_name}}, ${p}% off just for you this week. Don't miss it: ${link}`,
+           subject:`{{first_name}}, ${p}% off this week only`,
+           body:`Hi {{first_name}},\n\nThis week we have ${p}% off for our customers in {{city}}.\n\nSee the offer: ${link}\n\nYou can unsubscribe at any time.` } },
+  };
+  return JSON.parse(JSON.stringify(C[kind]));
+}
+const KIND_NAME = { cart:'Sepet hatırlatma', view:'Fiyat düştü', winback:'Geri kazanım', generic:'Haftalık indirim' };
+const SAMPLE_BRIEF = 'Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul’daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun.';
+
+/* ================= store ================= */
+const NOW = Date.now(), DAY = 864e5;
+function seedCampaign(id, brief, status, o={}){
+  const p = parseBrief(brief); const rule = o.rule || p.rule; const content = genCopy(p);
+  const c = { id, name:o.name || `${KIND_NAME[p.kind]}${p.city?' · '+p.city:''}`, brief, rule, content, status,
+    channels:{sms:true,email:true,...(o.channels||{})}, ab:{on:false,varies:'sms',b:{tr:'',en:''}}, schedule:{mode:'now',at:''},
+    created: NOW - (o.ago||1)*DAY, updated: NOW - (o.ago||1)*DAY + 3600e3, scheduledAt:null, metrics:null };
+  if(o.ab){ c.ab = {on:true, varies:o.ab, b:{}}; const key = o.ab==='sms'?'sms':o.ab==='subject'?'subject':'body';
+    c.ab.b.tr = o.ab==='subject'? `Son 48 saat: %${p.pct||15} indirim seni bekliyor` : o.ab==='sms'? c.content.tr[key].replace('!','.').replace('seni bekliyor','hâlâ orada') : c.content.tr[key]+'\n\nNot: Stoklar sınırlı.';
+    c.ab.b.en = o.ab==='subject'? `Last 48 hours: ${p.pct||15}% off is waiting` : o.ab==='sms'? c.content.en[key].replace('is waiting','is still there') : c.content.en[key]+'\n\nNote: stock is limited.'; }
+  if(status==='scheduled'){ c.scheduledAt = o.at; c.schedule = {mode:'later', at: istLocal(o.at)}; }
+  if(status==='finished'){
+    const r = reachOf(rule, c.channels); const fs = Math.round(r.sms*.012), fe = Math.round(r.email*.008);
+    const del = r.sms - fs + r.email - fe; const half = Math.floor(del/2);
+    const ca = o.ctr?.[0] ?? .031, cb = o.ctr?.[1] ?? .031;
+    c.metrics = { sms:{sent:r.sms-fs, failed:fs}, email:{sent:r.email-fe, failed:fe},
+      a: c.ab.on? {n:del-half, clicks:Math.round((del-half)*ca)} : {n:del, clicks:Math.round(del*ca)},
+      b: c.ab.on? {n:half, clicks:Math.round(half*cb)} : null, r429: Math.round(del*.05) };
+    c.finished = c.updated;
+  }
+  return c;
+}
+const IST = 3*3600e3;
+function istLocal(ms){ return new Date(ms+IST).toISOString().slice(0,16); }
+function istParse(s){ if(!s||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) return NaN; const [dt,tm]=s.split('T'); const [y,m,d]=dt.split('-').map(Number); const [h,mi]=tm.split(':').map(Number); return Date.UTC(y,m-1,d,h,mi)-IST; }
+function nextIstAt(daysAhead, hour){ const d=new Date(Date.now()+IST); return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+daysAhead,hour,0)-IST; }
+
+const store = reactive({
+  ui:{ lang:'tr', collapsed:false, menu:false, devOpen:false },
+  dev:{ fail503:false, empty:false, slow:false },
+  settings:{ ws:'Lale Kozmetik', sender:'LALEKOZMTK', from:'Lale Kozmetik <merhaba@lalekozmetik.com.tr>' },
+  campaigns: [
+    seedCampaign('c-1048', SAMPLE_BRIEF, 'draft', {ago:0.2}),
+    seedCampaign('c-1047', 'Son 14 günde ürün görüntüleyen Ankara’daki kullanıcılara hafta sonu %20 indirim duyurusu gönder.', 'scheduled', {name:'Ankara hafta sonu · %20', ago:1, at: nextIstAt(2,10)}),
+    seedCampaign('c-1046', 'Son 60 günde ürün görüntüleyen İzmir ve Antalya’daki kullanıcılara yeni sezon için %25 indirim.', 'finished', {name:'Yeni sezon · İzmir & Antalya', ago:4, ab:'subject', ctr:[.029,.041]}),
+    seedCampaign('c-1045', 'Son 90 günde alışveriş yapmayan 25+ kullanıcılara %15 dönüş indirimi gönder.', 'finished', {name:'Geri kazanım · 90 gün', ago:9, rule:[{k:'age',op:'gte',a:25,b:70},{k:'event',ev:'purchase',did:false,days:90}]}),
+    seedCampaign('c-1044', 'Send English-speaking users who added to cart in the last 7 days a 10% weekend reminder.', 'draft', {name:'EN · weekend cart reminder', ago:11}),
+    seedCampaign('c-1043', 'Son 30 günde ürün görüntüleyen 18-24 yaş kullanıcılara %20 öğrenci indirimi.', 'finished', {name:'Öğrenci indirimi 18–24', ago:15, ab:'sms', ctr:[.034,.036]}),
+    seedCampaign('c-1042', 'Kayseri ve Konya’daki, son 45 günde ürün görüntüleyen kullanıcılara mağaza açılışı için %10 indirim.', 'finished', {name:'Kayseri & Konya mağaza açılışı', ago:22}),
+    seedCampaign('c-1041', 'Son 21 günde ürün görüntüleyip alışveriş yapmayan Bursa ve Eskişehir kullanıcılarına fiyat düşüşü bildirimi, %12.', 'draft', {name:'Fiyat düştü · Bursa & Eskişehir', ago:26}),
+  ],
+  segments: [
+    { id:'s1', name:'İstanbul sepet terk (30 gün)', rule:[{k:'city',v:['İstanbul']},{k:'event',ev:'cart_add',did:true,days:30},{k:'event',ev:'purchase',did:false,days:30}] },
+    { id:'s2', name:'Pasif müşteriler (90 gün)', rule:[{k:'event',ev:'purchase',did:false,days:90},{k:'event',ev:'product_view',did:true,days:90}] },
+    { id:'s3', name:'Genç Ankara (18–29)', rule:[{k:'city',v:['Ankara']},{k:'age',op:'between',a:18,b:29}] },
+    { id:'s4', name:'English speakers', rule:[{k:'lang',v:'en'}] },
+  ],
+  pendingDelete:{},
+  runs:{},
+  draft:null,
+});
+const clone = o => JSON.parse(JSON.stringify(o));
+const findC = id => store.campaigns.find(c=>c.id===id);
+const nextId = () => 'c-' + (Math.max(...store.campaigns.map(c=>+c.id.slice(2)), 1040) + 1);
+
+/* ================= helpers ================= */
+function t(key, vars){ let s = I18N[store.ui.lang][key] ?? I18N.tr[key] ?? key; if(vars) for(const k in vars) s = s.split('{'+k+'}').join(vars[k]); return s; }
+const loc = () => store.ui.lang==='tr' ? 'tr-TR' : 'en-GB';
+const fmt = n => (n ?? 0).toLocaleString(loc());
+const pct = (x, d=1) => (x*100).toLocaleString(loc(), {minimumFractionDigits:d, maximumFractionDigits:d}) + '%';
+const fmtDate = (ms, o={dateStyle:'medium', timeStyle:'short'}) => new Intl.DateTimeFormat(loc(), {timeZone:'Europe/Istanbul', ...o}).format(ms);
+const go = h => { location.hash = h; };
+function ruleChip(c){
+  if(c.k==='city') return t('k.city')+': '+c.v.join(', ');
+  if(c.k==='age') return t('k.age')+' '+(c.op==='between'? `${c.a}–${c.b}` : (c.op==='gte'?'≥ ':'≤ ')+c.a);
+  if(c.k==='lang') return t('k.lang')+': '+c.v.toUpperCase();
+  if(store.ui.lang==='tr') return `Son ${c.days} günde ${t('ev.'+c.ev)} ${c.did?'yaptı':'yapmadı'}`;
+  const ev = t('ev.'+c.ev); return c.did? `${ev[0].toUpperCase()+ev.slice(1)} in the last ${c.days} days` : `No ${ev} in the last ${c.days} days`;
+}
+function api(fn, ms=650){
+  return new Promise((res, rej) => setTimeout(() => {
+    if(store.dev.fail503){ const e = new Error('503 Service Unavailable'); e.status = 503; rej(e); }
+    else res(typeof fn==='function'? fn() : fn);
+  }, store.dev.slow? ms*3 : ms));
+}
+function scheduleError(s){
+  if(s.mode!=='later') return '';
+  const at = istParse(s.at); if(isNaN(at)) return t('sch.errEmpty');
+  const now = Date.now(); if(at < now + 60e3) return t('sch.errSoon'); if(at > now + 30*DAY) return t('sch.errFar'); return '';
+}
+function zTest(a, b){ // two-proportion z-test on CTR
+  const p1=a.clicks/a.n, p2=b.clicks/b.n, p=(a.clicks+b.clicks)/(a.n+b.n); const se=Math.sqrt(p*(1-p)*(1/a.n+1/b.n));
+  return { p1, p2, z: se? (p2-p1)/se : 0 };
+}
+
+/* ================= toast service (provided at the root) ================= */
+function createToast(){
+  const items = reactive([]); let n = 0;
+  function dismiss(id, reason='close'){
+    const i = items.findIndex(x=>x.id===id); if(i<0) return;
+    const x = items[i]; clearTimeout(x.timer); items.splice(i,1);
+    if(reason!=='action') x.onClose?.(reason);
+  }
+  function push(o){
+    const x = { id:++n, tone:'neutral', duration:4500, ...o };
+    x.timer = setTimeout(() => dismiss(x.id, 'timeout'), x.duration);
+    items.push(x); if(items.length > 4) dismiss(items[0].id, 'overflow');
+    return x.id;
+  }
+  function act(x){ const run = x.action.run; dismiss(x.id, 'action'); run(); }
+  return { items, push, dismiss, act };
+}
+
+/* ================= campaign actions (shared by list, drawer, composer) ================= */
+function campaignActions(toast){
+  function remove(c){ // optimistic: hide now, commit after the 6 s undo window
+    store.pendingDelete[c.id] = true;
+    if(location.hash === '#/campaigns/'+c.id) go('#/campaigns');
+    toast.push({ title:t('toast.deleted',{name:c.name}), body:t('toast.deletedB'), duration:6000, tone:'neutral', icon:'trash',
+      action:{ label:t('undo'), icon:'undo', run:() => { delete store.pendingDelete[c.id]; toast.push({title:t('toast.restored'), tone:'ok', duration:2500}); } },
+      onClose: () => commit(c) });
+  }
+  async function commit(c){
+    try { await api(() => { const i = store.campaigns.findIndex(x=>x.id===c.id); if(i>=0) store.campaigns.splice(i,1); }, 400); delete store.pendingDelete[c.id]; }
+    catch(e){ delete store.pendingDelete[c.id]; toast.push({ title:t('toast.delFail'), body:t('toast.delFailB'), tone:'err', duration:6000, action:{label:t('retry'), run:()=>remove(c)} }); }
+  }
+  function duplicate(c){
+    const copy = clone(c); copy.id = nextId(); copy.name = c.name + (store.ui.lang==='tr'?' (kopya)':' (copy)');
+    Object.assign(copy, { status:'draft', metrics:null, finished:null, scheduledAt:null, schedule:{mode:'now',at:''}, created:Date.now(), updated:Date.now() });
+    store.campaigns.unshift(copy);
+    toast.push({ title:t('toast.dup'), body:copy.name, tone:'ok', action:{label:t('a.edit'), run:()=>go('#/compose/'+copy.id+'/draft')} });
+  }
+  function cancelSchedule(c){ c.status='draft'; c.scheduledAt=null; c.schedule={mode:'now',at:''}; c.updated=Date.now(); toast.push({title:t('toast.cancelled'), body:c.name, tone:'ok'}); }
+  return { remove, duplicate, cancelSchedule };
+}
+
+/* ================= send simulation (rate-limited, retries, dedup) ================= */
+const SR = mulberry32(77);
+function startSend(c, toast){
+  const users = matchUsers(c.rule);
+  const q = { sms:[], email:[] };
+  users.forEach((u, i) => {
+    const v = c.ab.on ? (i % 2 ? 'B' : 'A') : 'A';
+    if(c.channels.sms && u.sms) q.sms.push({ u, v, attempt:0, due:0 });
+    if(c.channels.email && u.mail) q.email.push({ u, v, attempt:0, due:0 });
+  });
+  const run = reactive({ started:Date.now(), elapsed:0, phase:'queued', r429:0, feed:[], sms:[], mails:[], seq:0,
+    ch:{ sms:{total:q.sms.length, sent:0, failed:0, retrying:0}, email:{total:q.email.length, sent:0, failed:0, retrying:0} },
+    clicks:{A:{n:0,clicks:0}, B:{n:0,clicks:0}} });
+  store.runs[c.id] = run; c.status = 'queued'; c.updated = Date.now();
+  const retry = { sms:[], email:[] }; let tick = 0, warned429 = false;
+  const text = (m, ch) => {
+    const L = m.u.lang, vals = { first_name:m.u.first, city:m.u.city };
+    const useB = m.v==='B';
+    if(ch==='sms') return render(useB && c.ab.varies==='sms' ? c.ab.b[L] : c.content[L].sms, vals);
+    return render(useB && c.ab.varies==='subject' ? c.ab.b[L] : c.content[L].subject, vals);
+  };
+  const log = (m, ch, st) => {
+    run.feed.unshift({ key:++run.seq, name:m.u.first+' '+m.u.last, city:m.u.city, ch, st, lang:m.u.lang, v:m.v });
+    if(run.feed.length > 7) run.feed.pop();
+  };
+  setTimeout(() => {
+    run.phase = 'sending'; c.status = 'sending';
+    toast.push({ title:t('live.start'), body:`${c.name} · ${t('live.startB',{n:fmt(q.sms.length+q.email.length)})}`, tone:'accent', icon:'send',
+      action: location.hash.startsWith('#/send/') ? null : { label:t('a.live'), run:()=>go('#/send/'+c.id) } });
+    const timer = setInterval(() => {
+      const now = Date.now(); tick++; run.elapsed = now - run.started;
+      for(const ch of ['sms','email']){
+        let budget = 10; const R2 = retry[ch], batch = [];  // 10 per 100 ms tick = 100/s per channel
+        for(let i=0; i<R2.length && budget>0;){ if(R2[i].due<=now){ batch.push(R2.splice(i,1)[0]); budget--; } else i++; }
+        while(budget>0 && q[ch].length){ batch.push(q[ch].shift()); budget--; }
+        const st = run.ch[ch];
+        batch.forEach((m, bi) => {
+          m.attempt++;
+          const roll = SR();
+          const out = store.dev.fail503 && roll < .85 ? '503' : roll < .045 ? '429' : roll < .07 ? '500' : 'ok';
+          if(out==='ok'){
+            st.sent++; const cl = run.clicks[m.v]; cl.n++; if(SR() < (m.v==='B' ? .038 : .031)) cl.clicks++;
+            if(bi===batch.length-1 && tick%3===0){ log(m, ch, 'delivered');
+              if(ch==='sms'){ run.sms.unshift({key:run.seq, name:m.u.first, text:text(m,ch)}); if(run.sms.length>3) run.sms.pop(); }
+              else { run.mails.unshift({key:run.seq, name:m.u.first+' '+m.u.last, subj:text(m,ch)}); if(run.mails.length>5) run.mails.pop(); } }
+          } else if(m.attempt >= 4){ st.failed++; log(m, ch, 'failed'); }
+          else {
+            if(out==='429'){ run.r429++; if(!warned429 && run.r429>=3){ warned429 = true; toast.push({title:t('live.429'), body:t('live.429B'), tone:'neutral', icon:'refresh'}); } }
+            m.due = now + 200 * 2**m.attempt + Math.floor(SR()*120); R2.push(m);
+            if(m.attempt===1 && SR()<.3) log(m, ch, 'retry');
+          }
+        });
+        st.retrying = R2.length;
+      }
+      if(!q.sms.length && !q.email.length && !retry.sms.length && !retry.email.length){
+        clearInterval(timer); run.phase = 'done';
+        const A = run.clicks.A, B = run.clicks.B;
+        c.metrics = { sms:{sent:run.ch.sms.sent, failed:run.ch.sms.failed}, email:{sent:run.ch.email.sent, failed:run.ch.email.failed}, a:A, b:c.ab.on? B : null, r429:run.r429 };
+        c.status = 'finished'; c.finished = c.updated = Date.now();
+        const d = run.ch.sms.sent + run.ch.email.sent, f = run.ch.sms.failed + run.ch.email.failed;
+        toast.push({ title:t('live.done'), body:`${c.name} · ${t('live.doneB',{d:fmt(d), f:fmt(f)})}`, tone: f? 'neutral':'ok', icon:'check', duration:7000 });
+      }
+    }, 100);
+  }, 900);
+}
+
+/* ================= icons (Lucide paths) ================= */
+const ICONS = {
+  megaphone:'<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  template:'<rect width="18" height="7" x="3" y="3" rx="1"/><rect width="9" height="7" x="3" y="14" rx="1"/><rect width="5" height="7" x="16" y="14" rx="1"/>',
+  sliders:'<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+  panel:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
+  menu:'<line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>',
+  search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',
+  pencil:'<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  copy:'<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  trash:'<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  phone:'<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+  mail:'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  bookmark:'<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
+  split:'<path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/>',
+  chevR:'<path d="m9 18 6-6-6-6"/>',
+  arrowL:'<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  serverOff:'<path d="M7 2h13a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-5"/><path d="M10 10 2.5 2.5C2 2 2 2.5 2 5v3a2 2 0 0 0 2 2h6z"/><path d="M22 17v-1a2 2 0 0 0-2-2h-1"/><path d="M4 14a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h16.5l1-.5.5.5-8-8H4z"/><path d="M6 18h.01"/><path d="m2 2 20 20"/>',
+  inbox:'<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  terminal:'<polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>',
+  calendar:'<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+  pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  globe:'<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  ban:'<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+  eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  activity:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  filter:'<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>',
+  info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+};
+
+/* ================= app ================= */
+const app = createApp({
+  setup(){
+    const toast = createToast();
+    provide('toast', toast);
+    const route = ref(location.hash || '#/campaigns');
+    const onHash = () => { route.value = location.hash || '#/campaigns'; store.ui.menu = false; };
+    onMounted(() => { window.addEventListener('hashchange', onHash); if(!location.hash) history.replaceState(null,'','#/campaigns'); });
+    onBeforeUnmount(() => window.removeEventListener('hashchange', onHash));
+    const seg = computed(() => route.value.replace(/^#\/?/,'').split('/').filter(Boolean));
+    const section = computed(() => seg.value[0] || 'campaigns');
+    const view = computed(() => {
+      const s = seg.value;
+      switch(s[0]){
+        case 'compose': return { c:'ComposerView', key:'compose-'+(s[1]||'new'), props:{ cid:s[1]||'new', step:s[2]||'brief' } };
+        case 'segments': return { c:'SegmentsView', key:'segments', props:{ sid:s[1]||null } };
+        case 'templates': return { c:'TemplatesView', key:'templates', props:{} };
+        case 'settings': return { c:'SettingsView', key:'settings', props:{} };
+        case 'send': return { c:'LiveSendView', key:'send-'+s[1], props:{ cid:s[1] } };
+        default: return { c:'CampaignsView', key:'campaigns', props:{ openId:s[1]||null } };
+      }
+    });
+    const crumb = computed(() => {
+      const s = seg.value;
+      if(s[0]==='compose'){ const c = s[1] && s[1]!=='new' && findC(s[1]); return [t('nav.campaigns'), c? c.name : t('comp.new')]; }
+      if(s[0]==='send'){ const c = findC(s[1]); return [t('nav.campaigns'), c? c.name : '—', t('live.t')]; }
+      return [t({segments:'nav.segments',templates:'nav.templates',settings:'nav.settings'}[s[0]] || 'nav.campaigns')];
+    });
+    watch(() => store.ui.lang, l => { document.documentElement.lang = l; });
+    // scheduled campaigns start on time
+    const actions = campaignActions(toast);
+    const sched = setInterval(() => {
+      for(const c of store.campaigns) if(c.status==='scheduled' && c.scheduledAt && c.scheduledAt <= Date.now() && !store.pendingDelete[c.id]) startSend(c, toast);
+    }, 5000);
+    onBeforeUnmount(() => clearInterval(sched));
+    return { store, view, section, crumb, toast, actions };
+  },
+  template:`
+  <div class="shell" :class="{collapsed:store.ui.collapsed}">
+    <AppSidebar :section="section"/>
+    <Transition name="fade"><div v-if="store.ui.menu" class="dscrim only-m" style="z-index:29" @click="store.ui.menu=false"></div></Transition>
+    <div class="main">
+      <header class="topbar">
+        <button class="ibtn only-m" :aria-label="t('menu')" :aria-expanded="store.ui.menu" @click="store.ui.menu=true"><Icon name="menu" :size="18"/></button>
+        <nav class="crumbs" aria-label="breadcrumb">
+          <template v-for="(c,i) in crumb" :key="i"><Icon v-if="i" name="chevR" :size="14"/><b v-if="i===crumb.length-1" aria-current="page">{{ c }}</b><span v-else>{{ c }}</span></template>
+        </nav>
+        <div class="topbar-r"><LangSwitch/></div>
+      </header>
+      <div v-if="store.dev.fail503" class="devbanner" role="status"><Icon name="serverOff" :size="15"/><span>{{ t('dev.banner') }}</span><button class="btn btn-sm btn-s" @click="store.dev.fail503=false">{{ t('dev.off') }}</button></div>
+      <main class="content" id="main">
+        <Transition name="view" mode="out-in">
+          <component :is="view.c" :key="view.key" v-bind="view.props"/>
+        </Transition>
+        <p class="foot">{{ t('foot') }}</p>
+      </main>
+    </div>
+    <ToastHost/>
+  </div>`
+});
+app.config.globalProperties.t = t;
+app.config.globalProperties.fmt = fmt;
+app.config.globalProperties.pct = pct;
+app.config.globalProperties.go = go;
+app.config.globalProperties.store = store;
+app.config.globalProperties.fmtDate = fmtDate;
+app.config.globalProperties.ruleChip = ruleChip;
+app.config.globalProperties.istParse = istParse;
+
+/* ---------------- base components (slot-based) ---------------- */
+let uid = 0;
+app.component('Icon', {
+  props:{ name:String, size:{type:Number, default:16} },
+  computed:{ html(){ return ICONS[this.name] || ''; } },
+  template:`<svg :width="size" :height="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" v-html="html"></svg>`
+});
+app.component('UiCard', {
+  props:{ title:String, sub:String, pad:{type:Boolean, default:true}, tag:{type:String, default:'section'} },
+  template:`<component :is="tag" class="card">
+    <header v-if="title || $slots.head || $slots.actions" class="card-h"><div><h2 v-if="title" class="card-t">{{ title }}</h2><p v-if="sub" class="card-s">{{ sub }}</p><slot name="head"/></div><div v-if="$slots.actions" class="card-a"><slot name="actions"/></div></header>
+    <div :class="{ 'card-b': pad }"><slot/></div>
+    <footer v-if="$slots.foot" class="card-f"><slot name="foot"/></footer>
+  </component>`
+});
+app.component('UiField', {
+  props:{ label:String, hint:String, error:String, count:String, srLabel:Boolean },
+  setup(){ return { id:'f'+(++uid) }; },
+  template:`<div class="field" :class="{ err: !!error }">
+    <div class="field-l"><label :for="id" :class="{ sr: srLabel }">{{ label }}</label><span v-if="count" class="field-c num" aria-live="polite">{{ count }}</span></div>
+    <slot :id="id" :desc="(error||hint) ? id+'-d' : undefined" :invalid="!!error"/>
+    <p v-if="error" :id="id+'-d'" class="field-e"><Icon name="alert" :size="14"/><span>{{ error }}</span></p>
+    <p v-else-if="hint" :id="id+'-d'" class="field-h">{{ hint }}</p>
+  </div>`
+});
+app.component('UiBadge', {
+  props:{ tone:{type:String, default:'neutral'}, dot:Boolean },
+  template:`<span class="badge" :class="'b-'+tone"><span v-if="dot" class="bd"></span><slot/></span>`
+});
+app.component('StatusBadge', {
+  props:{ status:String },
+  computed:{ tone(){ return { draft:'neutral', scheduled:'warn', queued:'info', sending:'accent', finished:'ok' }[this.status]; } },
+  template:`<UiBadge :tone="tone" dot>{{ t('st.'+status) }}</UiBadge>`
+});
+app.component('UiSegmented', {
+  props:{ modelValue:[String,Boolean], options:Array, label:String },
+  emits:['update:modelValue'],
+  template:`<div class="seg" role="group" :aria-label="label"><button v-for="o in options" :key="String(o.value)" type="button" :aria-pressed="modelValue===o.value" @click="$emit('update:modelValue', o.value)">{{ o.label }}</button></div>`
+});
+app.component('UiSwitch', {
+  props:{ modelValue:Boolean },
+  emits:['update:modelValue'],
+  template:`<button type="button" class="switch" role="switch" :aria-checked="modelValue" @click="$emit('update:modelValue', !modelValue)"><span class="trk"></span><span><slot/><small v-if="$slots.sub"><slot name="sub"/></small></span></button>`
+});
+app.component('UiSkeleton', {
+  props:{ kind:{type:String, default:'lines'}, rows:{type:Number, default:3} },
+  template:`<div aria-hidden="true">
+    <template v-if="kind==='table'"><div v-for="i in rows" :key="i" class="skel-row"><div class="skel-lines"><div class="skel" style="width:70%"></div><div class="skel" style="width:40%;height:10px"></div></div><div class="skel" style="width:70px;height:20px;border-radius:999px"></div><div class="skel" style="width:60%"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:50%"></div></div></template>
+    <div v-else class="skel-lines"><div v-for="i in rows" :key="i" class="skel" :style="{ width: [92,78,85,60,70][i%5]+'%' }"></div></div>
+  </div>`
+});
+app.component('UiEmptyState', {
+  props:{ icon:{type:String, default:'inbox'}, title:String, body:String, tone:{type:String, default:'neutral'} },
+  template:`<div class="empty" :class="tone" :role="tone==='error' ? 'alert' : null"><div class="empty-ic"><Icon :name="icon" :size="22"/></div><h3>{{ title }}</h3><p v-if="body">{{ body }}</p><p v-if="$slots.hint"><slot name="hint"/></p><div v-if="$slots.default" class="acts"><slot/></div></div>`
+});
+// Escape closes the topmost open dialog even when focus has fallen back to <body>
+const dialogStack = [];
+window.addEventListener('keydown', e => { if(e.key==='Escape' && dialogStack.length) dialogStack[dialogStack.length-1](); });
+function useDialog(props, emit, openKey){
+  const box = ref(null); let prev = null; const close = () => emit('close');
+  const drop = () => { const i = dialogStack.indexOf(close); if(i>=0) dialogStack.splice(i,1); };
+  watch(() => props[openKey], async v => {
+    if(v){ prev = document.activeElement; dialogStack.push(close); await nextTick(); (box.value?.querySelector('[data-autofocus]') || box.value?.querySelector('button, input, textarea, select'))?.focus(); }
+    else { drop(); if(prev && document.contains(prev)) prev.focus(); }
+  }, { immediate:true });
+  onBeforeUnmount(drop);
+  function keys(e){
+    if(e.key==='Escape') return; // handled by the window listener
+    if(e.key!=='Tab') return;
+    const f = [...box.value.querySelectorAll('button:not([disabled]), input, textarea, select, a[href]')];
+    if(!f.length) return; const first = f[0], last = f[f.length-1];
+    if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+  }
+  return { box, keys };
+}
+app.component('UiModal', {
+  props:{ open:Boolean, title:String, icon:String, tone:{type:String, default:''} },
+  emits:['close'],
+  setup(p, { emit }){ return { ...useDialog(p, emit, 'open'), tid:'m'+(++uid) }; },
+  template:`<Teleport to="body"><Transition name="modal"><div v-if="open" class="scrim" @mousedown.self="$emit('close')">
+    <div ref="box" class="modal" role="dialog" aria-modal="true" :aria-labelledby="tid" @keydown="keys">
+      <div class="modal-h"><div v-if="icon" class="modal-ic" :class="tone"><Icon :name="icon" :size="18"/></div><h2 :id="tid">{{ title }}</h2></div>
+      <div class="modal-b"><slot/></div>
+      <div class="modal-f"><slot name="foot"/></div>
+    </div></div></Transition></Teleport>`
+});
+app.component('UiDrawer', {
+  props:{ open:Boolean, title:String },
+  emits:['close'],
+  setup(p, { emit }){ return { ...useDialog(p, emit, 'open'), tid:'d'+(++uid) }; },
+  template:`<Teleport to="body">
+    <Transition name="fade"><div v-if="open" class="dscrim" @click="$emit('close')"></div></Transition>
+    <Transition name="drawer"><aside v-if="open" ref="box" class="drawer" role="dialog" aria-modal="true" :aria-labelledby="tid" @keydown="keys">
+      <header class="drawer-h"><div style="flex:1;min-width:0"><slot name="kicker"/><h2 :id="tid">{{ title }}</h2></div><button class="ibtn" :aria-label="t('d.close')" @click="$emit('close')"><Icon name="x" :size="18"/></button></header>
+      <div class="drawer-b"><slot/></div>
+      <footer v-if="$slots.foot" class="drawer-f"><slot name="foot"/></footer>
+    </aside></Transition>
+  </Teleport>`
+});
+app.component('ToastHost', {
+  setup(){ return { toast: inject('toast') }; },
+  template:`<div class="toasts" role="region" :aria-label="t('toasts')" aria-live="polite">
+    <TransitionGroup name="toast">
+      <div v-for="x in toast.items" :key="x.id" class="toast" :class="'t-'+x.tone">
+        <Icon :name="x.icon || (x.tone==='err' ? 'alert' : x.tone==='ok' ? 'check' : 'info')" :size="16"/>
+        <div class="toast-m"><p class="toast-t">{{ x.title }}</p><p v-if="x.body" class="toast-b">{{ x.body }}</p></div>
+        <button v-if="x.action" class="tact" @click="toast.act(x)"><Icon v-if="x.action.icon" :name="x.action.icon" :size="14"/>{{ x.action.label }}</button>
+        <button class="tx" :aria-label="t('d.close')" @click="toast.dismiss(x.id)"><Icon name="x" :size="14"/></button>
+        <span class="toast-bar" :style="{ animationDuration: x.duration+'ms' }"></span>
+      </div>
+    </TransitionGroup>
+  </div>`
+});
+app.component('LangSwitch', {
+  template:`<UiSegmented v-model="store.ui.lang" :label="t('lang')" :options="[{value:'tr',label:'TR'},{value:'en',label:'EN'}]"/>`
+});
+
+/* ---------------- shell ---------------- */
+app.component('AppSidebar', {
+  props:{ section:String },
+  setup(){
+    const counts = computed(() => ({ campaigns: store.campaigns.filter(c=>!store.pendingDelete[c.id]).length, segments: store.segments.length }));
+    const links = [ ['campaigns','megaphone','nav.campaigns'], ['segments','users','nav.segments'], ['templates','template','nav.templates'], ['settings','sliders','nav.settings'] ];
+    const devActive = computed(() => store.dev.fail503 || store.dev.empty || store.dev.slow);
+    return { counts, links, devActive };
+  },
+  template:`<aside class="side" :class="{ open: store.ui.menu }" :aria-label="t('nav.campaigns')">
+    <div class="ws">
+      <div class="ws-logo" aria-hidden="true">LK</div>
+      <div class="ws-t hide-c"><div class="ws-name">{{ store.settings.ws }}</div><div class="ws-sub">{{ t('ws.sub') }}</div></div>
+      <button class="ibtn only-m" style="margin-left:auto" :aria-label="t('closeMenu')" @click="store.ui.menu=false"><Icon name="x" :size="18"/></button>
+    </div>
+    <nav class="nav">
+      <a v-for="l in links" :key="l[0]" :href="'#/'+l[0]" :aria-current="section===l[0] || (l[0]==='campaigns' && ['compose','send'].includes(section)) ? 'page' : null" :title="store.ui.collapsed ? t(l[2]) : null">
+        <Icon :name="l[1]" :size="17"/><span class="hide-c">{{ t(l[2]) }}</span><span v-if="counts[l[0]]" class="count num hide-c">{{ counts[l[0]] }}</span>
+      </a>
+    </nav>
+    <div class="side-foot">
+      <div class="only-m" style="padding:8px 10px"><LangSwitch/></div>
+      <Transition name="fade"><DevPanel v-if="store.ui.devOpen" @close="store.ui.devOpen=false"/></Transition>
+      <button class="side-btn" :aria-expanded="store.ui.devOpen" :title="store.ui.collapsed ? t('dev') : null" @click="store.ui.devOpen=!store.ui.devOpen">
+        <Icon name="terminal" :size="17"/><span class="hide-c">{{ t('dev') }}</span><span v-if="devActive" class="dot-on hide-c" aria-hidden="true"></span>
+      </button>
+      <button class="side-btn only-d" :aria-label="store.ui.collapsed ? t('expand') : t('collapse')" :title="store.ui.collapsed ? t('expand') : null" @click="store.ui.collapsed=!store.ui.collapsed">
+        <Icon name="panel" :size="17"/><span class="hide-c">{{ t('collapse') }}</span>
+      </button>
+    </div>
+  </aside>`
+});
+app.component('DevPanel', {
+  emits:['close'],
+  template:`<div class="devpop" role="dialog" :aria-label="t('dev.title')" @keydown.esc="$emit('close')">
+    <div><h3><Icon name="terminal" :size="14"/>{{ t('dev.title') }}</h3><p style="margin-top:4px">{{ t('dev.note') }}</p></div>
+    <UiSwitch v-model="store.dev.fail503">{{ t('dev.503') }}<template #sub>{{ t('dev.503s') }}</template></UiSwitch>
+    <UiSwitch v-model="store.dev.empty">{{ t('dev.empty') }}<template #sub>{{ t('dev.emptys') }}</template></UiSwitch>
+    <UiSwitch v-model="store.dev.slow">{{ t('dev.slow') }}<template #sub>{{ t('dev.slows') }}</template></UiSwitch>
+  </div>`
+});
+
+/* ---------------- campaigns ---------------- */
+app.component('CampaignsView', {
+  props:{ openId:String },
+  setup(p){
+    const toast = inject('toast'); const A = campaignActions(toast);
+    const state = ref('loading'), rows = ref([]), err = ref('');
+    const q = ref(''), filter = ref('all');
+    async function load(){
+      state.value = 'loading';
+      try { rows.value = await api(() => store.dev.empty ? [] : store.campaigns, 750); state.value = 'ready'; }
+      catch(e){ err.value = '503 Service Unavailable'; state.value = 'error'; }
+    }
+    onMounted(load);
+    watch(() => [store.dev.fail503, store.dev.empty], load);
+    const visible = computed(() => rows.value.filter(c => !store.pendingDelete[c.id]));
+    const group = s => s==='queued' || s==='sending' ? 'live' : s;
+    const counts = computed(() => { const o = { all:visible.value.length, draft:0, scheduled:0, live:0, finished:0 }; visible.value.forEach(c => o[group(c.status)]++); return o; });
+    const filtered = computed(() => { const needle = q.value.trim().toLocaleLowerCase('tr');
+      return visible.value.filter(c => (filter.value==='all' || group(c.status)===filter.value) && (!needle || c.name.toLocaleLowerCase('tr').includes(needle) || c.id.includes(needle))); });
+    const reach = computed(() => { const m = {}; for(const c of rows.value) m[c.id] = reachOf(c.rule, c.channels); return m; });
+    const opened = computed(() => p.openId ? findC(p.openId) : null);
+    const confirm = ref(null); // { kind, c }
+    function del(c){ if(c.status==='finished') confirm.value = { kind:'del', c }; else A.remove(c); }
+    function edit(c){ if(c.status==='scheduled') confirm.value = { kind:'edit', c }; else go('#/compose/'+c.id+'/draft'); }
+    function doConfirm(){ const { kind, c } = confirm.value; confirm.value = null;
+      if(kind==='del') A.remove(c);
+      if(kind==='edit'){ A.cancelSchedule(c); go('#/compose/'+c.id+'/draft'); }
+      if(kind==='cancel') A.cancelSchedule(c); }
+    const canDel = c => c.status==='draft' || c.status==='finished';
+    const canEdit = c => c.status==='draft' || c.status==='scheduled';
+    function newCampaign(){ store.draft = null; go('#/compose/new/brief'); }
+    const tabs = ['all','draft','scheduled','live','finished'];
+    const ctr = c => { const m = c.metrics; if(!m) return 0; const n = m.a.n + (m.b?.n||0), k = m.a.clicks + (m.b?.clicks||0); return n? k/n : 0; };
+    return { state, rows, err, load, q, filter, counts, filtered, reach, opened, confirm, del, edit, doConfirm, canDel, canEdit, newCampaign, tabs, ctr, A, visible };
+  },
+  template:`<div>
+    <div class="page-h">
+      <div><h1>{{ t('c.title') }}</h1><p>{{ t('c.sub',{ n: state==='ready' ? fmt(visible.length) : '…' }) }}</p></div>
+      <div class="acts"><a class="btn btn-s" href="#/templates"><Icon name="template"/>{{ t('empty.tpl') }}</a><button class="btn btn-p" @click="newCampaign"><Icon name="plus"/>{{ t('c.new') }}</button></div>
+    </div>
+    <UiCard :pad="false">
+      <div class="toolbar">
+        <div class="tabs" role="group" :aria-label="t('th.status')">
+          <button v-for="k in tabs" :key="k" class="tab" :aria-pressed="filter===k" @click="filter=k">{{ t('f.'+k) }}<span v-if="state==='ready'" class="n num">{{ counts[k] }}</span></button>
+        </div>
+        <div class="search" style="margin-left:auto"><Icon name="search" :size="15"/><label class="sr" for="csearch">{{ t('c.searchL') }}</label><input id="csearch" class="input" type="search" v-model="q" :placeholder="t('c.search')"></div>
+      </div>
+      <UiSkeleton v-if="state==='loading'" kind="table" :rows="6"/>
+      <UiEmptyState v-else-if="state==='error'" tone="error" icon="serverOff" :title="t('err.load')" :body="t('err.loadB',{code:err})">
+        <template #hint><span class="code-chip">GET /api/campaigns → 503</span></template>
+        <button class="btn btn-s" @click="load"><Icon name="refresh"/>{{ t('retry') }}</button>
+      </UiEmptyState>
+      <UiEmptyState v-else-if="!visible.length" icon="megaphone" :title="t('empty.none')" :body="t('empty.noneB')">
+        <button class="btn btn-p" @click="newCampaign"><Icon name="plus"/>{{ t('c.new') }}</button><a class="btn btn-s" href="#/templates">{{ t('empty.tpl') }}</a>
+      </UiEmptyState>
+      <UiEmptyState v-else-if="!filtered.length" icon="filter" :title="t('empty.filter')" :body="t('empty.filterB')">
+        <button class="btn btn-s" @click="q=''; filter='all'">{{ t('empty.clear') }}</button>
+      </UiEmptyState>
+      <table v-else class="tbl">
+        <thead><tr><th>{{ t('th.name') }}</th><th>{{ t('th.status') }}</th><th class="r">{{ t('th.aud') }}</th><th>{{ t('th.ch') }}</th><th>{{ t('th.res') }}</th><th>{{ t('th.date') }}</th><th class="r"><span class="sr">{{ t('th.acts') }}</span></th></tr></thead>
+        <TransitionGroup tag="tbody" name="row">
+          <tr v-for="c in filtered" :key="c.id" :class="{ sel: openId===c.id }">
+            <td>
+              <button class="cname" @click="go('#/campaigns/'+c.id)">{{ c.name }}</button>
+              <div class="cmeta"><span class="mono">{{ c.id }}</span><span v-if="c.ab.on" class="vtag">A/B</span><span class="only-m"><StatusBadge :status="c.status"/></span><span class="only-m num">{{ fmt(reach[c.id]?.total) }} {{ t('people') }}</span></div>
+            </td>
+            <td class="hide-s"><StatusBadge :status="c.status"/></td>
+            <td class="hide-s r num">{{ fmt(reach[c.id]?.total) }}</td>
+            <td class="hide-s"><span class="chans"><Icon v-if="c.channels.sms" name="phone" :size="15"/><span class="sr" v-if="c.channels.sms">SMS</span><Icon v-if="c.channels.email" name="mail" :size="15"/><span class="sr" v-if="c.channels.email">Email</span></span></td>
+            <td class="hide-s num">
+              <template v-if="c.status==='finished' && c.metrics">{{ fmt(c.metrics.sms.sent + c.metrics.email.sent) }} {{ t('delivered') }}<div class="cmeta">{{ t('ctr') }} {{ pct(ctr(c)) }}</div></template>
+              <template v-else-if="store.runs[c.id] && (c.status==='sending'||c.status==='queued')"><a :href="'#/send/'+c.id" class="cname" style="font-weight:500">{{ t('a.live') }}</a><div class="minibar"><span :style="{ width: (100*(store.runs[c.id].ch.sms.sent+store.runs[c.id].ch.email.sent+store.runs[c.id].ch.sms.failed+store.runs[c.id].ch.email.failed)/Math.max(1,store.runs[c.id].ch.sms.total+store.runs[c.id].ch.email.total))+'%' }"></span></div></template>
+              <template v-else-if="c.status==='scheduled'"><span class="muted"><Icon name="calendar" :size="13"/> {{ fmtDate(c.scheduledAt) }}</span></template>
+              <span v-else class="muted">—</span>
+            </td>
+            <td class="hide-s muted num" style="font-size:13px;white-space:nowrap">{{ fmtDate(c.updated, { dateStyle:'medium' }) }}</td>
+            <td class="c-acts"><div class="row-acts">
+              <button class="ibtn" :disabled="!canEdit(c)" :title="canEdit(c) ? t('a.edit') : t('a.noEdit')" :aria-label="t('a.edit')+': '+c.name" @click="edit(c)"><Icon name="pencil" :size="15"/></button>
+              <button class="ibtn" :title="t('a.dup')" :aria-label="t('a.dup')+': '+c.name" @click="A.duplicate(c)"><Icon name="copy" :size="15"/></button>
+              <button class="ibtn danger" :disabled="!canDel(c)" :title="canDel(c) ? t('a.del') : t('a.noDel')" :aria-label="t('a.del')+': '+c.name" @click="del(c)"><Icon name="trash" :size="15"/></button>
+            </div></td>
+          </tr>
+        </TransitionGroup>
+      </table>
+    </UiCard>
+
+    <UiDrawer :open="!!opened" :title="opened?.name" @close="go('#/campaigns')">
+      <template #kicker><div class="cmeta" style="margin:0 0 6px"><StatusBadge v-if="opened" :status="opened.status"/><span class="mono">{{ opened?.id }}</span></div></template>
+      <CampaignDetail v-if="opened" :c="opened"/>
+      <template #foot v-if="opened">
+        <button class="btn btn-s" :disabled="!canEdit(opened)" :title="canEdit(opened) ? null : t('a.noEdit')" @click="edit(opened)"><Icon name="pencil"/>{{ t('a.edit') }}</button>
+        <button class="btn btn-s" @click="A.duplicate(opened)"><Icon name="copy"/>{{ t('a.dup') }}</button>
+        <button v-if="opened.status==='scheduled'" class="btn btn-s" @click="confirm={ kind:'cancel', c:opened }"><Icon name="ban"/>{{ t('a.cancel') }}</button>
+        <a v-if="['sending','queued','finished'].includes(opened.status)" class="btn btn-s" :href="'#/send/'+opened.id"><Icon name="activity"/>{{ opened.status==='finished' ? t('res.t') : t('a.live') }}</a>
+        <button v-if="canDel(opened)" class="btn btn-g" style="margin-left:auto;color:var(--err)" @click="del(opened)"><Icon name="trash"/>{{ t('a.del') }}</button>
+      </template>
+    </UiDrawer>
+
+    <UiModal :open="!!confirm" :title="confirm ? (confirm.kind==='del' ? t('del.t',{name:confirm.c.name}) : confirm.kind==='edit' ? t('edit.t') : t('cs.t')) : ''" :icon="confirm?.kind==='del' ? 'trash' : 'calendar'" :tone="confirm?.kind==='del' ? 'danger' : ''" @close="confirm=null">
+      <p>{{ confirm ? (confirm.kind==='del' ? t('del.b') : confirm.kind==='edit' ? t('edit.b') : t('cs.b')) : '' }}</p>
+      <template #foot>
+        <button class="btn btn-s" data-autofocus @click="confirm=null">{{ t('cancel') }}</button>
+        <button class="btn" :class="confirm?.kind==='del' ? 'btn-d' : 'btn-p'" @click="doConfirm">{{ confirm ? (confirm.kind==='del' ? t('del.ok') : confirm.kind==='edit' ? t('edit.ok') : t('cs.ok')) : '' }}</button>
+      </template>
+    </UiModal>
+  </div>`
+});
+app.component('CampaignDetail', {
+  props:{ c:Object },
+  setup(p){
+    const lang = ref('tr');
+    const r = computed(() => reachOf(p.c.rule, p.c.channels));
+    return { lang, r };
+  },
+  template:`<div style="display:contents">
+    <section><h3 class="sec-t">{{ t('d.brief') }}</h3><p class="quote">{{ c.brief }}</p></section>
+    <section><h3 class="sec-t">{{ t('d.rule') }}</h3><div class="chips"><span v-for="(x,i) in c.rule" :key="i" class="chip">{{ ruleChip(x) }}</span></div></section>
+    <section><h3 class="sec-t">{{ t('d.reach') }}</h3><p class="num"><b>{{ fmt(r.total) }}</b> {{ t('people') }} · SMS {{ fmt(r.sms) }} · {{ t('email') }} {{ fmt(r.email) }}</p></section>
+    <section>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><h3 class="sec-t" style="margin:0">{{ t('d.copy') }}</h3><span style="margin-left:auto"><UiSegmented v-model="lang" :label="t('dr.copyLang')" :options="[{value:'tr',label:'TR'},{value:'en',label:'EN'}]"/></span></div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div v-if="c.channels.sms" class="mini-msg"><b>SMS</b> · {{ c.content[lang].sms }}</div>
+        <div v-if="c.channels.email" class="mini-msg"><b>{{ c.content[lang].subject }}</b></div>
+      </div>
+    </section>
+    <dl class="dl">
+      <dt>{{ t('d.schedule') }}</dt><dd>{{ c.scheduledAt ? fmtDate(c.scheduledAt)+' (İstanbul)' : c.finished ? fmtDate(c.finished) : t('d.now') }}</dd>
+      <dt>{{ t('d.ab') }}</dt><dd>{{ c.ab.on ? t('ab.el.'+c.ab.varies) : t('d.none') }}</dd>
+      <dt>{{ t('d.created') }}</dt><dd>{{ fmtDate(c.created) }}</dd>
+    </dl>
+    <section v-if="c.metrics"><h3 class="sec-t">{{ t('d.results') }}</h3><ResultsBlock :c="c"/></section>
+  </div>`
+});
+app.component('ResultsBlock', {
+  props:{ c:Object },
+  setup(p){
+    const m = computed(() => p.c.metrics);
+    const z = computed(() => m.value?.b ? zTest(m.value.a, m.value.b) : null);
+    const total = computed(() => { const x = m.value; const n = x.a.n + (x.b?.n||0), k = x.a.clicks + (x.b?.clicks||0); return { n, k, r: n? k/n : 0 }; });
+    return { m, z, total };
+  },
+  template:`<div style="display:flex;flex-direction:column;gap:12px">
+    <template v-if="z">
+      <div class="ctr"><span class="vtag" style="justify-self:start">A</span><div class="track"><span :style="{ width: Math.min(100, z.p1*1500)+'%' }"></span></div><b class="num" style="text-align:right">{{ pct(z.p1) }}</b></div>
+      <div class="ctr"><span class="vtag" style="justify-self:start">B</span><div class="track alt"><span :style="{ width: Math.min(100, z.p2*1500)+'%' }"></span></div><b class="num" style="text-align:right">{{ pct(z.p2) }}</b></div>
+      <p class="muted num" style="font-size:12.5px">A: {{ t('res.clicks',{c:fmt(m.a.clicks), n:fmt(m.a.n)}) }} · B: {{ t('res.clicks',{c:fmt(m.b.clicks), n:fmt(m.b.n)}) }}</p>
+      <div class="verdict" :class="{ flat: Math.abs(z.z) < 1.96 }"><Icon :name="Math.abs(z.z) >= 1.96 ? 'check' : 'info'" :size="16"/><span>{{ Math.abs(z.z) >= 1.96 ? t('res.win',{ v: z.z>0 ? 'B' : 'A', d: (Math.abs(z.p2-z.p1)*100).toLocaleString(store.ui.lang==='tr'?'tr-TR':'en-GB',{maximumFractionDigits:1}) }) : t('res.flat') }}</span></div>
+    </template>
+    <template v-else>
+      <div class="ctr"><span class="muted" style="font-size:12.5px">{{ t('ctr') }}</span><div class="track"><span :style="{ width: Math.min(100, total.r*1500)+'%' }"></span></div><b class="num" style="text-align:right">{{ pct(total.r) }}</b></div>
+      <p class="muted num" style="font-size:12.5px">{{ t('res.clicks',{c:fmt(total.k), n:fmt(total.n)}) }} · {{ t('res.noAb') }}</p>
+    </template>
+    <p class="muted num" style="font-size:12.5px">SMS {{ fmt(m.sms.sent) }} {{ t('delivered') }}, {{ fmt(m.sms.failed) }} {{ t('live.st.failed') }} · {{ t('email') }} {{ fmt(m.email.sent) }} {{ t('delivered') }}, {{ fmt(m.email.failed) }} {{ t('live.st.failed') }}</p>
+  </div>`
+});
+
+/* ---------------- composer ---------------- */
+function blankDraft(o={}){
+  return { key:'new', id:null, name:'', brief:'', rule:[], content:{ tr:{sms:'',subject:'',body:''}, en:{sms:'',subject:'',body:''} },
+    channels:{ sms:true, email:true }, ab:{ on:false, varies:'sms', b:{ tr:'', en:'' } }, schedule:{ mode:'now', at:'' }, generated:false, ruleFromSegment:false, ...o };
+}
+function draftFrom(c){ const d = clone(c); return Object.assign(blankDraft(), { key:c.id, id:c.id, name:d.name, brief:d.brief, rule:d.rule, content:d.content, channels:d.channels, ab:d.ab, schedule:d.schedule, generated:true }); }
+const STEPS = ['brief','audience','draft','approve'];
+
+app.component('ComposerView', {
+  props:{ cid:String, step:String },
+  setup(p){
+    const toast = inject('toast');
+    const missing = ref(false);
+    if(!store.draft || store.draft.key !== p.cid){
+      if(p.cid==='new') store.draft = blankDraft();
+      else { const c = findC(p.cid); if(c && ['draft','scheduled'].includes(c.status)) store.draft = draftFrom(c); else missing.value = true; }
+    }
+    const d = computed(() => store.draft);
+    const reach = computed(() => reachOf(d.value.rule, d.value.channels));
+    const longest = computed(() => longestOf(reach.value.users));
+    const ruleErrors = computed(() => d.value.rule.map(condErr).filter(Boolean));
+    const issues = computed(() => {
+      const out = [], x = d.value; if(!x) return out;
+      if(!x.channels.sms && !x.channels.email) out.push(t('e.chan'));
+      for(const L of ['tr','en']){
+        const tag = ' (' + L.toUpperCase() + ')';
+        if(x.channels.sms) localErrors(x.content[L].sms, MAX.sms, longest.value).forEach(e => out.push(t('dr.sms')+tag+': '+e));
+        if(x.channels.email){ localErrors(x.content[L].subject, MAX.subject, longest.value).forEach(e => out.push(t('dr.subject')+tag+': '+e));
+          localErrors(x.content[L].body, MAX.body, longest.value).forEach(e => out.push(t('dr.body')+tag+': '+e)); }
+        if(x.ab.on){ const el = x.ab.varies, max = MAX[el]; const b = x.ab.b[L] || '';
+          localErrors(b, max, longest.value).forEach(e => out.push('B'+tag+': '+e));
+          if(b.trim() && b === x.content[L][el]) out.push(t('ab.same',{lang:L.toUpperCase()})); }
+      }
+      ruleErrors.value.forEach(k => out.push(t(k)));
+      return out;
+    });
+    const schedErr = computed(() => d.value ? scheduleError(d.value.schedule) : '');
+    const done = computed(() => ({ brief: !!d.value?.generated, audience: !!d.value?.generated && reach.value.total>0 && !ruleErrors.value.length, draft: !!d.value?.generated && !issues.value.length, approve:false }));
+    const canGo = s => s==='brief' || !!d.value?.generated;
+    const stepNow = computed(() => canGo(p.step) && STEPS.includes(p.step) ? p.step : 'brief');
+    const base = computed(() => '#/compose/'+p.cid+'/');
+    const nextStep = computed(() => STEPS[STEPS.indexOf(stepNow.value)+1]);
+    const saving = ref(false);
+    async function save(silent){
+      saving.value = true;
+      try {
+        const id = await api(() => {
+          const x = d.value; let c = x.id && findC(x.id);
+          const fields = { name: x.name.trim() || t('sum.newName'), brief:x.brief, rule:clone(x.rule), content:clone(x.content), channels:clone(x.channels), ab:clone(x.ab), schedule:clone(x.schedule), updated:Date.now() };
+          if(c) Object.assign(c, fields);
+          else { c = { id:nextId(), status:'draft', created:Date.now(), scheduledAt:null, metrics:null, ...fields }; store.campaigns.unshift(c); }
+          return c.id;
+        }, 500);
+        d.value.id = id; d.value.key = id; if(!d.value.name.trim()) d.value.name = findC(id).name;
+        if(!silent) toast.push({ title:t('toast.saved'), body:d.value.name, tone:'ok' });
+        if(p.cid==='new') location.replace('#/compose/'+id+'/'+stepNow.value);
+        return id;
+      } catch(e){ toast.push({ title:t('toast.saveFail'), body:t('toast.saveFailB'), tone:'err', action:{ label:t('retry'), run:()=>save() } }); return null; }
+      finally { saving.value = false; }
+    }
+    const confirmOpen = ref(false);
+    async function approve(){
+      confirmOpen.value = false;
+      const id = await save(true); if(!id) return;
+      const c = findC(id); const later = d.value.schedule.mode==='later';
+      store.draft.key = '__sent'; // the composer stays mounted until the hash changes, so keep the object
+      if(later){ c.status='scheduled'; c.scheduledAt = istParse(d.value.schedule.at);
+        toast.push({ title:t('ap.toastSch'), body:`${c.name} · ${fmtDate(c.scheduledAt)}`, tone:'ok', icon:'calendar', action:{ label:t('ap.view'), run:()=>go('#/campaigns/'+id) } });
+        go('#/campaigns'); }
+      else { go('#/send/'+id); startSend(c, toast); }
+    }
+    provide('composer', { d, reach, longest, issues, ruleErrors });
+    return { d, missing, reach, issues, schedErr, done, canGo, stepNow, base, nextStep, save, saving, approve, confirmOpen, STEPS, longest };
+  },
+  template:`<div v-if="missing"><UiCard><UiEmptyState icon="alert" :title="t('comp.notfound')" :body="t('comp.notfoundB')"><a class="btn btn-s" href="#/campaigns"><Icon name="arrowL"/>{{ t('comp.back') }}</a></UiEmptyState></UiCard></div>
+  <div v-else>
+    <div class="page-h"><div><h1>{{ d.id ? t('comp.edit') : t('comp.new') }}</h1><p>{{ d.name || t('sum.newName') }}</p></div></div>
+    <StepBar :current="stepNow" :done="done" :can-go="canGo" @go="s => go(base + s)"/>
+    <div class="comp">
+      <div class="comp-main">
+        <Transition name="view" mode="out-in">
+          <BriefStep v-if="stepNow==='brief'" key="b" @next="go(base+'audience')"/>
+          <AudienceStep v-else-if="stepNow==='audience'" key="a"/>
+          <DraftStep v-else-if="stepNow==='draft'" key="d"/>
+          <ApproveStep v-else key="p" :sched-err="schedErr" @approve="confirmOpen=true"/>
+        </Transition>
+      </div>
+      <aside class="summary" :aria-label="t('sum.t')">
+        <UiCard :title="t('sum.t')">
+          <UiField :label="t('sum.name')"><template #default="{ id }"><input :id="id" class="input" v-model="d.name" :placeholder="t('sum.newName')"></template></UiField>
+          <dl style="margin:12px 0 0">
+            <div class="sum-row"><dt>{{ t('sum.reach') }}</dt><dd class="num"><span v-if="d.generated">{{ fmt(reach.total) }} {{ t('people') }}<br><span class="muted" style="font-weight:400;font-size:12.5px">SMS {{ fmt(reach.sms) }} · {{ t('email') }} {{ fmt(reach.email) }}</span></span><span v-else class="muted">—</span></dd></div>
+            <div class="sum-row"><dt>{{ t('sum.copy') }}</dt><dd><template v-if="d.generated"><UiBadge v-if="!issues.length" tone="ok">{{ t('sum.ok') }}</UiBadge><UiBadge v-else tone="err">{{ t('sum.issues',{ n: issues.length }) }}</UiBadge></template><span v-else class="muted">—</span></dd></div>
+            <div class="sum-row"><dt>{{ t('sum.ab') }}</dt><dd>{{ d.ab.on ? t('ab.el.'+d.ab.varies) : t('sum.off') }}</dd></div>
+            <div class="sum-row"><dt>{{ t('sum.when') }}</dt><dd>{{ d.schedule.mode==='later' && !schedErr ? fmtDate(istParse(d.schedule.at)) : d.schedule.mode==='later' ? '—' : t('sch.now') }}</dd></div>
+          </dl>
+          <template #foot>
+            <button class="btn btn-s" :disabled="saving" @click="save()">{{ t('sum.save') }}</button>
+            <button v-if="nextStep" class="btn btn-p" style="margin-left:auto" :disabled="!canGo(nextStep)" @click="go(base+nextStep)">{{ t('sum.next',{ step: t('step.'+nextStep) }) }}</button>
+            <button v-else class="btn btn-p" style="margin-left:auto" :disabled="issues.length>0 || !!schedErr || !reach.total" @click="confirmOpen=true">{{ d.schedule.mode==='later' ? t('ap.approveSch') : t('ap.approve') }}</button>
+          </template>
+        </UiCard>
+      </aside>
+    </div>
+    <div class="mbar" role="region" :aria-label="t('sum.t')">
+      <div class="grow num"><b>{{ d.generated ? fmt(reach.total)+' '+t('people') : t('step.'+stepNow) }}</b><br><span class="muted" v-if="d.generated">SMS {{ fmt(reach.sms) }} · {{ t('email') }} {{ fmt(reach.email) }}</span></div>
+      <button v-if="nextStep" class="btn btn-p" :disabled="!canGo(nextStep)" @click="go(base+nextStep)">{{ t('step.'+nextStep) }}<Icon name="chevR"/></button>
+      <button v-else class="btn btn-p" :disabled="issues.length>0 || !!schedErr || !reach.total" @click="confirmOpen=true">{{ t('ap.approve') }}</button>
+    </div>
+    <UiModal :open="confirmOpen" :title="t('ap.confirmT',{ n: fmt(reach.total) })" icon="send" tone="accent" @close="confirmOpen=false">
+      <p>{{ t('ap.confirmB',{ s: fmt(reach.sms), e: fmt(reach.email) }) }}</p>
+      <p v-if="d.schedule.mode==='later'" style="margin-top:8px">{{ t('ap.confirmSch',{ at: fmtDate(istParse(d.schedule.at)) }) }}</p>
+      <template #foot><button class="btn btn-s" data-autofocus @click="confirmOpen=false">{{ t('cancel') }}</button><button class="btn btn-p" @click="approve">{{ d.schedule.mode==='later' ? t('ap.approveSch') : t('ap.approve') }}</button></template>
+    </UiModal>
+  </div>`
+});
+app.component('StepBar', {
+  props:{ current:String, done:Object, canGo:Function },
+  emits:['go'],
+  setup(){ return { STEPS }; },
+  template:`<nav class="stepbar" :aria-label="t('sum.t')"><button v-for="(s,i) in STEPS" :key="s" :class="{ done: done[s] && current!==s }" :aria-current="current===s ? 'step' : null" :disabled="!canGo(s)" @click="$emit('go', s)">
+    <span class="sn"><Icon v-if="done[s] && current!==s" name="check" :size="13"/><template v-else>{{ i+1 }}</template></span>
+    <span style="min-width:0"><span class="sl">{{ t('step.'+s) }}</span><span class="ss only-d" style="display:block">{{ t('step.'+s+'S') }}</span></span>
+  </button></nav>`
+});
+app.component('BriefStep', {
+  emits:['next'],
+  setup(_, { emit }){
+    const toast = inject('toast'); const { d, reach } = inject('composer');
+    const state = ref(d.value.generated ? 'done' : 'idle'); const touched = ref(false);
+    const short = computed(() => d.value.brief.trim().length < 20);
+    async function generate(){
+      touched.value = true; if(short.value) return;
+      state.value = 'loading';
+      try {
+        const res = await api(() => { const p = parseBrief(d.value.brief); return { p, content: genCopy(p) }; }, 1400);
+        if(!d.value.ruleFromSegment) d.value.rule = res.p.rule;
+        d.value.content = res.content; d.value.generated = true;
+        if(!d.value.name.trim()) d.value.name = `${KIND_NAME[res.p.kind]}${res.p.city ? ' · '+res.p.city : ''}`;
+        if(d.value.ab.on){ d.value.ab.b = { tr: d.value.content.tr[d.value.ab.varies], en: d.value.content.en[d.value.ab.varies] }; }
+        state.value = 'done';
+        toast.push({ title:t('b.toast'), body:t('b.toastB',{ n: fmt(reach.value.total) }), tone:'accent', icon:'check' });
+      } catch(e){ state.value = 'error'; }
+    }
+    return { d, state, generate, short, touched, SAMPLE_BRIEF, emit };
+  },
+  template:`<div class="comp-main">
+    <UiCard :title="t('step.brief')" :sub="t('step.briefS')">
+      <UiField :label="t('b.label')" :hint="t('b.hint')" :error="touched && short ? t('b.short') : ''" :count="fmt(d.brief.length)">
+        <template #default="{ id, desc, invalid }"><textarea :id="id" class="input" rows="5" v-model="d.brief" :aria-describedby="desc" :aria-invalid="invalid"></textarea></template>
+      </UiField>
+      <button v-if="d.brief !== SAMPLE_BRIEF" class="example" style="margin-top:12px" @click="d.brief = SAMPLE_BRIEF"><Icon name="pen" :size="15"/><span><b>{{ t('b.example') }}:</b> {{ SAMPLE_BRIEF }}</span></button>
+      <template #foot>
+        <span class="muted" style="font-size:12.5px"><Icon name="info" :size="13"/> claude · JSON schema · DisallowUnknownFields</span>
+        <button class="btn btn-p" style="margin-left:auto" :disabled="state==='loading'" @click="generate"><Icon name="pen"/>{{ d.generated ? t('b.regen') : t('b.gen') }}</button>
+      </template>
+    </UiCard>
+    <UiCard v-if="state==='loading'" :title="t('b.genning')" :sub="t('b.genningS')" aria-busy="true">
+      <div class="gen-grid"><div><div class="sec-t">{{ t('d.rule') }}</div><UiSkeleton :rows="3"/></div><div><div class="sec-t">SMS · {{ t('email') }}</div><UiSkeleton :rows="4"/></div></div>
+    </UiCard>
+    <UiCard v-else-if="state==='error'" :pad="false">
+      <UiEmptyState tone="error" icon="serverOff" :title="t('b.err')" :body="t('b.errB')">
+        <template #hint v-if="store.dev.fail503">{{ t('b.errHint') }}</template>
+        <button class="btn btn-s" @click="generate"><Icon name="refresh"/>{{ t('retry') }}</button>
+        <button v-if="store.dev.fail503" class="btn btn-g" @click="store.dev.fail503=false">{{ t('dev.off') }}</button>
+      </UiEmptyState>
+    </UiCard>
+    <UiCard v-else-if="d.generated" :title="t('b.ok')">
+      <template #head><p class="valid" style="margin-top:4px"><Icon name="check" :size="14"/>{{ t('b.okB') }}</p></template>
+      <div class="gen-grid">
+        <div><div class="sec-t">{{ t('d.rule') }}</div><div class="chips"><span v-for="(x,i) in d.rule" :key="i" class="chip">{{ ruleChip(x) }}</span></div></div>
+        <div><div class="sec-t">SMS · TR</div><div class="mini-msg">{{ d.content.tr.sms }}</div></div>
+      </div>
+      <template #foot><button class="btn btn-p" style="margin-left:auto" @click="emit('next')">{{ t('b.next') }}<Icon name="chevR"/></button></template>
+    </UiCard>
+  </div>`
+});
+app.component('AudienceStep', {
+  setup(){
+    const toast = inject('toast'); const { d } = inject('composer');
+    const saveOpen = ref(false), segName = ref('');
+    function apply(s){ const prev = clone(d.value.rule); d.value.rule = clone(s.rule); d.value.ruleFromSegment = true;
+      toast.push({ title:t('aud.segApplied',{ name:s.name }), tone:'ok', action:{ label:t('undo'), icon:'undo', run:()=>{ d.value.rule = prev; } } }); }
+    function saveSeg(){ if(!segName.value.trim()) return; store.segments.push({ id:'s'+Date.now(), name:segName.value.trim(), rule:clone(d.value.rule) }); saveOpen.value = false; segName.value=''; toast.push({ title:t('aud.segSaved'), tone:'ok' }); }
+    return { d, apply, saveOpen, segName, saveSeg };
+  },
+  template:`<div class="comp-main">
+    <UiCard :title="t('aud.segs')">
+      <template #actions><button class="btn btn-s btn-sm" @click="saveOpen=true"><Icon name="bookmark" :size="14"/>{{ t('aud.saveSeg') }}</button></template>
+      <div class="segrow"><button v-for="s in store.segments" :key="s.id" class="tog" @click="apply(s)">{{ s.name }}</button></div>
+    </UiCard>
+    <AudienceBuilder v-model="d.rule" :channels="d.channels"/>
+    <UiModal :open="saveOpen" :title="t('aud.saveSeg')" icon="bookmark" tone="accent" @close="saveOpen=false">
+      <UiField :label="t('aud.segName')"><template #default="{ id }"><input :id="id" class="input" v-model="segName" data-autofocus @keydown.enter="saveSeg"></template></UiField>
+      <div class="chips" style="margin-top:12px"><span v-for="(x,i) in d.rule" :key="i" class="chip">{{ ruleChip(x) }}</span></div>
+      <template #foot><button class="btn btn-s" @click="saveOpen=false">{{ t('cancel') }}</button><button class="btn btn-p" :disabled="!segName.trim()" @click="saveSeg">{{ t('seg.save') }}</button></template>
+    </UiModal>
+  </div>`
+});
+app.component('AudienceBuilder', {
+  props:{ modelValue:Array, channels:{ type:Object, default:() => ({ sms:true, email:true }) } },
+  emits:['update:modelValue'],
+  setup(p, { emit }){
+    const set = (i, patch) => emit('update:modelValue', p.modelValue.map((c,j) => j===i ? { ...c, ...patch } : c));
+    const remove = i => emit('update:modelValue', p.modelValue.filter((_,j) => j!==i));
+    const add = k => emit('update:modelValue', [ ...p.modelValue, { city:{k:'city',v:['İstanbul']}, age:{k:'age',op:'between',a:25,b:40}, lang:{k:'lang',v:'tr'}, event:{k:'event',ev:'purchase',did:true,days:30} }[k] ]);
+    const has = k => p.modelValue.some(c => c.k===k);
+    const toggleCity = (i, city) => { const v = p.modelValue[i].v; set(i, { v: v.includes(city) ? v.filter(x=>x!==city) : [...v, city] }); };
+    const r = computed(() => reachOf(p.modelValue, p.channels));
+    const sample = computed(() => r.value.users.slice(0, 6));
+    return { set, remove, add, has, toggleCity, r, sample, CITIES, EVENTS, condErr };
+  },
+  template:`<div class="ab-grid">
+    <UiCard :title="t('aud.conds')" :sub="t('aud.condsS')">
+      <div class="conds">
+        <template v-for="(c,i) in modelValue" :key="i">
+          <div v-if="i" class="and">{{ t('aud.and') }}</div>
+          <div class="cond" role="group" :aria-label="t('k.'+c.k)">
+            <div class="cond-k">{{ t('k.'+c.k) }}</div>
+            <div class="cond-v">
+              <template v-if="c.k==='city'"><button v-for="city in CITIES" :key="city" type="button" class="tog" :aria-pressed="c.v.includes(city)" @click="toggleCity(i, city)">{{ city }}</button></template>
+              <template v-else-if="c.k==='age'">
+                <label class="sr" :for="'op'+i">{{ t('k.age') }}</label>
+                <select :id="'op'+i" class="select sm" :value="c.op" @change="set(i,{ op:$event.target.value })"><option value="gte">{{ t('op.gte') }}</option><option value="lte">{{ t('op.lte') }}</option><option value="between">{{ t('op.between') }}</option></select>
+                <input class="input sm n num" type="number" min="18" max="70" :value="c.a" :aria-label="t('k.age')" @input="set(i,{ a:+$event.target.value })">
+                <template v-if="c.op==='between'"><span class="muted">–</span><input class="input sm n num" type="number" min="18" max="70" :value="c.b" :aria-label="t('k.age')" @input="set(i,{ b:+$event.target.value })"></template>
+              </template>
+              <template v-else-if="c.k==='lang'"><UiSegmented :model-value="c.v" :label="t('k.lang')" :options="[{value:'tr',label:'Türkçe'},{value:'en',label:'English'}]" @update:model-value="v => set(i,{ v })"/></template>
+              <template v-else>
+                <select class="select sm" :value="c.did ? 'did' : 'not'" :aria-label="t('k.event')" @change="set(i,{ did:$event.target.value==='did' })"><option value="did">{{ t('did') }}</option><option value="not">{{ t('didnt') }}</option></select>
+                <select class="select sm" :value="c.ev" :aria-label="t('k.event')" @change="set(i,{ ev:$event.target.value })"><option v-for="e in EVENTS" :key="e" :value="e">{{ t('ev.'+e) }}</option></select>
+                <span class="muted">{{ t('lastDays') }}</span><input class="input sm n num" type="number" min="1" max="365" :value="c.days" :aria-label="t('days')" @input="set(i,{ days:+$event.target.value })"><span class="muted">{{ t('days') }}</span>
+              </template>
+              <p v-if="condErr(c)" class="cond-err" role="alert">{{ t(condErr(c)) }}</p>
+            </div>
+            <button class="ibtn danger" :aria-label="t('aud.remove')" :title="t('aud.remove')" @click="remove(i)"><Icon name="x" :size="15"/></button>
+          </div>
+        </template>
+      </div>
+      <div class="add-row">
+        <span class="muted" style="font-size:13px;align-self:center">{{ t('aud.add') }}:</span>
+        <button class="btn btn-s btn-sm" :disabled="has('city')" @click="add('city')"><Icon name="plus" :size="14"/>{{ t('k.city') }}</button>
+        <button class="btn btn-s btn-sm" :disabled="has('age')" @click="add('age')"><Icon name="plus" :size="14"/>{{ t('k.age') }}</button>
+        <button class="btn btn-s btn-sm" :disabled="has('lang')" @click="add('lang')"><Icon name="plus" :size="14"/>{{ t('k.lang') }}</button>
+        <button class="btn btn-s btn-sm" @click="add('event')"><Icon name="plus" :size="14"/>{{ t('k.event') }}</button>
+      </div>
+    </UiCard>
+    <div class="reach">
+      <UiCard :title="t('aud.reach')">
+        <p class="big num" aria-live="polite">{{ fmt(r.total) }}</p>
+        <p class="muted" style="font-size:13px;margin-bottom:14px">{{ t('aud.reachS') }}</p>
+        <div class="reach-ch"><span><Icon name="phone" :size="13"/> SMS</span><div class="track"><span :style="{ width: (r.total ? 100*r.smsAll/r.total : 0)+'%' }"></span></div><b class="num">{{ fmt(r.smsAll) }}</b></div>
+        <div class="reach-ch" style="margin-top:8px"><span><Icon name="mail" :size="13"/> {{ t('email') }}</span><div class="track alt"><span :style="{ width: (r.total ? 100*r.emailAll/r.total : 0)+'%' }"></span></div><b class="num">{{ fmt(r.emailAll) }}</b></div>
+        <p class="muted" style="font-size:12.5px;margin-top:12px">{{ t('aud.consent') }}</p>
+      </UiCard>
+      <UiCard :title="t('aud.sample')" :sub="r.total ? t('aud.sampleS',{ n: sample.length }) : ''" :pad="false">
+        <UiEmptyState v-if="!r.total" icon="users" :title="t('aud.noone')" :body="t('aud.nooneB')"/>
+        <div v-else style="padding:4px 8px 8px"><table class="people">
+          <thead><tr><th>{{ t('aud.name') }}</th><th>{{ t('aud.city') }}</th><th><span class="sr">SMS</span><Icon name="phone" :size="13"/></th><th><span class="sr">Email</span><Icon name="mail" :size="13"/></th></tr></thead>
+          <TransitionGroup tag="tbody" name="row"><tr v-for="u in sample" :key="u.id">
+            <td>{{ u.first }} {{ u.last }}<span class="muted"> · {{ u.age }} · {{ u.lang.toUpperCase() }}</span></td><td>{{ u.city }}</td>
+            <td><span :class="u.sms ? 'yes' : 'no'"><Icon :name="u.sms ? 'check' : 'x'" :size="14"/><span class="sr">{{ u.sms ? 'opt-in' : 'no consent' }}</span></span></td>
+            <td><span :class="u.mail ? 'yes' : 'no'"><Icon :name="u.mail ? 'check' : 'x'" :size="14"/><span class="sr">{{ u.mail ? 'opt-in' : 'no consent' }}</span></span></td>
+          </tr></TransitionGroup>
+        </table></div>
+      </UiCard>
+    </div>
+  </div>`
+});
+app.component('LimitedText', {
+  props:{ modelValue:String, label:String, max:Number, rows:Number, sms:Boolean, longest:Object, hint:String },
+  emits:['update:modelValue'],
+  setup(p){
+    const v = computed(() => p.modelValue || '');
+    const len = computed(() => expandedLength(v.value, p.longest));
+    const errs = computed(() => localErrors(v.value, p.max, p.longest));
+    const enc = computed(() => p.sms ? encoding(render(v.value, p.longest)) : null);
+    return { len, errs, enc };
+  },
+  template:`<div>
+    <UiField :label="label" :hint="hint" :error="errs[0]" :count="fmt(len)+' / '+fmt(max)">
+      <template #default="{ id, desc, invalid }">
+        <textarea v-if="rows" :id="id" class="input" :rows="rows" :value="modelValue" :aria-describedby="desc" :aria-invalid="invalid" @input="$emit('update:modelValue', $event.target.value)"></textarea>
+        <input v-else :id="id" class="input" :value="modelValue" :aria-describedby="desc" :aria-invalid="invalid" @input="$emit('update:modelValue', $event.target.value)">
+      </template>
+    </UiField>
+    <p v-if="enc" class="meter" style="margin-top:6px"><UiBadge :tone="enc.enc==='GSM-7' ? 'neutral' : 'info'">{{ enc.enc }}</UiBadge><span>{{ t('dr.part',{ n: enc.segments }) }}</span><span>· {{ enc.enc==='GSM-7' ? '160 / 153' : '70 / 67' }}</span></p>
+  </div>`
+});
+app.component('DraftStep', {
+  setup(){
+    const { d, reach, longest } = inject('composer');
+    const lang = ref('tr'), pv = ref('A');
+    const person = computed(() => { const u = reach.value.users; return u.find(x => x.first==='Ayşe' && x.city==='İstanbul' && x.lang===lang.value) || u.find(x => x.lang===lang.value) || { first:'Ayşe', last:'Yılmaz', city:'İstanbul', email:'ayse.yilmaz@ornek.com.tr' }; });
+    const text = el => (pv.value==='B' && d.value.ab.on && d.value.ab.varies===el) ? d.value.ab.b[lang.value] : d.value.content[lang.value][el];
+    const vals = computed(() => ({ first_name: person.value.first, city: person.value.city }));
+    const sms = computed(() => render(text('sms'), vals.value));
+    const subject = computed(() => render(text('subject'), vals.value));
+    const body = computed(() => render(text('body'), vals.value));
+    return { d, lang, pv, person, sms, subject, body, longest, MAX };
+  },
+  template:`<div class="comp-main">
+    <UiCard :pad="false">
+      <div class="toolbar" style="border:0">
+        <span style="font-weight:600;font-size:13px">{{ t('dr.channels') }}</span>
+        <button class="tog" :aria-pressed="d.channels.sms" @click="d.channels.sms=!d.channels.sms"><Icon name="phone" :size="13"/> SMS</button>
+        <button class="tog" :aria-pressed="d.channels.email" @click="d.channels.email=!d.channels.email"><Icon name="mail" :size="13"/> {{ t('email') }}</button>
+        <span style="margin-left:auto;display:flex;gap:8px;align-items:center"><span class="muted" style="font-size:13px">{{ t('dr.copyLang') }}</span><UiSegmented v-model="lang" :label="t('dr.copyLang')" :options="[{value:'tr',label:'TR · Türkçe'},{value:'en',label:'EN · English'}]"/></span>
+      </div>
+    </UiCard>
+    <div class="draft-grid">
+      <UiCard :title="t('step.draft')" :sub="t('dr.measured',{ name: longest.first_name, city: longest.city })">
+        <div class="editor">
+          <LimitedText v-if="d.channels.sms" v-model="d.content[lang].sms" :label="t('dr.sms')" :max="MAX.sms" :rows="3" sms :longest="longest" :hint="t('dr.ph')"/>
+          <LimitedText v-if="d.channels.email" v-model="d.content[lang].subject" :label="t('dr.subject')" :max="MAX.subject" :longest="longest"/>
+          <LimitedText v-if="d.channels.email" v-model="d.content[lang].body" :label="t('dr.body')" :max="MAX.body" :rows="8" :longest="longest"/>
+          <p v-if="!d.channels.sms && !d.channels.email" class="field-e"><Icon name="alert" :size="14"/>{{ t('e.chan') }}</p>
+        </div>
+      </UiCard>
+      <div class="previews">
+        <div v-if="d.ab.on" style="display:flex;justify-content:flex-end"><UiSegmented v-model="pv" label="A/B" :options="[{value:'A',label:'A'},{value:'B',label:'B'}]"/></div>
+        <SmsPreview v-if="d.channels.sms" :text="sms" :person="person" :lang="lang"/>
+        <EmailPreview v-if="d.channels.email" :subject="subject" :body="body" :person="person"/>
+      </div>
+    </div>
+    <AbPanel/>
+  </div>`
+});
+app.component('SmsPreview', {
+  props:{ text:String, person:Object, lang:String },
+  template:`<figure style="margin:0"><figcaption class="sec-t" style="text-align:center">{{ t('pv.sms') }} · {{ t('pv.for',{ name: person.first, city: person.city }) }}</figcaption>
+    <div class="phone"><div class="phone-s">
+      <div class="phone-top"><span>09:41</span><span>5G</span></div>
+      <div class="phone-who"><b>{{ store.settings.sender }}</b>SMS</div>
+      <div class="phone-body"><Transition name="fade" mode="out-in"><div :key="lang" style="display:flex;flex-direction:column;gap:4px"><div class="bubble">{{ text }}</div><span class="bubble-t">{{ t('pv.now') }}</span></div></Transition></div>
+    </div></div></figure>`
+});
+app.component('EmailPreview', {
+  props:{ subject:String, body:String, person:Object },
+  template:`<figure style="margin:0"><figcaption class="sec-t">{{ t('pv.email') }}</figcaption>
+    <div class="mail"><div class="mail-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="mail-h"><p class="mail-subj">{{ subject }}</p><span>{{ t('pv.from') }}: {{ store.settings.from }}</span><span>{{ t('pv.to') }}: {{ person.first }} {{ person.last }} &lt;{{ person.email }}&gt;</span></div>
+      <div class="mail-b">{{ body }}</div>
+    </div></figure>`
+});
+app.component('AbPanel', {
+  setup(){
+    const { d, reach, longest } = inject('composer');
+    const el = computed(() => d.value.ab.varies);
+    function seed(){ d.value.ab.b = { tr: d.value.content.tr[el.value], en: d.value.content.en[el.value] }; }
+    watch(() => d.value.ab.on, on => { if(on && !d.value.ab.b.tr) seed(); });
+    watch(el, seed);
+    const split = computed(() => ({ a: Math.ceil(reach.value.total/2), b: Math.floor(reach.value.total/2) }));
+    const same = L => d.value.ab.b[L] && d.value.ab.b[L] === d.value.content[L][el.value];
+    return { d, split, same, longest, MAX };
+  },
+  template:`<UiCard :title="t('ab.t')" :sub="t('ab.s')">
+    <template #actions><UiSwitch v-model="d.ab.on">{{ t('ab.on') }}</UiSwitch></template>
+    <div v-if="d.ab.on" style="display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="font-size:13px;font-weight:600">{{ t('ab.varies') }}</span>
+        <UiSegmented v-model="d.ab.varies" :label="t('ab.varies')" :options="[{value:'sms',label:t('ab.el.sms')},{value:'subject',label:t('ab.el.subject')},{value:'body',label:t('ab.el.body')}]"/></div>
+      <div class="row2">
+        <div v-for="L in ['tr','en']" :key="L">
+          <LimitedText v-model="d.ab.b[L]" :label="t('ab.b',{ lang: L.toUpperCase() })" :max="MAX[d.ab.varies]" :rows="d.ab.varies==='subject' ? 0 : d.ab.varies==='sms' ? 3 : 6" :sms="d.ab.varies==='sms'" :longest="longest"/>
+          <p v-if="same(L)" class="field-e" style="margin-top:6px"><Icon name="alert" :size="14"/>{{ t('ab.same',{ lang: L.toUpperCase() }) }}</p>
+        </div>
+      </div>
+      <div><div class="ab-split" aria-hidden="true"><span style="flex:1"></span><span style="flex:1"></span></div><p class="muted num" style="font-size:12.5px;margin-top:6px">{{ t('ab.split',{ a: fmt(split.a), b: fmt(split.b) }) }}</p></div>
+    </div>
+  </UiCard>`
+});
+app.component('ScheduleField', {
+  props:{ modelValue:Object, error:String },
+  emits:['update:modelValue'],
+  setup(p, { emit }){
+    const upd = patch => emit('update:modelValue', { ...p.modelValue, ...patch });
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const min = computed(() => istLocal(Date.now() + 60e3)), max = computed(() => istLocal(Date.now() + 30*DAY));
+    const local = computed(() => { const at = istParse(p.modelValue.at); return isNaN(at) ? '' : new Intl.DateTimeFormat(loc(), { dateStyle:'medium', timeStyle:'short' }).format(at); });
+    function setLater(m){ if(m==='later' && !p.modelValue.at) upd({ mode:m, at: istLocal(nextIstAt(1,10)) }); else upd({ mode:m }); }
+    return { upd, tz, min, max, local, setLater };
+  },
+  template:`<div style="display:flex;flex-direction:column;gap:12px">
+    <UiSegmented :model-value="modelValue.mode" :label="t('sch.t')" :options="[{value:'now',label:t('sch.now')},{value:'later',label:t('sch.later')}]" @update:model-value="setLater"/>
+    <p v-if="modelValue.mode==='now'" class="muted" style="font-size:13px">{{ t('sch.nowS') }}</p>
+    <template v-else>
+      <UiField :label="t('sch.at')" :error="error" :hint="t('sch.range')">
+        <template #default="{ id, desc, invalid }"><input :id="id" type="datetime-local" class="input" style="max-width:260px" :min="min" :max="max" :value="modelValue.at" :aria-describedby="desc" :aria-invalid="invalid" @input="upd({ at:$event.target.value })"></template>
+      </UiField>
+      <p class="tznote"><Icon name="globe" :size="14"/><span>{{ t('sch.tz') }}<template v-if="tz !== 'Europe/Istanbul' && local"> {{ t('sch.tzYou',{ tz, local }) }}</template></span></p>
+    </template>
+  </div>`
+});
+app.component('ApproveStep', {
+  props:{ schedErr:String },
+  emits:['approve'],
+  setup(){ const { d, reach, issues } = inject('composer'); return { d, reach, issues }; },
+  template:`<div class="comp-main">
+    <UiCard :title="t('ap.recap')">
+      <dl class="recap">
+        <div><dt>{{ t('ap.reach') }}</dt><dd class="num">{{ fmt(reach.total) }}</dd></div>
+        <div><dt>{{ t('ap.sms') }}</dt><dd class="num">{{ d.channels.sms ? fmt(reach.sms) : '—' }}</dd></div>
+        <div><dt>{{ t('ap.email') }}</dt><dd class="num">{{ d.channels.email ? fmt(reach.email) : '—' }}</dd></div>
+      </dl>
+      <div class="chips" style="margin-top:12px"><span v-for="(x,i) in d.rule" :key="i" class="chip">{{ ruleChip(x) }}</span><span v-if="d.ab.on" class="chip"><b>A/B</b> {{ t('ab.el.'+d.ab.varies) }} · 50/50</span></div>
+      <div style="margin-top:16px">
+        <div v-if="issues.length" class="issues" role="alert"><p class="sec-t" style="color:var(--err)">{{ t('ap.issues') }}</p><ul><li v-for="(x,i) in issues.slice(0,6)" :key="i"><Icon name="alert" :size="14"/>{{ x }}</li></ul></div>
+        <div v-else class="verdict"><Icon name="check" :size="16"/><span><b>{{ t('ap.ready') }}.</b> {{ t('ap.readyB') }}</span></div>
+      </div>
+    </UiCard>
+    <UiCard :title="t('sch.t')">
+      <ScheduleField v-model="d.schedule" :error="schedErr"/>
+      <template #foot><button class="btn btn-p" style="margin-left:auto" :disabled="issues.length>0 || !!schedErr || !reach.total" @click="$emit('approve')"><Icon :name="d.schedule.mode==='later' ? 'calendar' : 'send'"/>{{ d.schedule.mode==='later' ? t('ap.approveSch') : t('ap.approve') }}</button></template>
+    </UiCard>
+  </div>`
+});
+
+/* ---------------- live send ---------------- */
+app.component('LiveSendView', {
+  props:{ cid:String },
+  setup(p){
+    const c = computed(() => findC(p.cid));
+    const run = computed(() => store.runs[p.cid]);
+    const tot = computed(() => { const r = run.value; if(!r) return null; const s = r.ch.sms, e = r.ch.email;
+      return { total:s.total+e.total, sent:s.sent+e.sent, failed:s.failed+e.failed, retrying:s.retrying+e.retrying }; });
+    const clock = computed(() => { const ms = run.value?.elapsed || 0; const s = Math.floor(ms/1000); return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}.${Math.floor(ms%1000/100)}`; });
+    const istClock = computed(() => run.value ? fmtDate(run.value.started + run.value.elapsed, { timeStyle:'short' }) : '');
+    return { c, run, tot, clock, istClock };
+  },
+  template:`<div>
+    <UiCard v-if="!c"><UiEmptyState icon="alert" :title="t('comp.notfound')" :body="t('comp.notfoundB')"><a class="btn btn-s" href="#/campaigns"><Icon name="arrowL"/>{{ t('comp.back') }}</a></UiEmptyState></UiCard>
+    <template v-else>
+      <div class="page-h"><div><h1>{{ c.name }}</h1><p style="display:flex;gap:8px;align-items:center;margin-top:6px"><StatusBadge :status="c.status"/><span class="mono">{{ c.id }}</span></p></div>
+        <div class="acts"><a class="btn btn-s" href="#/campaigns"><Icon name="arrowL"/>{{ t('comp.back') }}</a></div></div>
+      <UiCard v-if="!run && !c.metrics"><UiEmptyState icon="send" :title="t('live.notSent')" :body="t('live.notSentB')"><a v-if="c.status==='draft'" class="btn btn-p" :href="'#/compose/'+c.id+'/approve'">{{ t('live.open') }}</a></UiEmptyState></UiCard>
+      <template v-else-if="run">
+        <dl class="kpis num">
+          <div><dt>{{ t('live.total') }}</dt><dd>{{ fmt(tot.total) }}</dd></div>
+          <div><dt>{{ t('live.del') }}</dt><dd style="color:var(--ok)">{{ fmt(tot.sent) }}</dd></div>
+          <div><dt>{{ t('live.retry') }}</dt><dd style="color:var(--warn)">{{ fmt(tot.retrying) }}</dd></div>
+          <div><dt>{{ t('live.failed') }}</dt><dd style="color:var(--err)">{{ fmt(tot.failed) }}</dd></div>
+          <div><dt>{{ t('live.elapsed') }}</dt><dd>{{ clock }}</dd></div>
+        </dl>
+        <div class="live-grid">
+          <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+            <UiCard :title="t('live.ch')" :sub="t('live.dedup')">
+              <template #actions><UiBadge tone="neutral">{{ t('live.rate') }}</UiBadge></template>
+              <p v-if="run.phase==='queued'" class="muted" style="font-size:13px;margin-bottom:8px">{{ t('live.queued') }}</p>
+              <div v-for="ch in ['sms','email']" :key="ch" class="chline num">
+                <span><Icon :name="ch==='sms' ? 'phone' : 'mail'" :size="14"/> {{ ch==='sms' ? 'SMS' : t('email') }}<small>{{ fmt(run.ch[ch].sent) }} / {{ fmt(run.ch[ch].total) }}</small></span>
+                <div class="track" role="progressbar" :aria-label="ch" aria-valuemin="0" :aria-valuemax="run.ch[ch].total" :aria-valuenow="run.ch[ch].sent+run.ch[ch].failed"><span :style="{ width: (run.ch[ch].total ? 100*(run.ch[ch].sent+run.ch[ch].failed)/run.ch[ch].total : 100)+'%' }"></span></div>
+                <span style="font-size:12.5px;text-align:right"><span style="color:var(--warn)">↻ {{ run.ch[ch].retrying }}</span> · <span style="color:var(--err)">✕ {{ run.ch[ch].failed }}</span></span>
+              </div>
+              <p v-if="run.r429" class="muted" style="font-size:12.5px;margin-top:4px">{{ t('live.r429',{ n: fmt(run.r429) }) }}</p>
+            </UiCard>
+            <UiCard :title="t('live.feed')" :sub="t('live.feedS')">
+              <TransitionGroup tag="ul" name="feed" class="feed" aria-live="off">
+                <li v-for="f in run.feed" :key="f.key">
+                  <Icon :name="f.ch==='sms' ? 'phone' : 'mail'" :size="15"/>
+                  <span class="who"><b>{{ f.name }}</b> <span class="muted">· {{ f.city }} · {{ f.lang.toUpperCase() }}<template v-if="c.ab.on"> · {{ f.v }}</template></span></span>
+                  <UiBadge :tone="f.st==='delivered' ? 'ok' : f.st==='failed' ? 'err' : 'warn'">{{ t('live.st.'+f.st) }}</UiBadge>
+                </li>
+              </TransitionGroup>
+              <UiSkeleton v-if="!run.feed.length" :rows="4"/>
+            </UiCard>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+            <UiCard v-if="run.phase==='done' && c.metrics" :title="t('res.t')"><ResultsBlock :c="c"/></UiCard>
+            <UiCard :title="t('live.phone')+' · '+t('live.inbox')">
+              <div class="recv">
+                <div class="phone sm" v-if="c.channels.sms"><div class="phone-s"><div class="lock"><b>{{ istClock }}</b><small>İstanbul</small></div>
+                  <TransitionGroup tag="div" name="feed" class="phone-body" style="position:relative"><div v-for="m in run.sms" :key="m.key" class="notif"><b>{{ store.settings.sender }}</b> <span class="muted">· {{ t('pv.now') }}</span><p>{{ m.text }}</p></div></TransitionGroup>
+                </div></div>
+                <TransitionGroup v-if="c.channels.email" tag="ul" name="feed" class="inbox" :aria-label="t('live.inbox')">
+                  <li v-for="(m,i) in run.mails" :key="m.key" :class="{ new: i===0 }"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ m.name }}</b><span class="muted">{{ t('pv.now') }}</span><span class="s">{{ m.subj }}</span></li>
+                </TransitionGroup>
+              </div>
+            </UiCard>
+          </div>
+        </div>
+      </template>
+      <div v-else class="live-grid">
+        <UiCard :title="t('res.t')"><ResultsBlock :c="c"/></UiCard>
+        <UiCard :title="t('d.rule')"><div class="chips"><span v-for="(x,i) in c.rule" :key="i" class="chip">{{ ruleChip(x) }}</span></div><p class="muted num" style="font-size:12.5px;margin-top:12px">{{ t('live.r429',{ n: fmt(c.metrics.r429) }) }}</p></UiCard>
+      </div>
+    </template>
+  </div>`
+});
+
+/* ---------------- audiences, templates, settings ---------------- */
+app.component('SegmentsView', {
+  props:{ sid:String },
+  setup(p){
+    const toast = inject('toast');
+    const cur = computed(() => store.segments.find(s => s.id===p.sid) || store.segments[0]);
+    const work = ref(cur.value ? clone(cur.value.rule) : []), name = ref(cur.value?.name || '');
+    watch(cur, s => { work.value = s ? clone(s.rule) : []; name.value = s?.name || ''; });
+    const counts = computed(() => Object.fromEntries(store.segments.map(s => [s.id, matchUsers(s.rule).length])));
+    function save(){ if(!cur.value) return; cur.value.rule = clone(work.value); cur.value.name = name.value.trim() || cur.value.name; toast.push({ title:t('aud.segSaved'), body:cur.value.name, tone:'ok' }); }
+    function add(){ const s = { id:'s'+Date.now(), name:t('seg.newName'), rule:[{k:'event',ev:'product_view',did:true,days:30}] }; store.segments.push(s); go('#/segments/'+s.id); }
+    function use(){ store.draft = blankDraft({ rule: clone(work.value), ruleFromSegment:true, brief:'' }); go('#/compose/new/brief'); }
+    return { cur, work, name, counts, save, add, use };
+  },
+  template:`<div>
+    <div class="page-h"><div><h1>{{ t('seg.t') }}</h1><p>{{ t('seg.s') }}</p></div><div class="acts"><button class="btn btn-p" @click="add"><Icon name="plus"/>{{ t('seg.new') }}</button></div></div>
+    <div class="split">
+      <UiCard :pad="false"><ul class="list"><li v-for="s in store.segments" :key="s.id"><button :aria-current="cur && cur.id===s.id" @click="go('#/segments/'+s.id)"><span class="t">{{ s.name }}</span><span class="m num">{{ fmt(counts[s.id]) }} {{ t('people') }} · {{ s.rule.length }} {{ store.ui.lang==='tr' ? 'koşul' : 'conditions' }}</span></button></li></ul></UiCard>
+      <div class="stack" v-if="cur">
+        <UiCard>
+          <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+            <div style="flex:1;min-width:200px"><UiField :label="t('aud.segName')"><template #default="{ id }"><input :id="id" class="input" v-model="name"></template></UiField></div>
+            <button class="btn btn-s" @click="use"><Icon name="megaphone"/>{{ t('seg.use') }}</button>
+            <button class="btn btn-p" @click="save"><Icon name="check"/>{{ t('seg.save') }}</button>
+          </div>
+        </UiCard>
+        <AudienceBuilder v-model="work"/>
+      </div>
+    </div>
+  </div>`
+});
+const TEMPLATES = [
+  { icon:'megaphone', tr:'Sepet hatırlatma', en:'Cart reminder', brief:SAMPLE_BRIEF },
+  { icon:'eye', tr:'Fiyat düştü', en:'Price drop', brief:'Son 14 günde ürün görüntüleyip alışveriş yapmayan kullanıcılara %10 fiyat düşüşü bildirimi gönder. Kısa ve net olsun.' },
+  { icon:'refresh', tr:'Geri kazanım', en:'Win-back', brief:'Son 120 günde alışveriş yapmayan kullanıcılara %20 dönüş indirimi gönder. Sıcak bir dil kullan.' },
+  { icon:'users', tr:'Genç kitle kampanyası', en:'Young audience offer', brief:'Son 30 günde ürün görüntüleyen 18-25 yaş arası kullanıcılara %15 öğrenci indirimi duyur.' },
+  { icon:'globe', tr:'İngilizce konuşanlar', en:'English speakers', brief:'Send English speakers who added to cart in the last 10 days a 12% reminder. Keep it friendly.' },
+];
+app.component('TemplatesView', {
+  setup(){
+    function use(tp){ store.draft = blankDraft({ brief: tp.brief }); go('#/compose/new/brief'); }
+    return { TEMPLATES, use };
+  },
+  template:`<div>
+    <div class="page-h"><div><h1>{{ t('tpl.t') }}</h1><p>{{ t('tpl.s') }}</p></div></div>
+    <UiCard :pad="false">
+      <div v-for="(tp,i) in TEMPLATES" :key="i" class="tpl"><div class="tpl-ic"><Icon :name="tp.icon" :size="18"/></div><div style="min-width:0"><h3>{{ tp[store.ui.lang] }}</h3><p>{{ tp.brief }}</p></div><button class="btn btn-s" @click="use(tp)">{{ t('tpl.use') }}<Icon name="chevR"/></button></div>
+    </UiCard>
+  </div>`
+});
+app.component('SettingsView', {
+  setup(){
+    const toast = inject('toast'); const f = reactive(clone(store.settings)); const busy = ref(false);
+    const senderErr = computed(() => /^[A-Za-z0-9 ]{1,11}$/.test(f.sender) ? '' : t('set.senderH'));
+    async function save(){ if(senderErr.value) return; busy.value = true;
+      try { await api(() => Object.assign(store.settings, f), 500); toast.push({ title:t('set.saved'), tone:'ok' }); }
+      catch(e){ toast.push({ title:t('toast.saveFail'), body:t('toast.saveFailB'), tone:'err', action:{ label:t('retry'), run:save } }); }
+      finally { busy.value = false; } }
+    return { f, save, busy, senderErr };
+  },
+  template:`<div>
+    <div class="page-h"><div><h1>{{ t('set.t') }}</h1><p>{{ t('set.s') }}</p></div></div>
+    <div class="settings">
+      <div class="stack">
+        <UiCard :title="t('set.ws')">
+          <div class="stack">
+            <UiField :label="t('set.wsName')"><template #default="{ id }"><input :id="id" class="input" v-model="f.ws"></template></UiField>
+            <UiField :label="t('set.sender')" :hint="t('set.senderH')" :error="senderErr ? senderErr : ''" :count="f.sender.length+' / 11'"><template #default="{ id, desc, invalid }"><input :id="id" class="input" v-model="f.sender" :aria-describedby="desc" :aria-invalid="invalid"></template></UiField>
+            <UiField :label="t('set.from')"><template #default="{ id }"><input :id="id" class="input" v-model="f.from"></template></UiField>
+            <div class="field"><span class="field-l"><label>{{ t('lang') }}</label></span><LangSwitch/></div>
+          </div>
+          <template #foot><button class="btn btn-p" style="margin-left:auto" :disabled="busy" @click="save">{{ t('set.save') }}</button></template>
+        </UiCard>
+      </div>
+      <div class="stack">
+        <UiCard :title="t('set.send')" :sub="t('set.sendS')">
+          <dl class="dl"><dt>{{ t('set.r1') }}</dt><dd>{{ t('set.r1v') }}</dd><dt>{{ t('set.r2') }}</dt><dd>{{ t('set.r2v') }}</dd><dt>{{ t('set.r3') }}</dt><dd>{{ t('set.r3v') }}</dd><dt>{{ t('set.r4') }}</dt><dd>{{ t('set.r4v') }}</dd></dl>
+        </UiCard>
+        <UiCard :title="t('dev.title')" :sub="t('dev.note')">
+          <div class="stack">
+            <UiSwitch v-model="store.dev.fail503">{{ t('dev.503') }}<template #sub>{{ t('dev.503s') }}</template></UiSwitch>
+            <UiSwitch v-model="store.dev.empty">{{ t('dev.empty') }}<template #sub>{{ t('dev.emptys') }}</template></UiSwitch>
+            <UiSwitch v-model="store.dev.slow">{{ t('dev.slow') }}<template #sub>{{ t('dev.slows') }}</template></UiSwitch>
+          </div>
+        </UiCard>
+      </div>
+    </div>
+  </div>`
+});
+
+app.mount('#app');
+</script>
+<script src="notes.js" defer></script>
+</body>
+</html>
