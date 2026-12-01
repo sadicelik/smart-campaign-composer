@@ -16,6 +16,9 @@ const views = {
   campaigns: defineAsyncComponent(() => import('./views/CampaignsView.vue')),
   campaign: defineAsyncComponent(() => import('./views/CampaignsView.vue')),
   send: defineAsyncComponent(() => import('./views/LiveSendView.vue')),
+  segments: defineAsyncComponent(() => import('./views/SegmentsView.vue')),
+  templates: defineAsyncComponent(() => import('./views/TemplatesView.vue')),
+  settings: defineAsyncComponent(() => import('./views/SettingsView.vue')),
 }
 const titles = { compose: 'Composer', campaigns: 'Campaigns', campaign: 'Campaigns', send: 'Live send', segments: 'Audiences', templates: 'Templates', settings: 'Settings' }
 
