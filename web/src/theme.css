@@ -16,7 +16,7 @@
   --font:'Albert Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono:'Fragment Mono', ui-monospace, Menlo, monospace;
   --side:236px;
-  --raised:#FBFAF8; --row-hover:#FAF9F6; --topbar:rgba(245,244,241,.92); --skel-a:#ECEAE5; --skel-b:#F5F3EF; --switch-off:#C9C4BB; --accent-fill:#0D6B66; --accent-fill-h:#0A5853; --accent-ring:rgba(13,107,102,.16); --scrim:rgba(30,28,25,.38); --alt:#6F8E8B;
+  --raised:#FBFAF8; --row-hover:#FAF9F6; --topbar:rgba(245,244,241,.92); --skel-a:#ECEAE5; --skel-b:#F5F3EF; --switch-off:#C9C4BB; --accent-fill:#0D6B66; --accent-fill-h:#0A5853; --err-fill:#AE261C; --err-fill-h:#931E16; --accent-ring:rgba(13,107,102,.16); --scrim:rgba(30,28,25,.38); --alt:#6F8E8B;
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -80,8 +80,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn-s:hover:not(:disabled){background:var(--hover)}
 .btn-g{background:none;color:var(--text-2)}
 .btn-g:hover:not(:disabled){background:var(--hover);color:var(--text)}
-.btn-d{background:var(--err);color:#fff}
-.btn-d:hover:not(:disabled){background:#931E16}
+.btn-d{background:var(--err-fill);color:#fff}
+.btn-d:hover:not(:disabled){background:var(--err-fill-h)}
 .btn-sm{height:28px;padding:0 10px;font-size:13px}
 .ibtn{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:var(--r1);border:0;background:none;color:var(--text-2);cursor:pointer}
 .ibtn:hover:not(:disabled){background:var(--hover);color:var(--text)}
@@ -441,7 +441,7 @@ textarea.input{height:auto;padding:8px 10px;line-height:1.5;resize:vertical}
   --bg:#141311; --surface:#1D1B18; --sunken:#181715; --hover:#25231F; --line:#2E2B27; --line-2:#433F38;
   --text:#EEEBE5; --text-2:#C6C1B8; --text-3:#9D978C;
   --accent:#3FB2A9; --accent-h:#58C2B9; --accent-weak:#163634; --accent-ink:#8FDAD2;
-  --accent-fill:#117A73; --accent-fill-h:#14897F; --accent-ring:rgba(63,178,169,.28);
+  --accent-fill:#117A73; --accent-fill-h:#14897F; --err-fill:#B8352A; --err-fill-h:#C8443A; --accent-ring:rgba(63,178,169,.28);
   --ok:#86CF91; --ok-bg:#1B2F1D; --warn:#E5B357; --warn-bg:#33270F; --err:#FF8A7D; --err-bg:#3A1B17; --info:#B6BAD0; --info-bg:#252733;
   --raised:#211F1C; --row-hover:#22201D; --topbar:rgba(20,19,17,.9); --skel-a:#24221F; --skel-b:#2D2B27; --switch-off:#4A463F;
   --scrim:rgba(0,0,0,.55); --alt:#7FA6A2;

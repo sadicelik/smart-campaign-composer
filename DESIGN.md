@@ -1,339 +1,383 @@
 ---
 name: Smart Campaign Composer
-description: A send desk where a marketer fills in a registered-post slip for an AI-drafted campaign and franks it once.
+description: A calm B2B console for composing, approving and watching an AI-drafted SMS and email campaign.
 colors:
-  paper: "#efebe4"
-  cream-2: "#e6e0d6"
-  panel: "#ffffff"
-  field: "#fafafa"
-  ink: "#261a28"
-  ink-hover: "#3d2c40"
-  muted: "#6b5f6c"
-  line: "#d9d1c5"
-  action: "#d4381d"
-  action-hover: "#b92f17"
-  aqua: "#4edcce"
-  aqua-wash: "#d7f5f1"
-  ok: "#0b6b63"
-  warn: "#7a4b05"
-  warn-bg: "#f7e7b4"
-  error: "#b42a14"
-  error-bg: "#fbe3dc"
+  bg: "#F5F4F1"
+  surface: "#FFFFFF"
+  raised: "#FBFAF8"
+  sunken: "#EEECE8"
+  hover: "#F2F0EC"
+  row-hover: "#FAF9F6"
+  line: "#E4E1DB"
+  line-strong: "#D1CDC5"
+  text: "#1E1C19"
+  text-secondary: "#504C45"
+  text-tertiary: "#686359"
+  iznik-teal: "#0D6B66"
+  iznik-teal-fill: "#0D6B66"
+  iznik-teal-fill-hover: "#0A5853"
+  iznik-teal-weak: "#E3F0EE"
+  iznik-teal-ink: "#09504C"
+  iznik-teal-ring: "rgba(13,107,102,.16)"
+  glaze-grey: "#6F8E8B"
+  ok: "#2E6A35"
+  ok-bg: "#E6F1E4"
+  warn: "#875200"
+  warn-bg: "#FAF0DA"
+  err: "#AE261C"
+  err-bg: "#FBE9E6"
+  info: "#45495F"
+  info-bg: "#ECEDF1"
+  switch-off: "#C9C4BB"
+  scrim: "rgba(30,28,25,.38)"
+  toast-ground: "#24221F"
+  toast-text: "#F4F2EE"
+  dark-bg: "#141311"
+  dark-surface: "#1D1B18"
+  dark-raised: "#211F1C"
+  dark-sunken: "#181715"
+  dark-hover: "#25231F"
+  dark-row-hover: "#22201D"
+  dark-line: "#2E2B27"
+  dark-line-strong: "#433F38"
+  dark-text: "#EEEBE5"
+  dark-text-secondary: "#C6C1B8"
+  dark-text-tertiary: "#9D978C"
+  dark-iznik-teal: "#3FB2A9"
+  dark-iznik-teal-fill: "#117A73"
+  dark-iznik-teal-fill-hover: "#14897F"
+  dark-iznik-teal-weak: "#163634"
+  dark-iznik-teal-ink: "#8FDAD2"
+  dark-iznik-teal-ring: "rgba(63,178,169,.28)"
+  dark-glaze-grey: "#7FA6A2"
+  dark-ok: "#86CF91"
+  dark-ok-bg: "#1B2F1D"
+  dark-warn: "#E5B357"
+  dark-warn-bg: "#33270F"
+  dark-err: "#FF8A7D"
+  dark-err-bg: "#3A1B17"
+  dark-info: "#B6BAD0"
+  dark-info-bg: "#252733"
+  dark-switch-off: "#4A463F"
+  dark-scrim: "rgba(0,0,0,.55)"
 typography:
-  display:
-    fontFamily: "Red Hat Display, system-ui, sans-serif"
-    fontSize: "80px"
-    fontWeight: 800
-    lineHeight: 0.9
-    letterSpacing: "-0.04em"
-    fontFeature: "tnum"
   figure:
-    fontFamily: "Red Hat Display, system-ui, sans-serif"
-    fontSize: "40px"
-    fontWeight: 800
-    lineHeight: 0.9
-    letterSpacing: "-0.04em"
-    fontFeature: "tnum"
-  headline:
-    fontFamily: "Red Hat Display, system-ui, sans-serif"
-    fontSize: "32px"
-    fontWeight: 800
+    fontFamily: "Albert Sans, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "28px"
+    fontWeight: 600
     lineHeight: 1.1
     letterSpacing: "-0.02em"
-  title:
-    fontFamily: "Red Hat Display, system-ui, sans-serif"
+    fontFeature: "\"tnum\" 1"
+  headline:
+    fontFamily: "Albert Sans, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "22px"
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.25
-    letterSpacing: "-0.02em"
+    letterSpacing: "-0.015em"
+  title:
+    fontFamily: "Albert Sans, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "15px"
+    fontWeight: 600
+    lineHeight: 1.5
+    letterSpacing: "-0.005em"
   body:
-    fontFamily: "Figtree, system-ui, sans-serif"
-    fontSize: "16px"
+    fontFamily: "Albert Sans, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.5
-  button:
-    fontFamily: "Figtree, system-ui, sans-serif"
-    fontSize: "15px"
-    fontWeight: 700
-    lineHeight: 1
+    fontFeature: "\"tnum\" 1"
+  meta:
+    fontFamily: "Albert Sans, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "12.5px"
+    fontWeight: 400
+    lineHeight: 1.5
   label:
-    fontFamily: "Red Hat Mono, ui-monospace, monospace"
-    fontSize: "12px"
-    fontWeight: 500
-    lineHeight: 1.3
-    letterSpacing: "0.04em"
-  code:
-    fontFamily: "Red Hat Mono, ui-monospace, monospace"
+    fontFamily: "Albert Sans, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "13px"
-    fontWeight: 500
-    fontFeature: "tnum"
+    fontWeight: 600
+    lineHeight: 1.5
+  mono:
+    fontFamily: "Fragment Mono, ui-monospace, Menlo, monospace"
+    fontSize: "12.5px"
+    fontWeight: 400
+    letterSpacing: "-0.01em"
 rounded:
-  field: "6px"
-  sheet: "14px"
-  phone: "36px"
+  r1: "6px"
+  r2: "10px"
   pill: "999px"
 spacing:
-  xs: "4px"
-  sm: "8px"
-  md: "12px"
-  lg: "16px"
-  xl: "24px"
-  2xl: "32px"
+  s1: "4px"
+  s2: "8px"
+  s3: "12px"
+  s4: "16px"
+  s5: "24px"
+  s6: "32px"
+  s7: "48px"
 components:
   button-primary:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.panel}"
-    typography: "{typography.button}"
-    rounded: "{rounded.pill}"
-    padding: "11px 18px"
+    backgroundColor: "{colors.iznik-teal-fill}"
+    textColor: "#FFFFFF"
+    typography: "{typography.body}"
+    rounded: "{rounded.r1}"
+    padding: "0 14px"
+    height: "34px"
   button-primary-hover:
-    backgroundColor: "{colors.ink-hover}"
-  button-live:
-    backgroundColor: "{colors.action}"
-    textColor: "{colors.panel}"
-    typography: "{typography.button}"
-    rounded: "{rounded.pill}"
-    padding: "14px 24px"
-  button-live-hover:
-    backgroundColor: "{colors.action-hover}"
-  button-live-disabled:
-    backgroundColor: "transparent"
-    textColor: "{colors.muted}"
+    backgroundColor: "{colors.iznik-teal-fill-hover}"
   button-secondary:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.pill}"
-    padding: "11px 18px"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.r1}"
+    padding: "0 14px"
+    height: "34px"
   button-secondary-hover:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
-  nav-link:
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.hover}"
+  button-ghost:
+    textColor: "{colors.text-secondary}"
+    rounded: "{rounded.r1}"
+    padding: "0 14px"
+    height: "34px"
+  button-danger:
+    backgroundColor: "{colors.err}"
+    textColor: "#FFFFFF"
+    rounded: "{rounded.r1}"
+    padding: "0 14px"
+    height: "34px"
+  button-small:
+    padding: "0 10px"
+    height: "28px"
+  icon-button:
+    textColor: "{colors.text-secondary}"
+    rounded: "{rounded.r1}"
+    size: "32px"
+  input:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.r1}"
+    padding: "0 10px"
+    height: "36px"
+  card:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.r2}"
+    padding: "16px"
+  badge:
+    backgroundColor: "{colors.sunken}"
+    textColor: "{colors.text-secondary}"
+    typography: "{typography.meta}"
     rounded: "{rounded.pill}"
-    padding: "9px 16px"
-  nav-link-hover:
-    backgroundColor: "{colors.cream-2}"
-  nav-link-current:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
-  step-current:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
-    rounded: "{rounded.pill}"
-    padding: "8px 14px"
-  step-done:
-    backgroundColor: "{colors.aqua-wash}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.pill}"
-    padding: "8px 14px"
-  status-pill-sending:
-    backgroundColor: "{colors.aqua}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.pill}"
-    padding: "3px 12px"
-  status-pill-done:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
-    rounded: "{rounded.pill}"
-    padding: "3px 12px"
-  status-pill-scheduled:
-    backgroundColor: "{colors.warn-bg}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.pill}"
-    padding: "3px 12px"
-  status-pill-approved:
-    backgroundColor: "{colors.cream-2}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.pill}"
-    padding: "3px 12px"
-  rule-chip:
-    backgroundColor: "{colors.panel}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.pill}"
-    padding: "0 4px 0 14px"
-  sheet:
-    backgroundColor: "{colors.panel}"
-    rounded: "{rounded.sheet}"
-    padding: "20px 24px"
-  recessed-panel:
-    backgroundColor: "{colors.cream-2}"
-    rounded: "{rounded.sheet}"
-    padding: "20px"
-  field:
-    backgroundColor: "{colors.field}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.field}"
-    padding: "12px 14px"
-  send-slip:
-    backgroundColor: "{colors.panel}"
-    rounded: "{rounded.sheet}"
-    padding: "14px 24px"
-  postmark:
-    textColor: "{colors.ink}"
-    size: "112px"
+    padding: "0 8px"
+    height: "22px"
+  badge-sending:
+    backgroundColor: "{colors.iznik-teal-weak}"
+    textColor: "{colors.iznik-teal-ink}"
+  nav-item:
+    textColor: "{colors.text-secondary}"
+    rounded: "{rounded.r1}"
+    padding: "0 10px"
+    height: "36px"
+  nav-item-active:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+  filter-tab-active:
+    backgroundColor: "{colors.iznik-teal-weak}"
+    textColor: "{colors.iznik-teal-ink}"
+    rounded: "{rounded.r1}"
+    height: "32px"
+  toast:
+    backgroundColor: "{colors.toast-ground}"
+    textColor: "{colors.toast-text}"
+    rounded: "{rounded.r2}"
+    padding: "12px 8px 12px 14px"
+  modal:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.r2}"
+    width: "460px"
+  drawer:
+    backgroundColor: "{colors.surface}"
+    width: "480px"
 ---
 
 # Design System: Smart Campaign Composer
 
 ## Overview
 
-**Creative North Star: "Registered Post"**
+**Creative North Star: "The Quiet Console"**
 
-A campaign is a registered consignment. The composer is a counter where the marketer fills in a send slip: who it goes to, what it says, what it costs. Approving franks the slip with a round ink postmark. The campaign list and the dashboard read as the post office's tracking register: ruled rows, tabular figures, mono codes.
+A warm-grey operations console in the family of good B2B admin tools: a sunken sidebar, a sticky translucent top bar with breadcrumbs, and content held in white cards on a stone-coloured ground. Nothing decorates. Hierarchy comes from weight, tone and a 1px line, and depth stays shallow. The interface is meant to be read at working speed by a marketer who checks a count, a limit or a consent number and moves on.
 
-The ground is warm cream paper, the writing is a deep aubergine ink, and the voice is Insider-aligned (palette and faces pinned from `docs/mockups/theme.css`; never the Insider logo or name). Each screen leads with one white sheet; everything else sits directly on the cream. Depth comes from ink rules and tone, never from floating shadows. Coral appears only where the marketer can act right now, so the eye always finds the next commitment.
+One colour carries intent: İznik teal, the glaze of the tiles, chosen over the default SaaS blue or indigo. It marks the primary action, the current place, focus, and progress. Everything else is warm neutral, and status meaning lives in its own muted tones. Both themes are first-class. The dark theme has its own values, not an inversion, and every text pair is at least 4.5:1.
 
-Density is that of a working desk: poster-scale figures where a number decides (the audience count, the sent count), and compact mono labels and codes everywhere else.
+Albert Sans sets all prose and numbers, with tabular figures on by default so counts line up. Fragment Mono appears only where a value is literal: campaign numbers, character counters, variant tags, the "writing" indicator and preview captions.
 
 **Key Characteristics:**
-- Cream ground, ink text, one white sheet per screen.
-- Coral is reserved for the one live action; aqua is a fill with ink on top.
-- Red Hat Display for headings and deciding figures, Figtree for reading, Red Hat Mono for slip labels, codes and table heads.
-- Everything interactive is a pill; sheets have 14px corners; fields have 6px.
-- Flat: depth is drawn with inset ink rules, a dotted perforation and punched notches.
-- One round, rotated ink postmark marks a franked or delivered consignment.
+- Warm-grey neutrals (bg, surface, sunken, raised) layered by tone and a 1px line, never by colour.
+- One accent, İznik teal, in four roles: stroke, fill, weak wash, ink on wash.
+- Albert Sans for everything readable; Fragment Mono for literal values only.
+- Light and dark themes switched by `data-theme` on `<html>`, set before first paint.
+- Compact density: 34px buttons, 36px inputs and nav rows, 14px body.
 
 ## Colors
 
-A warm paper-and-ink palette with one hot signal (coral) and one cool fill (aqua).
+Warm stone neutrals with a single deep teal; status tones are separate, muted and always paired with a wash.
 
 ### Primary
-- **Live Coral** (`action`): the one action that can run now on a screen: Create campaign on a fresh composer, Approve on the slip's stub, New campaign on the register. White text on it. Darkens to **Pressed Coral** (`action-hover`) on hover.
-
-### Secondary
-- **Signal Aqua** (`aqua`): fills only, always with ink on top or beside it: the email consent track, the Sending status pill, the sent portion of register and list progress bars, and text selection.
-- **Aqua Wash** (`aqua-wash`): completed steps in the step bar and the SMS preview bubble.
+- **İznik Teal** (`iznik-teal`): the stroke form of the accent. Focus outlines, the focused input border, the on state of the switch, progress fills (minibar, tracks, send bar), the current step's number ring, the active nav icon, the active underline tab, and the armed ring on the composer summary. In dark it lifts to `dark-iznik-teal` so strokes stay visible.
+- **İznik Teal Fill** (`iznik-teal-fill`, hover `iznik-teal-fill-hover`): the surface form, always under white text. Primary buttons, the workspace monogram, completed step discs. In dark it stays deep (`dark-iznik-teal-fill`) so white text keeps 5.18:1.
+- **Teal Wash** (`iznik-teal-weak`) with **Teal Ink** (`iznik-teal-ink`): the selected-state pair. Active filter tab, selected table row, current segment in a list, the current step, the bulk-selection toolbar, the "sending" badge, variant tags, verdicts, new inbox rows, the confirm recap.
+- **Glaze Grey** (`glaze-grey`): a desaturated teal-grey, used only as the second series in a two-part bar (variant B in the A/B split, the second channel track). It is a data companion, never an action colour.
 
 ### Neutral
-- **Cream Paper** (`paper`): the ground of every screen, and the colour the postmark's inner ring and the slip's notches are cut from.
-- **Cream Recess** (`cream-2`): recessed surfaces: the preview stage, progress tracks, the approved pill, nav hover, the selected list row.
-- **Sheet White** (`panel`): the one sheet a screen leads with, the send slip, rule chips, tables.
-- **Field White** (`field`): text fields and the phone screen; row hover in the register.
-- **Aubergine Ink** (`ink`): all text, primary buttons, the current nav item and step, slip rules, the postmark, focus rings. **Ink Lift** (`ink-hover`) is its hover.
-- **Faded Ink** (`muted`): secondary text, mono labels, table heads, the disabled live action's text.
-- **Hairline** (`line`): 1px table rules, field borders, the dashed Add-condition outline, the disabled live action's outline.
+- **Stone Ground** (`bg`): page background.
+- **Surface** (`surface`): cards, modal, drawer, inputs, the active nav item.
+- **Raised** (`raised`): card and modal footers, table header row, dashed example briefs.
+- **Sunken** (`sunken`): the sidebar, neutral badges, chips, empty-state and template icon tiles, tracks, the code chip.
+- **Hover** (`hover`) and **Row Hover** (`row-hover`): pointer feedback on ghost controls and table rows.
+- **Line** (`line`) and **Line Strong** (`line-strong`): dividers and card borders; input and secondary-button borders.
+- **Text / Text Secondary / Text Tertiary** (`text`, `text-secondary`, `text-tertiary`): primary copy, control labels, and meta. Tertiary still clears 5:1 on `sunken`.
 
-### Status
-- **Ledger Green** (`ok`): "good" as text, where aqua would fail contrast (the drafting indicator, the email figure in the throughput caption).
-- **Amber** (`warn` on `warn-bg`): notices, the mock banner, the Scheduled pill, the SMS ruler past one billed part.
-- **Brick** (`error` on `error-bg`): errors, the over-limit ruler, failed bar segments, the bulk-delete bar and danger buttons.
+### Status tones
+Each tone is a text colour on its own wash, used as a pair: `ok`/`ok-bg` (done, delivered, valid), `warn`/`warn-bg` (scheduled, mock-mode banner, notices), `err`/`err-bg` (errors, failed sends, destructive actions), `info`/`info-bg` (approved). Campaign status maps fixed: draft neutral, scheduled warn, approved info, sending accent with a pulsing dot, done ok.
 
 ### Named Rules
-**The One Live Action Rule.** Coral marks only an action that can run now, and a screen has at most one. When that action cannot run, it drops to a transparent pill with a 1.5px hairline outline and faded-ink text; it never stays coral while disabled. The brand mark's half-coral disc is the only other coral in the build.
+**The One Glaze Rule.** İznik teal is the only hue that means "act here", "you are here" or "in progress". No second accent, no gradient, no tinted cards. Status colours report state; they never decorate.
 
-**The Ink-On-Aqua Rule.** Aqua is a fill, never text or a hairline. Whatever sits on it is ink (9.9:1). Where "good" must be read as text, use Ledger Green.
+**The Pair Rule.** Teal ink sits only on teal wash, and status text only on its own wash. White text sits only on `iznik-teal-fill` or `err` in light.
+
+**The Own Values Rule.** Dark is a second palette with its own values, not an inversion. A new token gets both a light and a `:root[data-theme=dark]` value, or it does not ship.
 
 ## Typography
 
-**Display Font:** Red Hat Display (with system-ui), weights 500-800, self-hosted.
-**Body Font:** Figtree (with system-ui), weights 400-700, self-hosted.
-**Label/Mono Font:** Red Hat Mono (with ui-monospace), weights 400-500, self-hosted.
+**Display Font:** none. The system has no display face.
+**Body Font:** Albert Sans (with system-ui, -apple-system, Segoe UI, sans-serif), self-hosted woff2, weights 400 to 700, Latin and Latin Extended subsets so Turkish renders in the face.
+**Label/Mono Font:** Fragment Mono 400 (with ui-monospace, Menlo, monospace).
 
-**Character:** A tight, heavy display face for the facts that decide, a friendly open sans for reading, and a mono that makes every label and number look stamped onto a form.
+**Character:** a plain, slightly geometric grotesque that stays legible at 12.5px, paired with a narrow mono that marks a value as literal rather than prose.
 
 ### Hierarchy
-- **Display** (800, 80px, 0.9, -0.04em, tabular): the audience count on the composer; the one number the step turns on.
-- **Figure** (800, 40px on the slip, 44px in the register, 0.9-1, -0.04em, tabular): the slip's cost columns and the delivery register's sent counts. Drops to 24px / 32px on phones.
-- **Headline** (800, 32px, 1.1, -0.02em): one h1 per screen. 28px on phones for the brief.
-- **Title** (700, 22px, 1.25): section heads (Drafts, Delivery register, What was sent) and the A/B verdict.
-- **Body** (400, 16px, 1.5): reading text; guidance capped near 60ch.
-- **Button** (Figtree 700, 15px, 1; 16px on the live action).
-- **Label** (Red Hat Mono 500, 12px, 0.04em, uppercase): slip column labels, table heads, consent-track labels, phone captions.
-- **Code** (Red Hat Mono 500, 13-15px, tabular): consignment numbers, dates, ids, character counters, percentages.
+- **Figure** (600, 28px, 1.1, -0.02em): the matching-people count in the composer. KPI values on the live view use 22px 600; schedule recap values 18px 600.
+- **Headline** (600, 22px, 1.25, -0.015em): page titles; 20px at 900px and below.
+- **Title** (600, 15px): card titles and empty-state headings. Modal titles 16px, drawer titles 17px, template rows 14.5px.
+- **Body** (400, 14px, 1.5): all copy and controls. Tabular figures are on globally.
+- **Meta** (400, 12.5 to 13.5px, `text-tertiary`): card subtitles, page subtitles, table headers (500), hints, counts.
+- **Label** (600, 13px): field labels. Section labels inside drawers are 12.5px 600 with 0.01em tracking, in sentence case.
+- **Mono** (400, 12.5px, -0.01em): campaign numbers ("No. 12"), character counters, variant tags (11.5px), preview captions (12px).
 
 ### Named Rules
-**The Tabular Figures Rule.** Every number a marketer compares (counts, ids, dates, percentages, counters) is set with tabular numerals, in Red Hat Display when it decides and Red Hat Mono when it records.
+**The Literal Mono Rule.** Fragment Mono marks values a person might copy or compare (ids, counts against a limit, variant keys). It never sets headings or prose.
+
+**The Sentence Case Rule.** Labels, section titles and buttons are sentence case. No uppercase tracking labels above headings.
 
 ## Layout
 
-The composer is a three-column grid inside 1440px (brief and audience, drafts, preview) with the step bar spanning the top and the send slip spanning the bottom, 32px gaps and 24px / 32px page padding. A fresh composer shows only two columns. Under 1200px the preview drops below the drafts; under 860px everything stacks to one column with 16px padding. The preview column is sticky and its height stops above the sticky slip.
+An app shell: a 236px sticky sidebar (64px when collapsed, desktop only) beside a column holding a 56px sticky top bar and the content. Content is centred at max 1280px with 24px top, 32px side and 48px bottom padding. Spacing follows a 4px base (4, 8, 12, 16, 24, 32, 48); cards and grids gap at 16px, page header to content at 24px.
 
-The list and the dashboard sit in a 1120px column with 24px vertical rhythm. The top bar is a 64px row: brand left, pill nav right, wrapping on phones.
+Page structure repeats: a page header (title, meta line, actions pushed right), then cards. The composer is a two-column grid with a 300px sticky summary (top 72px); audience and draft sections split again into a main column and a 280 to 300px side column. Segments and Templates use a 300px list beside a detail card. The live view uses a five-up KPI strip of 1px-gapped cells, then a 1.15:1 two-column grid.
 
-Spacing steps observed: 4, 8, 12, 16, 24, 32px, with 6, 10, 14, 18 and 20px for component internals.
+Breakpoints: at 1180px every two-column grid stacks and the summary stops sticking. At 900px the sidebar becomes an off-canvas 248px drawer behind a scrim, breadcrumbs keep only the last item, the campaigns table reflows into two-column row cards, KPI cells go two-up, and the composer gains a fixed bottom bar (`.mbar`) with the message total and a Review button. On coarse pointers buttons grow to 40px (small buttons 34px).
 
 ## Elevation & Depth
 
-Flat. No surface casts a shadow (`--shadow-card: none`). Depth is drawn in two ways: tone (white sheet on cream paper, cream recess under the preview) and ink rules (inset `box-shadow` strokes that read as printed lines, not lift).
+Mostly flat and tonal. Surfaces separate by the step from `bg` to `surface` to `sunken`, plus a 1px `line`. Two shadows exist and nothing else.
 
 ### Shadow Vocabulary
-- **Slip rule** (`box-shadow: inset 0 0 0 1.5px var(--ink)`): the send slip and an open rule chip.
-- **Armed rule** (`box-shadow: inset 0 0 0 3px var(--ink)`): the slip while Approve is waiting for its confirm.
-- **Outline pill** (`box-shadow: inset 0 0 0 1.5px var(--ink)`): the secondary button; in hairline (`--line`) for the disabled live action and the draft pill; in brick for danger buttons.
-- **Postmark rings** (`border: 2px solid ink; box-shadow: inset 0 0 0 5px var(--paper), inset 0 0 0 6.5px var(--ink)`): the double ring.
+- **Hairline lift** (`--sh1`: `0 1px 2px rgba(30,28,25,.06)`; dark `0 1px 2px rgba(0,0,0,.4)`): cards, secondary buttons, the active nav item and segmented option, the step bar, the phone frame.
+- **Pop** (`--shpop`: `0 16px 40px -12px rgba(30,28,25,.28), 0 2px 6px rgba(30,28,25,.08)`; dark at .7/.4 black): only for things above the page: modal, drawer, toasts, the mobile sidebar.
+
+The top bar uses translucency instead of shadow (`topbar` at 92% with an 8px blur). Scrims are warm (`scrim`) in light and 55% black in dark.
 
 ### Named Rules
-**The Ruled-Not-Raised Rule.** A surface that needs emphasis gets a thicker ink rule, never a drop shadow.
+**The Two Shadows Rule.** At rest a surface gets the hairline or nothing. The pop shadow belongs to overlays only.
 
 ## Shapes
 
-Three corner families: full pills (999px) for everything you press or read as a token (buttons, nav, steps, status pills, rule chips, tracks, the mock banner, the bulk bar); 14px sheets for containers (the sheet, the slip, the preview stage, notices, the inbox proof); 6px for text fields. Circles are reserved for the postmark, the brand mark, the slip's punched notches and the round remove button. The phone frame is 36px outside, 27px inside.
+Gently rounded and consistent: 6px (`r1`) for controls, inputs, nav rows, notices and tabs; 10px (`r2`) for cards, modal, toasts and mail previews; full pills for badges and the switch. Icon tiles round at 10 to 12px, the workspace monogram at 8px. Borders are 1px; the only 1.5px stroke is the step-number ring. Icons are Lucide outlines at a 1.75 stroke, 14 to 18px, inheriting `currentColor`.
 
 ## Components
 
+### Shell and sidebar
+- **Sidebar:** `sunken` panel with a right `line`. Workspace monogram (teal fill, white initials) and name at top; four nav links with icons; a full-width primary "New campaign" button, theme toggle and collapse toggle at the foot.
+- **Nav states:** rest `text-secondary`; hover `hover` wash; current page (`aria-current=page`) becomes a white chip with the hairline shadow and a teal icon. Counts sit right in meta tone. Collapsed shows icons only, with the label as a tooltip.
+- **Top bar:** breadcrumbs (workspace, section, record) with chevrons; the last crumb is bold `text`. A warn-toned mock banner sits under it when the LLM or provider is mocked.
+
 ### Buttons
-Pills, heavy labels, no shadow.
-- **Shape:** full pill (999px).
-- **Primary:** ink fill, white text, 11px / 18px padding. Hover lifts to Ink Lift; active nudges down 1px.
-- **Live action:** coral fill, white text, 14px / 24px, 16px label. Disabled: transparent with a hairline outline and faded text (see The One Live Action Rule).
-- **Secondary:** transparent with a 1.5px ink outline; hover inverts to ink with cream text.
-- **Link:** underlined ink text, 3px offset, no pill.
-- **Danger (register bulk delete):** white with a brick outline; armed it fills brick with white text.
-- **Disabled (others):** 40% opacity, not-allowed cursor.
-
-### Navigation
-Pill links in Figtree 600 15px. Hover fills Cream Recess; the current page fills ink with cream text. The brand is Red Hat Display 800 19px beside a 22px disc, half coral and half ink.
-
-### Step Bar
-A row of four pills, not clickable. Upcoming steps are faded text with no fill; done steps are Aqua Wash with ink text and a small drawn tick; the current step is ink with cream text, because ink means "act here".
-
-### Status Pills
-Figtree 700 13px, 3px / 12px, full pill. Draft: hairline outline, faded text. Approved: Cream Recess. Scheduled: amber wash. Sending: aqua with ink, the one live state. Done: ink with cream text.
-
-### Rule Chips
-Each audience condition reads as a sentence on a white pill (Figtree 600 15px), with a 36px round remove button that turns brick on hover. Clicking the sentence opens it in place: the chip widens to a full row, takes 14px corners and a 1.5px ink rule, and shows small 6px-corner fields. "+ Add condition" is a dashed-hairline pill select.
+- **Shape:** 6px radius, 34px tall, 14px medium label, optional 16px leading icon at a 6px gap.
+- **Primary:** teal fill, white text; hover darker fill. One primary per region.
+- **Secondary:** surface, `line-strong` border, hairline shadow; hover `hover`.
+- **Ghost:** no fill, `text-secondary`; hover wash.
+- **Danger:** `err` fill, white text, used only in confirm modals and the bulk toolbar.
+- **Icon button:** 32px square ghost (36px in mobile table rows); the danger variant washes `err-bg` on hover.
+- **Disabled:** 50% opacity, not-allowed cursor (icon buttons 35%).
 
 ### Inputs / Fields
-- **Style:** Field White, 1px hairline border, 6px corners, 12px / 14px padding.
-- **Focus:** the border turns ink; no glow.
-- **Error:** the border turns brick, and the counter turns brick at 600.
-- A 6px pill ruler under each SMS field fills ink, turns amber past one billed part, brick when over.
+- **Style:** 36px (32px small), `surface`, `line-strong` border, 6px radius. Hover darkens the border to `text-tertiary`.
+- **Focus:** border turns teal plus a 3px `iznik-teal-ring` halo; no outline.
+- **Error:** `aria-invalid` sets an `err` border; the field shows an alert icon and message in `err`, linked by `aria-describedby`. A counter in the label row turns `err` 600 when over.
+- **Select:** native with a drawn chevron. **Switch:** 32x18 track, `switch-off` to teal, 14px white knob. **Segmented control:** sunken track, pressed option lifts to a white chip.
 
-### The Sheet
-The one white surface a screen leads with: the Drafts column on the composer, the register on the list, the delivery register on the dashboard. White, 14px corners, 20px / 24px padding, no border, no shadow. Sections around it are panes on the cream, separated by a 1px hairline and 24px.
+### Cards / Containers
+- **Corner Style:** 10px. **Background:** `surface`. **Border:** 1px `line`. **Shadow:** hairline.
+- **Structure:** header (15px title, meta subtitle, right-side actions), 16px body, optional `raised` footer with a top line.
 
-### Send Slip (signature)
-A sticky white slip across the bottom of the composer, ruled in 1.5px ink, holding a row of labelled columns: mono uppercase labels over Red Hat Display figures (To, SMS, Email) and mono codes (Consignment No., Languages). Its stub on the right is torn off by a 2px dotted ink perforation, with two 20px half-circle notches punched out of the top and bottom edges in Cream Paper. The stub holds the send-time choice and the coral Approve. When Approve asks for confirmation the slip's rule thickens to 3px and the postmark lands over the stub. On phones the stub moves below the slip, the perforation turns horizontal, the notches go, and only the counts that cost money stay.
+### Table (campaigns)
+A card with a toolbar (filter tabs with counts, search at right). Header row on `raised` in meta tone; 12px cells with line dividers; rows wash `row-hover` on hover and teal wash when open in the drawer. Status badge, channel icons, a 96px progress minibar in teal, and right-aligned ghost icon actions. Selecting rows swaps in a teal-wash bulk toolbar. Below 900px rows become two-line cards with actions on the right.
 
-### Postmark (signature)
-One round dated stamp, 112px, rotated -12deg: a 2px ink ring, a cream gap and a 1.5px inner ring. Inside: "İSTANBUL" in mono 9.5px with 0.12em tracking, the date in Red Hat Display 800 13px, then the consignment number (or "DELIVERED" once finished). It appears only where a consignment is franked (the armed slip) or has been franked (the dashboard header).
+### Chips and badges
+- **Badge:** 22px pill, 12.5px medium, tone pair from the status map, optional 6px dot; the sending badge's dot pulses.
+- **Filter tab:** 32px ghost; active is teal wash with teal ink.
+- **Rule chip (audience):** a condition reads as a sentence on a sunken pill; clicking opens its controls in place, and a dashed pill adds a condition. **Toggle chip** (`.tog`): 28px bordered; pressed is teal wash, teal border, teal ink.
+- **Detail chip** (`.chip`): 6px sunken tag with a bold key, used in drawers.
 
-**Frank motion:** on the armed slip it lands in 220ms with `cubic-bezier(0.16, 1, 0.3, 1)`, from -4deg, 1.35x and transparent to -12deg, 1x and opaque. Under `prefers-reduced-motion: reduce` it appears with no animation.
+### Drawer
+Right-hand 480px panel (full width on phones) over a scrim, with pop shadow. Header holds a meta line (status badge and mono number) above a 17px title and a close button; scrolling body with 24px gaps; `raised` footer with actions, destructive last and pushed right. Slides in 240ms.
 
-### Register Tables
-The campaign list and the dashboard are ruled registers. Heads are mono 12px uppercase in faded ink; rows are split by 1px hairlines; ids, dates and progress are mono with tabular figures. In the list the brief is the row's name, one bold ink line ellipsised; a 96px aqua progress bar sits under the count; picked rows wash Cream Recess. The delivery register is a sheet with one row per channel: the channel in Red Hat Display 700 17px, the sent count at 44px, a 10px pill bar (aqua sent, brick failed), and columns only for states that happened. On phones list rows restack into a two-line grid and the register folds extra columns into one mono line.
+### Modal
+460px max, 10px radius, pop shadow. A 36px icon tile (neutral, danger or accent tone) beside the 16px title; body indented to the title; `raised` footer with actions right-aligned, Cancel first and autofocused on destructive confirms. Both dialogs trap Tab, close on Escape, and return focus to the opener.
 
-### Focus
-Every focusable element shows a 2px solid ink outline at a 3px offset. Text fields replace the outline with an ink border.
+### Toast with undo
+A fixed dark slab (`toast-ground`) in both themes, bottom right (above the mobile bar on phones), 380px max. Tone shows only in the icon colour. One optional action button (e.g. "Undo") and a dismiss button; a 2px teal countdown bar drains along the bottom for the toast's lifetime (5s default). The region is `aria-live=polite`.
 
-### Motion
-Motion is minimal: the postmark's 220ms frank, and the SMS ruler's 150ms width transition. Both are removed under reduced motion. Buttons press down 1px on active.
+### Skeleton, empty and error states
+- **Skeleton:** shimmering `skel-a`/`skel-b` bars; the table variant mirrors the real column grid (name, pill, three cells) and drops to two columns on phones.
+- **Empty:** centred 44px sunken icon tile, 15px title, meta body (420px max), and up to two actions (primary first).
+- **Error:** the same block with an `err` tile and `role=alert`, the server message as body, and a "Try again" secondary button.
+
+### Step bar (composer)
+A card-like strip of four steps (Brief, Audience, Drafts, Approve), each a button that scrolls to its section. Number in a 24px ring; current step gets teal wash, teal ring and teal number; finished steps get a filled teal disc with a check. Hints hide at 900px.
+
+### Composer summary (Approve)
+A sticky card listing people, per-channel counts, SMS parts, languages, A/B element and send time as label/value rows, then Send now or Schedule (Istanbul time), a status line that always says why approval is blocked, and full-width actions. Approving is two-step: the first click arms the card (a 2px teal ring) and shows a teal-wash recap of who receives what; the second click confirms; Back or Escape disarms.
+
+### Previews
+A dark phone frame (fixed device colours in both themes) with the SMS as a left bubble, then a mail window with a sunken title bar, subject and body. The live view adds a lock-screen notification phone and an inbox list where new rows wash teal. Channel editors show a mono counter and a ruler with part ticks under each SMS and subject field.
+
+### Focus, motion and theme
+- **Focus:** a global `:focus-visible` rule draws a 2px `iznik-teal` outline at a 2px offset with a 4px corner. Text inputs and selects replace it with the teal border and 3px ring. Sections the composer scrolls to take programmatic focus (`tabindex=-1`) without a ring.
+- **Motion:** colour and border transitions run 120ms; switch 150ms; view change 140ms (fade plus a 4px rise); modal 160ms fade with a 180ms rise-and-scale from 98%; toast 220ms; drawer 240ms slide; live feed rows 300ms drop-in with `move` reflow; sidebar collapse 200ms and mobile slide 220ms. Entrances use `cubic-bezier(.2,.8,.2,1)`. The skeleton shimmers on a 1.4s linear loop and the sending dot pulses on 1.4s.
+- **Reduced motion:** under `prefers-reduced-motion: reduce` every animation and transition collapses to 0.001ms with one iteration, the skeleton shimmer stops, and smooth scrolling is off.
+- **Theme:** `<html data-theme="light|dark">` selects the palette; dark values live in `:root[data-theme=dark]` with `color-scheme:dark`. An inline script in `index.html` sets the attribute before first paint from `localStorage['scc-theme']`, falling back to `prefers-color-scheme`. `lib/theme.js` reads the same key and the sidebar toggle writes it; blocked storage falls back silently to the system theme.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** give each screen exactly one white sheet and leave everything else on Cream Paper.
-- **Do** keep coral for the one action that can run now, and drop it to a hairline outline when that action is disabled.
-- **Do** put ink on top of aqua, and use Ledger Green when "good" must be read as text.
-- **Do** set every compared number in tabular figures: Red Hat Display 800 when it decides, Red Hat Mono when it records.
-- **Do** use mono uppercase 12px labels only as form and column labels (slip columns, table heads, consent tracks).
-- **Do** draw emphasis with inset ink rules (1.5px, 3px when armed), never with lift.
-- **Do** keep the postmark to franked or delivered consignments, and keep its frank to 220ms with none under reduced motion.
+- **Do** use `iznik-teal-fill` for filled actions and `iznik-teal` for strokes, focus and progress, swapping both through the dark palette.
+- **Do** pair every status or selected text colour with its own wash (`ok`/`ok-bg`, `iznik-teal-ink`/`iznik-teal-weak`).
+- **Do** give every focusable element the 2px teal outline at 2px offset; inputs use the teal border plus the 3px ring instead.
+- **Do** set literal values (ids, counters, variant keys) in Fragment Mono 12.5px and everything else in Albert Sans with tabular figures.
+- **Do** build new screens from page header, cards, the 4px spacing scale and the two radii (6px, 10px).
+- **Do** keep loading, empty and error states for every list: skeleton in the real column shape, an empty block with a next action, an error block with Try again.
+- **Do** keep motion to 120 to 300ms with `cubic-bezier(.2,.8,.2,1)` for entrances, and let the global reduced-motion rule flatten it.
 
 ### Don't:
-- **Don't** use coral for decoration, headings, links, charts or a second button on the same screen.
-- **Don't** use aqua as text, as a hairline or as a thin chart stroke on white (1.7:1).
-- **Don't** add drop shadows or floating cards; the system is flat.
-- **Don't** use the Insider logo or name; the palette and faces are the only borrowed identity.
-- **Don't** put a mono label above a heading as a kicker; labels name fields and columns only.
-- **Don't** add a second postmark-like stamp or seal to any other surface.
+- **Don't** introduce a second accent hue, gradients, or tinted card backgrounds.
+- **Don't** put the pop shadow on anything that is not an overlay.
+- **Don't** use uppercase tracked labels above headings, or mono for prose.
+- **Don't** hard-code colours in components; add a token with light and dark values.
+- **Don't** use status tones as series or brand colours.
+- **Don't** use Insider One's name, logo or marks anywhere in the UI.
+
+### Where the build breaks these rules
+These are defects the shipped code carries today. They are recorded so nobody copies them; they are not part of the system.
+- **Rule chips and channel editors still speak the old world.** `RuleChips.vue` and `ChannelEditor.vue` style through the legacy alias block (`--ink`, `--muted`, `--panel`, `--field`, `--cream-2`, `--error`). The open chip uses a 1.5px ink ring, the textarea focus is an ink border with no ring and no teal, the editor label is 700 15px, and the SMS ruler fills in ink. They follow the theme only through the aliases.
+- **Three selection idioms.** Campaign filters use teal-wash tabs, the composer's variant and language tabs use a teal underline (`.tabs-u`), and Settings uses the segmented control. Pick by context; do not add a fourth.
+- **The toast countdown vanishes under reduced motion.** The `.toast-bar` override's `!important` shorthand resets its duration to zero and outranks the inline duration, so the bar drains at once instead of staying as a timer.
+- **Hard-coded values outside tokens:** `.no` (`#A39D93`, 2.69:1 on white; currently unused), the dark toast palette, and the phone preview's device colours (intentional, as they depict a device). Several views carry inline styles, including a ghost delete button coloured by `style="color: var(--err)"` instead of a class.
+- **Leftovers:** `ThroughputChart.vue` (shown on the live send page while a campaign sends) still uses old aliases and a green series colour; `--r3` and `--accent-h` are defined but unused; `.verdict` is defined globally and again, differently, in `ABPanel.vue`.
