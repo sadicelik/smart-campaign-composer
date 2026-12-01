@@ -1,48 +1,66 @@
 <script setup>
-// Hash routing: #/ composer, #/compose/:id saved draft, #/campaigns list, #/campaigns/:id dashboard.
-import { computed, onBeforeUnmount, ref } from 'vue'
+// Shell: sidebar, top bar with breadcrumbs, the routed view, and the toast host.
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, provide, ref } from 'vue'
+import { api } from './api.js'
+import { parse, useRoute } from './lib/router.js'
+import { TOAST_KEY, createToasts } from './lib/toast.js'
+import { workspace } from './lib/workspace.js'
+import AppSidebar from './components/AppSidebar.vue'
 import MockBanner from './components/MockBanner.vue'
-import Composer from './views/Composer.vue'
-import Campaigns from './views/Campaigns.vue'
-import Dashboard from './views/Dashboard.vue'
+import UiIcon from './components/ui/UiIcon.vue'
+import UiToastHost from './components/ui/UiToastHost.vue'
+import UiEmptyState from './components/ui/UiEmptyState.vue'
 
-const hash = ref(location.hash)
-const onHash = () => (hash.value = location.hash)
-window.addEventListener('hashchange', onHash)
-onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
+const views = {
+  compose: defineAsyncComponent(() => import('./views/Composer.vue')),
+  campaigns: defineAsyncComponent(() => import('./views/Campaigns.vue')),
+  campaign: defineAsyncComponent(() => import('./views/Campaigns.vue')),
+  send: defineAsyncComponent(() => import('./views/Dashboard.vue')),
+}
+const titles = { compose: 'Composer', campaigns: 'Campaigns', campaign: 'Campaigns', send: 'Live send', segments: 'Audiences', templates: 'Templates', settings: 'Settings' }
 
-const route = computed(() => {
-  const d = hash.value.match(/^#\/compose\/(\d+)/)
-  if (d) return { view: Composer, props: { id: Number(d[1]) } }
-  const m = hash.value.match(/^#\/campaigns\/(\d+)/)
-  if (m) return { view: Dashboard, props: { id: Number(m[1]) } }
-  if (hash.value.startsWith('#/campaigns')) return { view: Campaigns, props: {} }
-  return { view: Composer, props: {} }
+provide(TOAST_KEY, createToasts())
+const { hash, stop } = useRoute()
+onBeforeUnmount(stop)
+const route = computed(() => parse(hash.value))
+const menu = ref(false)
+const crumb = computed(() => {
+  const r = route.value
+  const c = [workspace.name || 'Workspace', titles[r.name]]
+  if (r.id) c.push(r.name === 'compose' ? `Draft ${r.id}` : `Campaign ${r.id}`)
+  return c
+})
+
+onMounted(async () => {
+  try {
+    const s = await api.settings.get()
+    workspace.name = s.settings.workspace_name
+  } catch {
+    /* the shell still works; views report their own errors */
+  }
 })
 </script>
 
 <template>
-  <header class="top">
-    <a href="#/" class="brand"><i aria-hidden="true" />Smart Campaign Composer</a>
-    <nav aria-label="Main">
-      <a href="#/" :aria-current="route.view === Composer && !route.props.id ? 'page' : undefined">New campaign</a>
-      <a href="#/campaigns" :aria-current="route.view !== Composer || route.props.id ? 'page' : undefined">Campaigns</a>
-    </nav>
-  </header>
-  <MockBanner />
-  <main>
-    <component :is="route.view" v-bind="route.props" :key="hash" />
-  </main>
+  <div class="shell" :class="{ collapsed: workspace.collapsed }">
+    <AppSidebar :section="route.name" :open="menu" @close="menu = false" />
+    <Transition name="fade"><div v-if="menu" class="dscrim only-m" style="z-index: 29" @click="menu = false" /></Transition>
+    <div class="main">
+      <header class="topbar">
+        <button type="button" class="ibtn only-m" aria-label="Open menu" :aria-expanded="menu" @click="menu = true"><UiIcon name="menu" :size="18" /></button>
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <template v-for="(c, i) in crumb" :key="i">
+            <UiIcon v-if="i" name="chevR" :size="14" />
+            <b v-if="i === crumb.length - 1" aria-current="page">{{ c }}</b><span v-else>{{ c }}</span>
+          </template>
+        </nav>
+      </header>
+      <MockBanner />
+      <main id="main" class="content">
+        <component :is="views[route.name]" v-if="views[route.name]" :id="route.id ?? undefined" :key="hash" :params="route.params" />
+        <UiEmptyState v-else icon="activity" :title="titles[route.name]" body="This section is on its way." />
+      </main>
+    </div>
+    <UiToastHost />
+  </div>
 </template>
-
-<style>
-.top { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; padding: 12px 32px; min-height: 64px; }
-.top .brand { display: flex; align-items: center; gap: 10px; font: 800 19px/1.1 var(--head); letter-spacing: -0.03em; color: var(--ink); text-decoration: none; }
-/* The mark: half a postmark ring, half ink. */
-.top .brand i { width: 22px; height: 22px; border-radius: 50%; background: conic-gradient(var(--action) 0 50%, var(--ink) 0); flex: none; }
-.top nav { display: flex; gap: 4px; }
-.top nav a { text-decoration: none; padding: 9px 16px; border-radius: 999px; font-weight: 600; font-size: 15px; white-space: nowrap; }
-.top nav a:hover { background: var(--cream-2); }
-.top nav a[aria-current='page'] { background: var(--ink); color: var(--paper); }
-@media (max-width: 640px) { .top { padding: 10px 16px; } .top .brand { font-size: 17px; } .top nav a { padding: 8px 12px; font-size: 14px; } }
-</style>

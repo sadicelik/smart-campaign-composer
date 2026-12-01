@@ -14,7 +14,7 @@ async function call(method, path, body) {
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   })
-  const data = await res.json().catch(() => null)
+  const data = res.status === 204 ? null : await res.json().catch(() => null)
   if (!res.ok) throw new ApiError(res.status, data)
   return data
 }
@@ -30,6 +30,24 @@ export const api = {
   approve: (id, version, sendAt) => call('POST', `/campaigns/${id}/approve`, sendAt ? { version, send_at: sendAt } : { version }),
   cancel: (id, version) => call('POST', `/campaigns/${id}/cancel`, { version }),
   deleteCampaigns: (ids) => call('POST', '/campaigns/delete', { ids }),
+  duplicate: (id) => call('POST', `/campaigns/${id}/duplicate`),
+  countRule: (rule) => call('POST', '/audience/count', { rule }),
+  segments: {
+    list: () => call('GET', '/segments'),
+    create: (name, rule) => call('POST', '/segments', { name, rule }),
+    update: (id, name, rule) => call('PUT', `/segments/${id}`, { name, rule }),
+    remove: (id) => call('DELETE', `/segments/${id}`),
+  },
+  templates: {
+    list: () => call('GET', '/templates'),
+    create: (name, brief) => call('POST', '/templates', { name, brief }),
+    update: (id, name, brief) => call('PUT', `/templates/${id}`, { name, brief }),
+    remove: (id) => call('DELETE', `/templates/${id}`),
+  },
+  settings: {
+    get: () => call('GET', '/settings'),
+    put: (s) => call('PUT', '/settings', s),
+  },
 }
 
 // stream opens an SSE endpoint and dispatches named events to handlers. Returns a close function.
