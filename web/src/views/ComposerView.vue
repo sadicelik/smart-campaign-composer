@@ -235,7 +235,7 @@ async function generate() {
     // Once a campaign exists (new or reopened), an edited brief updates it instead of making another.
     const isNew = !campaign.value
     campaign.value = campaign.value
-      ? await api.putBrief(campaign.value.id, brief.value, campaign.value.version)
+      ? await serial(() => api.putBrief(campaign.value.id, brief.value, campaign.value.version))
       : await api.create(brief.value)
     if (isNew && props.params.segment) await applyQueuedSegment(props.params.segment)
     write()
@@ -331,7 +331,7 @@ async function applyRule(rule) {
   ruleBusy.value = true
   problem.value = ''
   try {
-    campaign.value = await api.putRule(campaign.value.id, rule, campaign.value.version)
+    campaign.value = await serial(() => api.putRule(campaign.value.id, rule, campaign.value.version))
     regenerate.value = campaign.value.regenerate_suggested
     // The server drops B when the channels change: it tested the old set.
     if (draftB.value && !campaign.value.content_b) {
@@ -352,6 +352,12 @@ let saveTimer
 let editSeq = 0
 let pending = 0
 let saveChain = Promise.resolve()
+// Other version-checked writes (brief, rule) queue behind the saves too, and read the version when they run (#75).
+function serial(write) {
+  const run = saveChain.then(write)
+  saveChain = run.catch(() => {}) // a failed write is reported by its caller; the chain goes on
+  return run
+}
 
 function edit(l, channel, field, value) {
   cancelConfirm()
@@ -542,7 +548,7 @@ async function applyQueuedSegment(id) {
     return
   }
   try {
-    campaign.value = await api.putRule(campaign.value.id, segmentRule(seg), campaign.value.version)
+    campaign.value = await serial(() => api.putRule(campaign.value.id, segmentRule(seg), campaign.value.version))
   } catch (e) {
     toast?.push({ text: `Could not apply “${seg.name}”`, body: e.message, tone: 'error' })
   }
