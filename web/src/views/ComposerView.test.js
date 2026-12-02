@@ -494,7 +494,7 @@ describe('Composer approve', () => {
     await w.get('input[aria-label="Sample first name"]').setValue('Mehmet')
     expect(w.get('[data-test=rendered-sms]').text()).toContain('Merhaba Mehmet')
     await w.get('textarea[id$=tr-subject]').trigger('focusin')
-    expect(w.get('[data-test=rendered-email]').text()).toContain('to Mehmet')
+    expect(w.get('[data-test=rendered-email]').text()).toContain('To: Mehmet')
   })
 
   it('needs a second click to send', async () => {

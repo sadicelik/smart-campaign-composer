@@ -14,11 +14,12 @@ describe('PreviewStage', () => {
     expect(w.find('[data-test=rendered-email]').exists()).toBe(false)
   })
 
-  it('shows the email in an inbox, addressed to the sample person', () => {
-    const w = mount(PreviewStage, { props: { ...base, part: 'email' } })
+  it('shows the email in a mail window, addressed to the sample person', () => {
+    const w = mount(PreviewStage, { props: { ...base, body: 'Merhaba Ayşe,\n\nindirim var.\nbugün.', part: 'email' } })
     const mail = w.get('[data-test=rendered-email]')
     expect(mail.text()).toContain('Sepetin seni bekliyor')
-    expect(mail.text()).toContain('to Ayşe')
+    expect(mail.text()).toContain('To: Ayşe')
+    expect(mail.findAll('.mail-body p').map((p) => p.text())).toEqual(['Merhaba Ayşe,', 'indirim var.\nbugün.'])
     expect(w.find('[data-test=rendered-sms]').exists()).toBe(false)
   })
 
