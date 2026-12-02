@@ -18,11 +18,17 @@ const status = ref(null)
 const rates = ref([])
 const closers = []
 
+const missing = ref('')
 onMounted(async () => {
   // Streams open before the await, so leaving the page early still closes them (#63).
   closers.push(stream(`/campaigns/${props.id}/events`, { status: (s) => (status.value = s) }))
   closers.push(stream('/stats/stream', { rate: (r) => (rates.value = [...rates.value.slice(-59), r]) }))
-  campaign.value = await api.get(props.id).catch(() => null)
+  campaign.value = await api.get(props.id).catch((e) => {
+    if (e.status === 404) missing.value = `Campaign ${props.id} doesn't exist. It may have been deleted.`
+    return null
+  })
+  // Its /events answers 404 too, and EventSource gives up silently: close them and say so (#67).
+  if (missing.value) closers.forEach((c) => c())
 })
 onBeforeUnmount(() => closers.forEach((c) => c()))
 
@@ -109,6 +115,7 @@ async function cancelSchedule() {
     </div>
     <!-- The badge shows the status; this live line announces changes to screen readers. -->
     <p v-else-if="status" class="state sr" aria-live="polite">{{ STATE_TEXT[status.campaign_status] ?? status.campaign_status }}</p>
+    <p v-else-if="missing" class="field-e" role="alert">{{ missing }} <a href="#/campaigns">See all campaigns</a></p>
     <p v-else class="muted">Connecting…</p>
 
     <dl v-if="status" class="kpis">

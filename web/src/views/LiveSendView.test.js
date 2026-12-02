@@ -52,6 +52,22 @@ describe('Dashboard', () => {
     expect([...open]).toEqual([])
   })
 
+  it('says so when the campaign does not exist, instead of connecting forever (#67)', async () => {
+    api.get.mockRejectedValueOnce(Object.assign(new Error('no such campaign'), { status: 404 }))
+    const open = new Set()
+    stream.mockImplementation((path, h) => {
+      handlers[path] = h
+      open.add(path)
+      return () => open.delete(path)
+    })
+    const w = mount(Dashboard, { props: { id: 9999 } })
+    await flushPromises()
+    expect(w.text()).not.toContain('Connecting…')
+    expect(w.get('[role=alert]').text()).toContain("Campaign 9999 doesn't exist")
+    expect(w.get('[role=alert] a').attributes('href')).toBe('#/campaigns')
+    expect([...open]).toEqual([]) // the streams for a missing campaign are closed
+  })
+
   it('shows the status as a pill and keeps the live status line', async () => {
     const w = mount(Dashboard, { props: { id: 12 } })
     await flushPromises()
