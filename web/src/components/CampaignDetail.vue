@@ -42,7 +42,7 @@ const n = (x) => (x ?? 0).toLocaleString('en-US')
       <dt>Schedule</dt>
       <dd>{{ c.send_at ? formatIstanbul(c.send_at) + ' (Istanbul)' : c.approved_at ? 'Sent on approval' : 'Not approved yet' }}</dd>
       <dt>A/B test</dt>
-      <dd>{{ c.content_b ? variesLabel([c.content_b.varies].flat()) : 'None' }}</dd>
+      <dd>{{ c.content_b ? variesLabel(c.content_b.varies ?? []) : 'None' }}</dd>
     </dl>
   </div>
 </template>

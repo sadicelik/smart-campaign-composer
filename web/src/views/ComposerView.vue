@@ -33,7 +33,7 @@ const unsupported = ref([])
 const draft = ref({}) // content shown in the editors (streaming or editable)
 const draftB = ref(null) // A/B variant {varies: [one element per channel], content}, or null for A only
 // Campaigns saved before per-channel A/B kept one element as a string.
-const asB = (b) => (b ? { ...structuredClone(toRaw(b)), varies: [b.varies].flat() } : null)
+const asB = (b) => (b ? { ...structuredClone(toRaw(b)), varies: b.varies ?? [] } : null)
 const abState = ref('idle') // 'writing' while Claude writes B
 const abError = ref('')
 let closeVariant = () => {}
