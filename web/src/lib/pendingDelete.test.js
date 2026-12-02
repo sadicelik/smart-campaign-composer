@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../api.js', () => ({ api: { deleteCampaigns: vi.fn(async (ids) => ({ deleted: ids, kept: [] })) } }))
 import { api } from '../api.js'
-import { isPending, schedule, undo } from './pendingDelete.js'
+import { isHidden, schedule, undo } from './pendingDelete.js'
 
 describe('pending delete', () => {
   beforeEach(() => {
@@ -16,18 +16,19 @@ describe('pending delete', () => {
 
   it('hides the rows at once and deletes after 6 seconds', async () => {
     schedule([9])
-    expect(isPending(9)).toBe(true)
+    expect(isHidden(9)).toBe(true)
     await vi.advanceTimersByTimeAsync(5999)
     expect(api.deleteCampaigns).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(1)
     expect(api.deleteCampaigns).toHaveBeenCalledWith([9])
-    expect(isPending(9)).toBe(false)
+    // Still hidden after the delete: a list loaded during the 6 seconds still has the row (#66).
+    expect(isHidden(9)).toBe(true)
   })
 
   it('undo before the 6 seconds keeps the campaign', async () => {
     const token = schedule([10])
     undo(token)
-    expect(isPending(10)).toBe(false)
+    expect(isHidden(10)).toBe(false)
     await vi.advanceTimersByTimeAsync(7000)
     expect(api.deleteCampaigns).not.toHaveBeenCalled()
   })
@@ -38,7 +39,7 @@ describe('pending delete', () => {
     schedule([11, 12], { onKept: kept })
     await vi.advanceTimersByTimeAsync(6000)
     expect(kept).toHaveBeenCalledWith([12])
-    expect(isPending(12)).toBe(false)
+    expect(isHidden(12)).toBe(false)
 
     const failed = vi.fn()
     api.deleteCampaigns.mockRejectedValueOnce(new Error('down'))

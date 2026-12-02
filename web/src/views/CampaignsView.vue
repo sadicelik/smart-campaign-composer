@@ -4,7 +4,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '../api.js'
 import { useToast } from '../lib/toast.js'
 import { workspace } from '../lib/workspace.js'
-import { isPending, schedule, undo } from '../lib/pendingDelete.js'
+import { isHidden, schedule, undo } from '../lib/pendingDelete.js'
 import { deletable, finishedCount, formatDay, nameOf, plural, totalCount } from '../lib/campaign.js'
 import UiCard from '../components/ui/UiCard.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
@@ -38,7 +38,7 @@ async function load() {
 }
 onMounted(load)
 
-const visible = computed(() => rows.value.filter((c) => !isPending(c.id)))
+const visible = computed(() => rows.value.filter((c) => !isHidden(c.id)))
 watch(() => visible.value.length, (n) => (workspace.campaigns = n), { immediate: true })
 const group = (s) => (s === 'approved' || s === 'sending' ? 'live' : s)
 const tabs = [['all', 'All'], ['draft', 'Drafts'], ['scheduled', 'Scheduled'], ['live', 'Live'], ['done', 'Finished']]
@@ -74,7 +74,6 @@ function remove(ids) {
   picked.value = new Set()
   if (ids.includes(props.id)) location.hash = '#/campaigns'
   const token = schedule(ids, {
-    onDeleted: (gone) => (rows.value = rows.value.filter((c) => !gone.includes(c.id))),
     onKept: (kept) => toast.push({ text: `${plural(kept.length, 'campaign')} ${kept.length === 1 ? 'was' : 'were'} kept`, body: 'It is no longer a draft or finished, or the delete failed.', tone: 'error' }),
   })
   toast.push({ text: `${plural(ids.length, 'campaign')} deleted`, action: { label: 'Undo', run: () => undo(token) }, ms: 6000 })
