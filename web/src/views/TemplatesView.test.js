@@ -13,6 +13,7 @@ vi.mock('../api.js', () => ({
 }))
 import { api } from '../api.js'
 import { TOAST_KEY, createToasts } from '../lib/toast.js'
+import { workspace } from '../lib/workspace.js'
 import TemplatesView from './TemplatesView.vue'
 
 const mountView = () => mount(TemplatesView, { global: { provide: { [TOAST_KEY]: createToasts() }, stubs: { teleport: true } } })
@@ -51,5 +52,6 @@ describe('TemplatesView', () => {
     await flushPromises()
     expect(api.templates.create).toHaveBeenCalledWith('Promo', 'Short.')
     expect(w.text()).toContain('Promo')
+    expect(workspace.templates).toBe(2) // the sidebar count follows
   })
 })

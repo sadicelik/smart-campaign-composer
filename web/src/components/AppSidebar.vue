@@ -14,7 +14,7 @@ const links = [
   ['templates', 'template', 'Templates'],
   ['settings', 'settings', 'Settings'],
 ]
-const counts = { campaigns: () => workspace.campaigns, segments: () => workspace.segments }
+const counts = { campaigns: () => workspace.campaigns, segments: () => workspace.segments, templates: () => workspace.templates }
 const current = (key, section) => section === key || (key === 'campaigns' && ['compose', 'send', 'campaign'].includes(section))
 const initials = (name) => (name || 'SC').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()
 

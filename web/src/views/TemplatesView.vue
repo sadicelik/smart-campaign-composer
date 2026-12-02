@@ -1,8 +1,9 @@
 <script setup>
 // Templates: saved briefs. "Use" opens a new campaign with the brief filled in.
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { api } from '../api.js'
 import { useToast } from '../lib/toast.js'
+import { workspace } from '../lib/workspace.js'
 import UiCard from '../components/ui/UiCard.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import UiModal from '../components/ui/UiModal.vue'
@@ -13,6 +14,7 @@ const toast = useToast()
 const state = ref('loading')
 const error = ref('')
 const list = ref([])
+watch(() => list.value.length, (n) => (workspace.templates = n)) // the sidebar count
 const form = ref(null) // { id|null, name, brief }
 const errors = ref({})
 const confirmDel = ref(null)

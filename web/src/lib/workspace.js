@@ -9,7 +9,7 @@ function readCollapsed() {
   }
 }
 
-export const workspace = reactive({ name: '', campaigns: 0, segments: 0, collapsed: readCollapsed() })
+export const workspace = reactive({ name: '', campaigns: 0, segments: 0, templates: 0, collapsed: readCollapsed() })
 
 export function toggleSidebar() {
   workspace.collapsed = !workspace.collapsed

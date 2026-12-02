@@ -41,13 +41,13 @@ const crumb = computed(() => {
   return c
 })
 
-onMounted(async () => {
-  try {
-    const s = await api.settings.get()
-    workspace.name = s.settings.workspace_name
-  } catch {
-    /* the shell still works; views report their own errors */
-  }
+onMounted(() => {
+  // The sidebar counts every section from the start; each view keeps its own count current after that.
+  const load = (get, apply) => get().then(apply, () => {}) // the shell still works; views report their own errors
+  load(api.settings.get, (s) => (workspace.name = s.settings.workspace_name))
+  load(api.list, (l) => (workspace.campaigns = l.length))
+  load(api.segments.list, (l) => (workspace.segments = l.length))
+  load(api.templates.list, (l) => (workspace.templates = l.length))
 })
 </script>
 
