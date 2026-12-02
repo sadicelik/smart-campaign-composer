@@ -357,10 +357,12 @@ function edit(l, channel, field, value) {
   cancelConfirm()
   disarmReplace()
   edited.value = true
-  if (side.value === 'b') draftB.value.content[l][channel][field] = value
+  // A language the audience gained after the drafts were written has no entry yet (#62).
+  const put = (c) => (((c[l] ??= {})[channel] ??= {})[field] = value)
+  if (side.value === 'b') put(draftB.value.content)
   else {
-    draft.value[l][channel][field] = value
-    if (draftB.value && !varied(channel, field)) draftB.value.content[l][channel][field] = value
+    put(draft.value)
+    if (draftB.value && !varied(channel, field)) put(draftB.value.content)
   }
   editSeq++
   dirty.value = true
