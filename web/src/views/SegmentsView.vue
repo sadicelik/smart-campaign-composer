@@ -45,9 +45,11 @@ function open(s) {
 
 async function recount(rule) {
   counting.value = true
+  const s = sel.value // the segment this count belongs to, even if another is opened meanwhile
   try {
-    sel.value.rule = rule
-    sel.value.count = await api.countRule(rule)
+    const count = await api.countRule(rule)
+    s.rule = rule // only a rule the server accepted replaces the old one (#69)
+    s.count = count
   } catch (e) {
     toast?.push({ text: 'This rule is not valid', body: e.message, tone: 'error' })
   } finally {

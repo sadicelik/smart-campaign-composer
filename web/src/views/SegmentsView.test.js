@@ -29,6 +29,35 @@ describe('SegmentsView', () => {
     expect(w.text()).toContain('120 people')
   })
 
+  it('a count that lands after switching segments stays with its own segment (#69)', async () => {
+    const other = { conditions: [{ field: 'city', op: 'eq', value: 'Bursa' }], channels: ['sms'], unsupported: [] }
+    api.segments.list.mockResolvedValueOnce([
+      { id: 3, name: 'İzmir shoppers', rule, count: { total: 120, sms: 90, email: 80 } },
+      { id: 4, name: 'Bursa shoppers', rule: other, count: { total: 70, sms: 50, email: 40 } },
+    ])
+    let resolve
+    api.countRule.mockImplementationOnce(() => new Promise((r) => (resolve = r)))
+    const w = mountView()
+    await flushPromises()
+    await w.get('[data-test=seg-3]').trigger('click')
+    await w.findComponent({ name: 'AudienceBuilder' }).vm.$emit('apply', rule)
+    await w.get('[data-test=seg-4]').trigger('click')
+    resolve({ total: 45, sms: 30, email: 20 }) // segment 3's count arrives while 4 is open
+    await flushPromises()
+    expect(w.get('[data-test=seg-count]').text()).toBe('70 people · SMS 50 · Email 40')
+  })
+
+  it('a failed count leaves the segment rule as it was (#69)', async () => {
+    api.countRule.mockRejectedValueOnce(new Error('the rule is not valid'))
+    const w = mountView()
+    await flushPromises()
+    await w.get('[data-test=seg-3]').trigger('click')
+    const wider = { ...rule, channels: ['sms', 'email'] }
+    await w.findComponent({ name: 'AudienceBuilder' }).vm.$emit('apply', wider)
+    await flushPromises()
+    expect(w.findComponent({ name: 'AudienceBuilder' }).props('rule')).toEqual(rule)
+  })
+
   it('edits a segment with the rule chips and recounts', async () => {
     const w = mountView()
     await flushPromises()
