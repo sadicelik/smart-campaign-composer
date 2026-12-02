@@ -14,6 +14,7 @@ import UiSkeleton from '../components/ui/UiSkeleton.vue'
 import UiSegmented from '../components/ui/UiSegmented.vue'
 import UiSwitch from '../components/ui/UiSwitch.vue'
 import { useToast } from '../lib/toast.js'
+import { workspace } from '../lib/workspace.js'
 import { LANG_NAME as langName, nameOf } from '../lib/campaign.js'
 
 const props = defineProps({
@@ -240,6 +241,7 @@ async function generate() {
     // A reload reopens this draft, and the ?segment= that started it is not applied to another one (#70).
     // replaceState fires no hashchange, so the view keeps running (the breadcrumb updates on the next navigation).
     if (isNew) history.replaceState(null, '', `#/compose/${campaign.value.id}`)
+    if (isNew) workspace.campaigns++ // the sidebar count; only the Campaigns page recounts from the server (#74)
     if (isNew && props.params.segment) await applyQueuedSegment(props.params.segment)
     write()
   } catch (e) {

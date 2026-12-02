@@ -23,6 +23,7 @@ vi.mock('../api.js', () => ({
 import { api } from '../api.js'
 import Composer from './ComposerView.vue'
 import { TOAST_KEY, createToasts } from '../lib/toast.js'
+import { workspace } from '../lib/workspace.js'
 
 const approveButton = (w) => w.findAll('button').find((b) => b.text().startsWith('Review and approve'))
 
@@ -58,6 +59,12 @@ describe('Composer', () => {
     const w = await ready()
     expect(location.hash).toBe('#/compose/7') // the segment query is gone too: a reload must not apply it again
     w.unmount()
+  })
+
+  it('counts a new campaign in the sidebar at once (#74)', async () => {
+    workspace.campaigns = 3
+    await ready()
+    expect(workspace.campaigns).toBe(4)
   })
 
   it('shows a create failure before any campaign exists', async () => {
