@@ -18,7 +18,7 @@ vi.mock('../api.js', () => ({
 }))
 
 // Fresh modules per test: pendingDelete keeps deleted ids for the session, and every test reuses ids 7-9.
-let api, TOAST_KEY, createToasts, CampaignsView
+let api, TOAST_KEY, createToasts, CampaignsView, workspace
 
 let toasts
 // Renders TransitionGroup's tag with its children and no leave animation, so removed rows go at once.
@@ -35,6 +35,7 @@ describe('CampaignsView', () => {
     ;({ api } = await import('../api.js'))
     ;({ TOAST_KEY, createToasts } = await import('../lib/toast.js'))
     ;({ default: CampaignsView } = await import('./CampaignsView.vue'))
+    ;({ workspace } = await import('../lib/workspace.js'))
     vi.useFakeTimers()
     vi.clearAllMocks()
   })
@@ -189,6 +190,7 @@ describe('CampaignsView', () => {
     await flushPromises()
     expect(api.duplicate).toHaveBeenCalledWith(9)
     expect(location.hash).toBe('#/compose/42')
+    expect(workspace.campaigns).toBe(4) // the copy counts in the sidebar before Campaigns is opened again (#74)
   })
 
   it('a slow reply for the previous row never replaces the open campaign (#68)', async () => {

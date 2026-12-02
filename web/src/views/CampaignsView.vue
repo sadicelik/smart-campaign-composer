@@ -82,6 +82,7 @@ function remove(ids) {
 async function duplicate(c) {
   try {
     const copy = await api.duplicate(c.id)
+    workspace.campaigns++ // this list unmounts on the way to the copy, so it can't recount (#74)
     toast.push({ text: 'Copy created', body: 'Opened as a new draft.', tone: 'ok' })
     location.hash = `#/compose/${copy.id}`
   } catch (e) {
