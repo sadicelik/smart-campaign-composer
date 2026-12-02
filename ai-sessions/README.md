@@ -9,3 +9,7 @@ How the work was run:
 3. **Build.** Each task ran as failing test, then code, then passing test, then commit. A progress ledger recorded every deviation from the plan as a ruling.
 
 Bugs the tests caught during the build, and their fixes, are listed in DECISIONS.md under "Bugs found by tests".
+
+## Exports
+
+- [`2026-12-02-insider-one-smart-campaign-composer-case.txt`](2026-12-02-insider-one-smart-campaign-composer-case.txt): the last session (audit, fixes for issues #62–#75, merges, the first live Claude run and the A/B schema fix it found). Its start was compacted, so the earlier sessions are summarized there rather than exported in full. Local paths, the author email and a second account name are replaced with placeholders.

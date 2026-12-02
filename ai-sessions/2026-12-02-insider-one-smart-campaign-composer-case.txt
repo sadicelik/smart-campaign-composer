@@ -1,0 +1,3175 @@
+ ▐▛███▛█   Claude Code v2.1.334
+▝▜██████▀  Opus 5.5 · Claude Ultra
+ ▝▝   ▝▝   ~/Desktop/smart-campaign-composer-case
+
+
+⏺ The fresh-clone check passed. I cloned the repo from GitHub into a temporary
+  folder with no .env, which is what a reviewer will do.
+
+  - docker compose up --build: all four services started healthy. The app opens
+    in demo mode with the banner telling the reviewer how to connect Claude.
+  - Full flow in the browser: I used the sample brief to create a campaign and
+    went through Audience, Drafts and Approve. The send finished with 798 sent,
+    0 failed and 0 skipped; Turkish, English and German copy all went out.
+  - make test: all 8 Go packages and 181 web tests pass.
+  - Private files: the recruiter mail is not in the clone.
+
+  I removed the temporary stack and its data afterwards. Your own stack is back
+  up on http://localhost:8080 with its data intact.
+
+  There's one small bug left from PR #60. The Campaigns count in the sidebar
+  stays empty after you create or send a campaign from the Composer. It only
+  updates once you open the Campaigns page.
+
+  Next steps:
+  1. Run /export, then I'll remove keys, emails and local paths from
+     ai-sessions/ and open a PR.
+  2. You buy the API key, and I run the real Claude test.
+  3. Make the repo public and reply to the recruiter, only once you approve.
+
+  Should I fix the Campaigns count in its own PR?
+
+✻ Worked for 4m 1s · done 3:55 PM
+
+※ recap: The Smart Campaign Composer case is due tonight, and the fresh-clone check passed: it starts with no `.env`, the full send flow works, and all tests pass. Next, run `/export` so I can clean `ai-sessions/` and open a PR.
+  ⎿  Read web/src/lib/workspace.js (21 lines)
+  ⎿  Referenced file web/src/views/ComposerView.vue
+  ⎿  Referenced file web/src/components/PreviewStage.vue
+  ⎿  Read internal/store/seed_test.go (71 lines)
+  ⎿  Read web/src/components/AudienceBuilder.test.js (143 lines)
+  ⎿  Skills restored (claude-api, impeccable:impeccable, 
+     superpowers:finishing-a-development-branch, 
+     superpowers:test-driven-development, superpowers:executing-plans, 
+     superpowers:writing-plans, superpowers:brainstorming, 
+     ponytail:ponytail-review)
+
+⏺ Compacted while idle, before the prompt cache expired · turn off with 
+  "idleCompaction": false in settings.json
+
+❯ /restart 
+  ⎿  Session resumed
+
+⏺ Artifact comment monitor for 
+  https://claude.ai/artifact/Rxf63mziMNYX23vnN5ESg9 didn't resume: it 
+  couldn't restart in this session. Publish the Artifact again to turn 
+  automatic replies back on.
+
+⏺ Artifact comment monitor for 
+  https://claude.ai/artifact/PmStN7NZnCrmD8KgpKVAXb didn't resume: it 
+  couldn't restart in this session. Publish the Artifact again to turn 
+  automatic replies back on.
+
+❯ /ponytail:ponytail-audit                                                      
+
+⏺ Mapping the repo first.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Agent(Audit Vue frontend for bugs)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+  Read 5 files (ctrl+o to expand)
+
+⏺ Still auditing. I've read the send path, the HTTP API and the audience SQL,
+  and a helper agent is checking the Vue frontend. Next: the workspace
+  endpoints, compose and LLM.
+
+  Read 1 file, ran 5 shell commands (ctrl+o to expand)
+
+⏺ Reading the seed and the remaining send tests next. Then I'll merge in the
+  frontend agent's results.
+
+  Searched for 1 pattern, read 1 file, ran 5 shell commands (ctrl+o to expand)
+
+⏺ Backend read done; it looks solid so far. Checking the repo extras
+  (design-lab, CI, Makefile) for lean findings while the frontend agent
+  finishes.
+
+  Searched for 1 pattern, read 1 file, listed 1 directory, ran 2 shell commands (ctrl+o to expand)
+
+⏺ Backend and config read. Waiting on the frontend agent's findings before
+  writing the report.
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ The backend audit is finished. A helper agent is still checking the Vue
+  frontend, and I'll write the full report once it reports back.
+
+✻ Cooked for 2m 49s · done 7:58 PM
+
+› Message from general-purpose
+  I found 10 defects in the read-only audit of web/src and changed no files.
+  There is no XSS path: the only `v-html` is UiIcon.vue:11, which renders the
+  repo's own icon table. I checked `sms.js` against Go `internal/content` (the
+  GSM tables, UCS-2 UTF-16 counting, rune length and token regex) and they
+  match.
+
+  ### 1. must: typing in a newly added language crashes, and the text is never
+  saved
+  - **Where:** ComposerView.vue:356-364, `edit()`.
+  - **What the code does:** it writes `draft.value[l][channel][field] = value`
+  (and `draftB.value.content[l][...]` on line 363) without creating the language
+  or channel object first.
+  - **Failure case:** the campaign covers `tr` only. In Audience, the marketer
+  adds German and clicks Update audience. The backend (`putRule` → `SetRule`)
+  keeps the old content, so `languages` now includes `de` while `draft.value.de`
+  is undefined. Opening the German tab in Drafts and typing throws `TypeError:
+  Cannot read properties of undefined (reading 'sms')`. The textarea still shows
+  the text, but nothing is saved. The "Write drafts again" notice does not stop
+  the editors from being used. No test covers this.
+  - **Smallest fix:** `((draft.value[l] ??= {})[channel] ??= {})[field] =
+  value`, and the same for `draftB.value.content` on lines 360 and 363.
+
+  ### 2. should: the live view can leave its SSE connections open after the page
+  is gone
+  - **Where:** LiveSendView.vue:21-26.
+  - **What the code does:** it awaits `api.get` first, then opens two
+  EventSources and pushes them into `closers`.
+  - **Failure case:** the user leaves `#/send/N` (Back, or a sidebar link)
+  before `api.get` resolves. Because App keys this view on the hash, it
+  unmounts, and `onBeforeUnmount` runs while `closers` is still empty. The two
+  streams then open and are never closed. Each leak holds 2 HTTP/1.1
+  connections; after 3 leaks the browser's limit of 6 per host is used up and
+  every later `fetch` stalls. No test covers this.
+  - **Smallest fix:** open both streams before the `await`, or set a `gone` flag
+  in `onBeforeUnmount` and skip opening the streams once it is set.
+
+  ### 3. should: a missing campaign shows "Connecting…" forever, with no error
+  - **Where:** LiveSendView.vue:22-23 and 111.
+  - **What the code does:** `api.get(...).catch(() => null)` swallows the error,
+  and the stream registers no `error` handler.
+  - **Failure case:** the user opens `#/send/9999`, or a campaign deleted in
+  another tab. The `/events` handler (httpapi/stream.go:155-158) answers 500 for
+  a missing campaign, so EventSource gives up permanently. The page says
+  "Connecting…" forever.
+  - **Smallest fix:** keep the error in a `problem` ref and render it. On a 404,
+  show "Campaign N doesn't exist", as ComposerView.vue:101-102 already does.
+
+  ### 4. should: a failed re-fetch after drafts finish leaves the composer stuck
+  - **Where:** ComposerView.vue:268-275 (`write` `done`) and 313-318 (`toggleAB`
+  `done`).
+  - **What the code does:** `campaign.value = await api.get(...)` has no
+  try/catch, and `stage = 'ready'` / `abState = 'idle'` only run after it
+  succeeds.
+  - **Failure case:** any transient failure of that GET (server restart, network
+  blip) gives an unhandled rejection. `stage` stays `'writing'`: editors
+  read-only, "Update from brief" disabled, Approve blocked. In the A/B case the
+  switch says "Claude is writing B…" forever. Only a reload recovers.
+  - **Smallest fix:** wrap it in try/finally. Set the ready/idle state in
+  `finally` and show the error in `problem` / `abError`. Alternatively, patch
+  `campaign.value` from `d.version` and `d.errors`, which the `done` payload
+  already carries.
+
+  ### 5. should: unapplied audience edits are silently wiped by unrelated saves
+  - **Where:** AudienceBuilder.vue:19.
+  - **What the code does:** `watch(() => props.rule, …)` resets the draft
+  whenever the rule's object reference changes.
+  - **Failure case:** every server response replaces `campaign.value`, so the
+  rule reference changes even when its content does not. The marketer stages
+  city changes, then renames the campaign in the Summary panel (always visible)
+  and presses Enter. `putName` returns, and the staged conditions vanish without
+  a word. The same happens when version B finishes writing, because the builder
+  is not disabled while `abState === 'writing'`.
+  - **Smallest fix:** `watch(() => JSON.stringify(props.rule), () =>
+  (draft.value = clone(props.rule)))`.
+
+  ### 6. should: a deleted campaign comes back in the list
+  - **Where:** lib/pendingDelete.js:14-28 with CampaignsView.vue:41 and 77.
+  - **What the code does:** rows are hidden while pending; when the delete
+  commits, `onDeleted` filters the `rows` of the view instance that scheduled
+  it, then the pending entry is removed.
+  - **Failure case:** the user deletes a draft, opens "New campaign", then
+  returns to Campaigns within 6 s. The new instance loads the row (still on the
+  server) and hides it as pending. When the delete commits, the old (unmounted)
+  instance's rows are filtered, the pending entry clears, and the deleted row
+  reappears in the new list and in the sidebar count. Clicking it gives a 404.
+  The existing test (CampaignsView.test.js:116) only checks that the API is
+  called after unmount.
+  - **Smallest fix:** keep a module-level reactive `gone` Set in
+  pendingDelete.js, add the `deleted` ids to it, and have `isPending` (or a new
+  `isGone`) hide those ids too.
+
+  ### 7. nice: the details drawer can show the wrong campaign
+  - **Where:** CampaignsView.vue:93-101.
+  - **What the code does:** the `props.id` watcher assigns `detail.value = await
+  api.get(id)` with no check that `id` is still current. The instance is reused
+  across `#/campaigns/:id` because App gives it the same key.
+  - **Failure case:** the user clicks row 1, then row 2, and the GET for 1
+  resolves last. The drawer shows campaign 1 under URL 2, and Edit/Delete use
+  `id` 2.
+  - **Smallest fix:** `const d = await api.get(id); if (props.id === id)
+  detail.value = d`.
+
+  ### 8. nice: a segment can show another segment's count
+  - **Where:** SegmentsView.vue:46-56.
+  - **What the code does:** `recount` sets `sel.value.rule = rule` before the
+  count request, then writes `sel.value.count` to whatever is selected when the
+  response lands.
+  - **Failure case:** the user clicks Update audience on segment A, then picks
+  segment B before the count returns. B shows A's count. Separately, if the
+  count request fails, the new rule stays in place with the old count shown and
+  Save enabled.
+  - **Smallest fix:** capture `const s = sel.value` before the await, and assign
+  `s.rule` and `s.count` only after the request succeeds.
+
+  ### 9. nice: the URL never shows the new campaign
+  - **Where:** ComposerView.vue:236-240.
+  - **What the code does:** after `api.create`, the URL stays `#/compose/new`
+  (it may also carry `?segment=`/`?template=`).
+  - **Failure case:** a reload after creating shows an empty composer, and the
+  breadcrumb never shows "Draft N". The draft is only reachable from the
+  Campaigns list. If the URL still carries `?segment=`, the reload re-applies
+  that segment to the next campaign created.
+  - **Smallest fix:** `history.replaceState(null, '', '#/compose/' +
+  campaign.value.id)` after create. This does not fire `hashchange`, so the view
+  does not remount and the stream keeps running.
+
+  ### 10. nice: dead code and one duplicated helper
+  - **UiField.vue:** imported nowhere, tests included (grepped the whole
+  `web/`).
+  - **theme.css:** lines 292-299, 340-348 and 449-451 (`.phone*`, `.bubble*`,
+  `.notif*`, `.lock`, `.phone.sm`) match no class in `src`; they are left over
+  from the old preview. The `.locked` class in ChannelEditor is a different
+  class.
+  - **`[varies].flat()`:** the legacy handling in ComposerView.vue:36 (`asB`)
+  and CampaignDetail.vue:45 never does anything. Go `B.UnmarshalJSON`
+  (internal/content/ab.go:20-39) already turns the old string form into an
+  array, so the API always sends an array.
+  - **Theme start-up logic:** the inline script in index.html:9-14 repeats
+  lib/theme.js `initialTheme` (the `scc-theme` key and the system-theme
+  fallback). A change to one without the other gives a theme flash or a lost
+  choice. Smallest fix: one shared key constant, or a comment pointing at both
+  places.
+
+  ### Also seen, below the cut
+  `applyRule`, `applyQueuedSegment` and `generate` send their version-checked
+  writes outside `saveChain` (ComposerView.vue:237-238, 334 and 545). Running at
+  the same time as an in-flight `putContent`, one of them gets a 409 and the
+  misleading message "changed in another tab". The timing window is narrow at
+  demo latency.
+
+  ### Not read
+  - theme.css apart from the greps above.
+  - lib/icons.js.
+  - Test files beyond pendingDelete.test.js and CampaignsView.test.js:107-125;
+  ComposerView, LiveSendView, Segments and AudienceBuilder tests were only
+  grepped for case names.
+
+  I did not run anything, so every finding comes from reading the frontend
+  against the Go handlers.
+
+⏺ Verifying the agent's top findings before reporting.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Agent "Audit Vue frontend for bugs" finished · 4m 38s
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+⏺ What this repo does: A marketer types a campaign brief. Claude turns it into
+  an audience rule (who receives it) and SMS/email text in Turkish, English and
+  German. After a person approves, a Go background worker sends the messages
+  through a mock provider at a limited speed, and a live page shows the
+  progress. Everything runs in Docker: Go, Vue 3 and Postgres, with Postgres
+  also working as the job queue.
+
+  Load assumed: one marketer in one browser, 5,000 fake customers, one API
+  process, as docker-compose.yml sets it up.
+
+  The backend is in good shape. The risky parts all hold: the SQL is built only
+  from allow-lists, consent is checked three times, the lease locks and
+  duplicate-send protection work, cancel cannot deadlock, and cross-site
+  requests are blocked. Each of these has an integration test. Almost every real
+  problem is in the Vue screens.
+
+  Must fix
+
+  1. Typing in a newly added language crashes, and the text is lost
+     (web/src/views/ComposerView.vue:L356-364)
+     - What this is: edit() stores each keystroke as draft[lang][channel][field]
+       = value.
+     - Problem: The campaign has only Turkish drafts. The marketer adds German
+       in Audience. The server keeps the old drafts, so a German tab appears,
+       but draft.de does not exist. The first key typed throws Cannot read 
+       properties of undefined. The box still shows the text, but nothing is
+       saved. No test covers this.
+     - Fix: ((draft.value[l] ??= {})[channel] ??= {})[field] = value. Do the
+       same on the two draftB.value.content[l] lines.
+     - If we skip it: The marketer believes the German text is saved, and it is
+       gone after a reload.
+
+  Should fix
+
+  2. The live page can leave two open streams behind
+     (web/src/views/LiveSendView.vue:L21-26)
+     - What this is: On open, the page waits for the campaign, then opens two
+       live streams (SSE, a long-lived HTTP connection) and keeps them so it can
+       close them later.
+     - Problem: If the user leaves before the campaign has loaded, the close
+       step runs while the list is still empty. The streams open afterwards and
+       never close. After three such exits, the browser's limit of 6 connections
+       per host is used up, and every later API call hangs.
+     - Fix: Open both streams before the await.
+     - If we skip it: Clicking fast makes the whole app freeze until a reload.
+  3. The composer stays stuck on "writing" if one reload request fails
+     (web/src/views/ComposerView.vue:L268-275, L313-318)
+     - What this is: When Claude finishes the drafts (or version B), the page
+       fetches the campaign again, then sets stage = 'ready' (or abState = 
+       'idle').
+     - Problem: That fetch has no error handling. One network blip means the
+       state never resets. The editors stay read-only and Approve stays blocked,
+       or the A/B switch says "Claude is writing B…" forever.
+     - Fix: Set the state in try { … } finally { stage.value = 'ready' }, and
+       put the error in problem.
+     - If we skip it: Only a reload gets the marketer out.
+  4. Audience edits the marketer has not applied yet vanish after any other save
+     (web/src/components/AudienceBuilder.vue:L19)
+     - What this is: watch(() => props.rule, …) resets the builder whenever the
+       rule object changes.
+     - Problem: Every server reply replaces the campaign object, even when the
+       rule itself is unchanged. If the marketer picks cities and then renames
+       the campaign before clicking Update audience, the picked cities silently
+       disappear.
+     - Fix: watch(() => JSON.stringify(props.rule), () => (draft.value = 
+       clone(props.rule)))
+     - If we skip it: Work is lost without any message.
+  5. A deleted campaign comes back in the list
+     (web/src/lib/pendingDelete.js:L14-28,
+     web/src/views/CampaignsView.vue:L41,77)
+     - What this is: A delete waits 6 s so it can be undone, then removes the
+       row from the list that started it.
+     - Problem: Delete a draft, open New campaign, and come back within 6 s. The
+       new list loaded the row, which still existed on the server then. The
+       real delete cleans only the old, closed list, so the row reappears, and
+       clicking it gives a 404.
+     - Fix: Keep a shared gone set in pendingDelete.js, add the deleted ids to
+       it, and hide those ids in isPending.
+     - If we skip it: The list and the sidebar count show a campaign that does
+       not exist.
+  6. The live page shows "Connecting…" forever for a missing campaign
+     (web/src/views/LiveSendView.vue:L22-23)
+     - What this is: The page loads the campaign with .catch(() => null) and
+       does not handle stream errors.
+     - Problem: For #/send/9999, or a campaign deleted in another tab, /events
+       answers 404. The browser's stream gives up for good, and the page says
+       nothing.
+     - Fix: Keep the error and show "Campaign N doesn't exist", as
+       ComposerView.vue:L101-102 already does.
+     - If we skip it: The user waits on a page that will never load.
+
+  Nice to have
+
+  7. The details drawer can show the wrong campaign
+     (web/src/views/CampaignsView.vue:L93-101)
+     - What this is: When the URL id changes, the page loads that campaign into
+       the drawer.
+     - Problem: Click row 1, then row 2. If the reply for row 1 arrives last,
+       the drawer shows campaign 1 while Edit and Delete act on campaign 2.
+     - Fix: const d = await api.get(id); if (props.id === id) detail.value = d
+     - If we skip it: This is rare at local speed, but it can delete the wrong
+       campaign.
+  8. A segment can show another segment's count
+     (web/src/views/SegmentsView.vue:L46-56)
+     - What this is: recount writes the count into whichever segment is selected
+       when the reply arrives.
+     - Problem: Count segment A, then pick segment B quickly, and B shows A's
+       number. Also, a failed count keeps the new rule but shows the old count.
+     - Fix: Save const s = sel.value before the await. Set s.rule and s.count
+       only after the request succeeds.
+     - If we skip it: A wrong audience size is shown.
+  9. The URL never changes to the new campaign
+     (web/src/views/ComposerView.vue:L236-240)
+     - What this is: After the campaign is created, the URL stays #/compose/new.
+     - Problem: A reload shows an empty composer. If the URL had ?segment=, a
+       reload applies that segment to the next campaign too.
+     - Fix: history.replaceState(null, '', '#/compose/' + campaign.value.id)
+     - If we skip it: The draft can only be found again through the Campaigns
+       list.
+  10. A cut-off Claude answer is reported as a network error
+      (internal/httpapi/campaigns.go:L117-119)
+      - What this is: llmError turns model errors into messages for the user.
+      - Problem: llm.ErrTruncated (the answer hit max_tokens) falls into the
+        default case: "the model could not be reached; try again". Trying again
+        usually gets cut off again.
+      - Fix: Add a case: errors.Is(err, llm.ErrTruncated) returns 502 with "the
+        model's answer was too long; shorten the brief".
+      - If we skip it: The marketer retries an error that retrying will not fix.
+  11. Dead code (web/src/components/ui/UiField.vue, web/src/theme.css:L292-299, 
+      L340-348, L449-451, ComposerView.vue:L36, CampaignDetail.vue:L45)
+      - What this is: These are leftovers.
+        - UiField.vue is imported nowhere. I checked the whole web/ tree, tests
+          included.
+        - The .phone*, .bubble*, .notif* and .lock styles belong to the old
+          preview.
+        - [varies].flat() handles an old data format.
+      - Problem: The Go side (content.B.UnmarshalJSON) already converts the old
+        format, so .flat() never does anything. The CSS matches no element.
+      - Fix: Delete all of them.
+      - If we skip it: Each future reader has to find out that they are unused.
+  12. The theme start-up logic exists twice (web/index.html:L9-14,
+      web/src/lib/theme.js)
+      - What this is: Both places read the scc-theme key and fall back to the
+        system theme.
+      - Problem: Change one without the other, and the page flashes the wrong
+        theme or forgets the user's choice.
+      - Fix: Add a one-line comment in each place pointing to the other. A real
+        shared function is not possible, because the inline script runs before
+        the app loads.
+      - If we skip it: A small bug appears the next time someone touches the
+        theme.
+
+  Left out: 2 smaller findings.
+  - The sidebar Campaigns count stays stale after you create a campaign. You
+    already know about this one.
+  - Some version-checked saves in the composer run outside its save queue, so
+    during an in-flight save they can get a false "changed in another tab"
+    conflict. The timing window is very small.
+
+  Verdict: fix 1 first (the only one that loses data). Then 2 and 3, which can
+  freeze the app.
+  Lean: about 40 lines and 0 dependencies can go.
+  Not checked:
+  - design-lab/ (2.4 MB of HTML prototypes; it is documentation, so I did not
+    audit it);
+  - lib/icons.js and most of theme.css;
+  - the full text of the web tests (I only grepped their names);
+  - nothing was run.
+
+  The frontend findings come from a helper agent's read. I checked the code
+  behind 1, 2, 3, 4, 5 and 8 myself, and one detail was off: for a missing
+  campaign, /events answers 404, not 500. The page still hangs, so finding 6
+  stands. I changed no code.
+
+✻ Churned for 5m 40s · done 8:01 PM
+
+❯ First add design-lab to .gitignore                                            
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Adding the ignore line alone won't stop tracking (26 files already committed).
+  Doing both on a branch. Local files stay on disk.
+
+⏺ Bash(git switch -c chore/untrack-design-lab && printf '\n# design
+      explorations: kept locally, not in the repo\ndesign-lab/\n' >> .gitignore
+      && git rm -r --cached -q…)
+  ⎿  Switched to a new branch 'chore/untrack-design-lab'
+      M .gitignore
+     D  design-lab/01-swiss-ledger.html
+     … +5 lines (ctrl+o to expand)
+  ⎿  Updated .gitignore +3
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+⏺ Running make test before the commit, as the project rules require.
+
+  Created PR #61, ran 2 shell commands (ctrl+o to expand)
+
+⏺ design-lab/ is now in .gitignore and no longer tracked, in PR #61:
+  https://github.com/sadicelik/smart-campaign-composer/pull/61. It is assigned
+  to sadicelik and not merged. make test passed.
+
+  - Adding the line to .gitignore alone would have changed nothing, because the
+    26 files were already committed. I also ran git rm -r --cached design-lab,
+    which removes them from the repo but keeps them on your disk.
+  - PRODUCT.md:93 and DECISIONS.md:191 still point to
+    design-lab/20-enterprise-console.html, which is no longer in the repo. I can
+    rewrite those two lines to point at the redesign spec instead.
+  - The 2.4 MB of files are still in git history, so they become visible if you
+    make the repo public. Removing them from history means rewriting it, and I
+    haven't done that.
+
+  Which audit findings should I fix next?
+
+✻ Cogitated for 2m 13s · done 8:04 PM
+
+❯ Open PR, merge after CI green                                                 
+
+⏺ PR #61 is already open. Watching CI.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+❯ Open the items that Ponytail found as issues. Every one of them even the left 
+  out.                                                                          
+
+⏺ CI passed. Merging #61, then reading the issue templates.
+
+⏺ Bash(gh pr merge 61 --merge --delete-branch 2>&1 | tail -2; git switch -q main
+      && git pull -q && git log --oneline -1; cat
+      .github/ISSUE_TEMPLATE/bug.yml .github/ISS…)
+  ⎿   delete mode 100644 design-lab/notes.js
+      delete mode 100644 design-lab/serve.py
+     0358b82 Merge pull request #61 from sadicelik/chore/untrack-design-lab
+     … +91 lines (ctrl+o to expand)
+  ⎿  Deleted design-lab/BRIEF-VUE.md -54
+  ⎿  Deleted design-lab/BRIEF.md -102
+  ⎿  Deleted design-lab/feedback.json -3
+  ⎿  Deleted design-lab/index.html -51
+  ⎿  Deleted design-lab/notes.js -115
+  ⎿  … +21 files changed
+     design-lab/01-swiss-ledger.html
+     design-lab/02-mission-control.html
+     design-lab/03-pipeline-board.html
+     +18 more
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+⏺ Writing 14 issues: the 12 numbered findings plus the 2 left out. Bugs use the
+  bug template; cleanups use the improvement template.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+❯ Close all remote branches that are merged already.                            
+
+⏺ Issues #62–#75 are open. Now listing the remote branches before deleting any.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ All three requests are done.
+
+  PR #61: CI passed and it's merged. main is now at 0358b82, and the
+  chore/untrack-design-lab branch is deleted.
+
+  Issues: I opened 14, numbered #62 to #75, all assigned to sadicelik. That
+  covers the 12 findings from the audit plus the 2 I'd left out.
+
+  ┌─────┬────────────────────────────────────────────────────────────────────┐
+  │  #  │                               Issue                                │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │ 62  │ Typing in a newly added language crashes, and the text is not      │
+  │     │ saved (the only must-fix)                                          │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │ 63  │ The live send page leaves two SSE streams open                     │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │ 64  │ The composer gets stuck on "writing" if the re-fetch fails         │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │ 65  │ Audience edits not yet applied vanish after another save           │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │ 66  │ A deleted campaign comes back in the list                          │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │ 67  │ The live page shows "Connecting…" forever for a missing campaign   │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │ 68  │ The details drawer can show the wrong campaign                     │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │ 69  │ A segment can show another segment's count                         │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │ 70  │ The URL stays #/compose/new after a campaign is created            │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │ 71  │ A cut-off Claude answer is reported as "could not be reached"      │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │ 72  │ Dead code: UiField.vue, old preview CSS, legacy varies handling    │
+  │     │ (improvement)                                                      │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │ 73  │ Theme start-up logic is duplicated (improvement)                   │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │ 74  │ The sidebar Campaigns count stays stale after creating a campaign  │
+  │     │ (left out of the audit)                                            │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │ 75  │ Saves outside saveChain can show a false "changed in another tab"  │
+  │     │ message (left out of the audit)                                    │
+  └─────┴────────────────────────────────────────────────────────────────────┘
+
+  Remote branches: I deleted the six that were fully merged into main:
+  feat/ab-optional, feat/approve-and-names, feat/drafts-live-preview,
+  feat/enterprise-console, feat/languages-and-drafts-layout and
+  fix/sidebar-counts. No branch was unmerged and no PR was open, so only
+  origin/main is left.
+
+✻ Crunched for 4m 19s · done 8:11 PM
+
+❯ Can't see the open ISSUES on Github why? A bug?                               
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Not a bug: all 14 issues (#62 to #75) exist and are open, assigned to
+  sadicelik. I checked with gh issue list just now.
+
+  The repo is private, so only accounts with access can see it. This machine has
+  two GitHub accounts, sadicelik and <other account>. If your browser is logged in as
+  <other account>, or not logged in, GitHub shows a 404 or an empty page for private repos
+  instead of the issues.
+
+  To fix it, log in as sadicelik in the browser and open
+  https://github.com/sadicelik/smart-campaign-composer/issues.
+
+  If you're already logged in as sadicelik, check the search box on the Issues
+  page: a leftover filter like is:closed or author: would hide them.
+
+✻ Churned for 9s · done 8:13 PM
+
+❯ Fix one issue at one branch then open PR's. I will review them manually.      
+
+⏺ Plan: one branch and one PR per issue, 14 in total, each based on main. For
+  each bug I write a failing test first. Each PR closes its issue and is left
+  unmerged. Starting with #62.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ Bash(grep -n "putContent" src/api.js && python3 - <<'EOF'
+      p='src/views/ComposerView.test.js'…)
+  ⎿  30:  putContent: (id, content, contentB, version) => call('PUT', `/cam
+     paigns/${id}/content`, { content, content_b: contentB, version }),
+          × saves text typed in a language the drafts do not have yet (#62)
+     … +6 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/ComposerView.test.js +11
+       91      expect(w.text()).toContain('not saved')
+       92    })
+       93 
+       94 +  it('saves text typed in a language the drafts do not have ye
+          +t (#62)', async () => {                                       
+       95 +    // The audience gained German after the drafts were writte
+          +n: the tab shows, the copy has no "de" yet.                   
+       96 +    const w = await ready({ languages: ['tr', 'de'] })        
+       97 +    api.putContent.mockResolvedValue(view({ content, version: 
+          +4, languages: ['tr', 'de'] }))                                
+       98 +    await w.get('#de-sms').setValue('Hallo {{first_name}}')   
+       99 +    vi.advanceTimersByTime(600)                               
+      100 +    await flushPromises()                                     
+      101 +    expect(api.putContent).toHaveBeenCalledTimes(1)           
+      102 +    expect(api.putContent.mock.calls[0][1].de.sms.body).toBe('
+          +Hallo {{first_name}}')                                        
+      103 +  })                                                          
+      104 +                                                              
+      105    it('never runs two saves at once and uses the latest version
+           ', async () => {
+      106      const w = await ready()
+      107      let resolveFirst
+
+⏺ Test fails for the expected reason. Fixing edit().
+
+⏺ Update(web/src/views/ComposerView.vue)  ⎿  Added 5 lines, removed 3 lines
+      357    cancelConfirm()
+      358    disarmReplace()
+      359    edited.value = true
+      360 -  if (side.value === 'b') draftB.value.content[l][channel][fie
+          -ld] = value                                                   
+      360 +  // A language the audience gained after the drafts were writ
+          +ten has no entry yet (#62).                                   
+      361 +  const put = (c) => (((c[l] ??= {})[channel] ??= {})[field] =
+          + value)                                                       
+      362 +  if (side.value === 'b') put(draftB.value.content)           
+      363    else {
+      362 -    draft.value[l][channel][field] = value                    
+      363 -    if (draftB.value && !varied(channel, field)) draftB.value.
+          -content[l][channel][field] = value                            
+      364 +    put(draft.value)                                          
+      365 +    if (draftB.value && !varied(channel, field)) put(draftB.va
+          +lue.content)                                                  
+      366    }
+      367    editSeq++
+      368    dirty.value = true
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ #62 is up as PR #76. Next, #63.
+
+⏺ Bash(cd ~/Desktop/smart-campaign-composer-case && git switch -q
+      main && git switch -q -c fix/63-live-streams-leak && sed -n 1,50p
+      web/src/views/LiveSe…)
+  ⎿  import { describe, expect, it, vi } from 'vitest'
+     import { mount, flushPromises } from '@vue/test-utils'
+     … +87 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/ComposerView.test.js -11
+  ⎿  Updated web/src/views/ComposerView.vue +3 -5
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+⏺ Bash(cd ~/Desktop/smart-campaign-composer-case/web && python3 -
+      <<'EOF'
+      p='src/views/LiveSendView.test.js'…)
+  ⎿       × closes its streams when left before the campaign has loaded (#6
+     3) 6ms
+     ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+     … +5 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/LiveSendView.test.js +17 -1
+      10    }),
+      11  }))
+      12 
+      13 -import { api } from '../api.js'                                
+      13 +import { api, stream } from '../api.js'                        
+      14  import Dashboard from './LiveSendView.vue'
+      15 
+      16  describe('Dashboard', () => {
+     ...
+      36      expect(w.get('.state').text()).toBe('Sending')
+      37    })
+      38 
+      39 +  it('closes its streams when left before the campaign has load
+         +ed (#63)', async () => {                                       
+      40 +    let resolve                                                
+      41 +    api.get.mockImplementationOnce(() => new Promise((r) => (re
+         +solve = r)))                                                   
+      42 +    const open = new Set()                                     
+      43 +    stream.mockImplementation((path, h) => {                   
+      44 +      handlers[path] = h                                       
+      45 +      open.add(path)                                           
+      46 +      return () => open.delete(path)                           
+      47 +    })                                                         
+      48 +    const w = mount(Dashboard, { props: { id: 12 } })          
+      49 +    w.unmount() // the user leaves while GET /campaigns/12 is s
+         +till pending                                                   
+      50 +    resolve({ id: 12, brief: 'b', status: 'sending', version: 3
+         + })                                                            
+      51 +    await flushPromises()                                      
+      52 +    expect([...open]).toEqual([])                              
+      53 +  })                                                           
+      54 +                                                               
+      55    it('shows the status as a pill and keeps the live status line
+          ', async () => {
+      56      const w = mount(Dashboard, { props: { id: 12 } })
+      57      await flushPromises()
+
+⏺ Update(web/src/views/LiveSendView.vue)
+  ⎿  Added 2 lines, removed 1 line
+      19  const closers = []
+      20 
+      21  onMounted(async () => {
+      22 -  campaign.value = await api.get(props.id).catch(() => null)   
+      22 +  // Streams open before the await, so leaving the page early s
+         +till closes them (#63).                                        
+      23    closers.push(stream(`/campaigns/${props.id}/events`, { status
+          : (s) => (status.value = s) }))
+      24    closers.push(stream('/stats/stream', { rate: (r) => (rates.va
+          lue = [...rates.value.slice(-59), r]) }))
+      25 +  campaign.value = await api.get(props.id).catch(() => null)   
+      26  })
+      27  onBeforeUnmount(() => closers.forEach((c) => c()))
+      28 
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ #77 is open for #63, and #64 can drop its extra GET since the done payload
+  already has the content, version and errors. · summary
+
+⏺ Bash(cd ~/Desktop/smart-campaign-composer-case && git switch -q
+      main && git switch -q -c fix/64-composer-stuck-writing && grep -n
+      "out.send(\"done\""…)
+  ⎿  95:     out.send("done", map[string]any{"content": a, "content_b":
+     nil, "ve
+     rsion": version, "errors": v.Errors})
+     146:    out.send("done", map[string]any{"content_b": b, "version":
+     version
+     … +17 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/LiveSendView.test.js +1 -17
+  ⎿  Updated web/src/views/LiveSendView.vue +1 -2
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Bash(grep -n "writing B\|Claude is writing" src/views/ComposerView.vue | head
+      -3; python3 - <<'EOF'
+      p='src/views/ComposerView.test.js'…)
+  ⎿  659:                <div class="mini-msg">{{ (channels.includes('sms')
+      ? draft?.[lang]?.sms?.body : draft?.[lang]?.email?.subject) || (stage
+      === 'writing' ? 'Claude is writing…' : 'No drafts yet.') }}</div>
+     … +13 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/ComposerView.test.js +28
+      593      expect(w.get('[data-test=approve-total]').text()).toContai
+           n('A/B test, 50/50')
+      594    })
+      595 
+      596 +  it('is ready to edit when drafts finish, even if the network
+          + then fails (#64)', async () => {                             
+      597 +    api.create.mockResolvedValue(view())                      
+      598 +    api.get.mockRejectedValue(new Error('network down'))      
+      599 +    const w = mount(Composer, { global: { provide: { [TOAST_KE
+          +Y]: createToasts() }, stubs: { teleport: true } } })          
+      600 +    await w.get('#brief').setValue('sample')                  
+      601 +    await w.findAll('button').find((b) => b.text() === 'Create
+          + campaign').trigger('click')                                  
+      602 +    await flushPromises()                                     
+      603 +    handlers.generate.done({ content: structuredClone(content)
+          +, content_b: null, version: 3, errors: [] })                  
+      604 +    await flushPromises()                                     
+      605 +    expect(w.get('#tr-sms').attributes('readonly')).toBeUndefi
+          +ned()                                                         
+      606 +    api.putContent.mockResolvedValue(view({ content, version: 
+          +4 }))                                                         
+      607 +    await w.get('#tr-sms').setValue('Yeni {{first_name}}')    
+      608 +    vi.advanceTimersByTime(600)                               
+      609 +    await flushPromises()                                     
+      610 +    expect(api.putContent.mock.calls[0][3]).toBe(3) // the ver
+          +sion from the done event                                      
+      611 +  })                                                          
+      612 +                                                              
+      613 +  it('leaves the B writing state when B finishes, even if the 
+          +network then fails (#64)', async () => {                      
+      614 +    const w = await ready()                                   
+      615 +    await toggle(w).trigger('click')                          
+      616 +    await flushPromises()                                     
+      617 +    api.get.mockRejectedValue(new Error('network down'))      
+      618 +    handlers.variant.done({ content_b: structuredClone(content
+          +B), version: 5, errors: [] })                                 
+      619 +    await flushPromises()                                     
+      620 +    expect(w.text()).not.toContain('writing B')               
+      621 +    expect(tab(w, 'B · tests SMS text and email subject')).toB
+          +eTruthy()                                                     
+      622 +  })                                                          
+      623 +                                                              
+      624    it('a failed B turns the switch back off and says why', asyn
+           c () => {
+      625      const w = await ready()
+      626      await toggle(w).trigger('click')
+
+⏺ Both fail as expected. Applying the fix.
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/views/ComposerView.vue'…)
+  ⎿  268:    done: (d) => {
+     314:    done: (d) => {
+      Test Files  19 passed (19)
+           Tests  183 passed (183)
+  ⎿  Updated web/src/views/ComposerView.vue +5 -4
+      265        buf += d.text
+      266        draft.value = partialContent(buf)
+      267      },
+      268 -    done: async (d) => {                                      
+      268 +    done: (d) => {                                            
+      269        closeStream()
+      270        draft.value = d.content
+      271        edited.value = false
+      272        draftB.value = null // new drafts start without an A/B t
+           est
+      273 -      campaign.value = await api.get(campaign.value.id)       
+      273 +      // The event carries everything that changed; no follow-
+          +up GET that could fail and leave us stuck (#64).              
+      274 +      campaign.value = { ...campaign.value, content: d.content
+          +, content_b: null, version: d.version, errors: d.errors }     
+      275        stage.value = 'ready'
+      276      },
+      277      error: (d) => {
+     ...
+      311        buf += d.text
+      312        draftB.value = partialB(buf)
+      313      },
+      313 -    done: async (d) => {                                      
+      314 +    done: (d) => {                                            
+      315        closeVariant()
+      316        draftB.value = asB(d.content_b)
+      316 -      campaign.value = await api.get(campaign.value.id)       
+      317 +      campaign.value = { ...campaign.value, content_b: d.conte
+          +nt_b, version: d.version, errors: d.errors }                  
+      318        abState.value = 'idle'
+      319      },
+      320      error: (d) => {
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ #78 is open for #64. Next, #65.
+
+⏺ Bash(cd ~/Desktop/smart-campaign-composer-case && git switch -q
+      main && git switch -q -c fix/65-audience-staged-edits && cd web &&
+      python3 - <<'EOF'
+      p…)
+  ⎿       × keeps unapplied edits when the same rule comes back from an unr
+     elated save (#65) 10ms
+     ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+     … +3 lines (ctrl+o to expand)
+  ⎿  Updated web/src/components/AudienceBuilder.test.js +9
+  ⎿  Updated web/src/views/ComposerView.test.js -28
+  ⎿  Updated web/src/views/ComposerView.vue +4 -5
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/components/AudienceBuilder.vue'…)
+  ⎿   Test Files  19 passed (19)
+           Tests  182 passed (182)
+  ⎿  Updated web/src/components/AudienceBuilder.vue +2 -1
+      16  const MIN_AGE = 13, MAX_AGE = 120, MIN_DAYS = 1, MAX_DAYS = 365
+           // internal/audience/rule.go
+      17 
+      18  const draft = ref(clone(props.rule))
+      19 -watch(() => props.rule, (r) => (draft.value = clone(r)))       
+      19 +// By content, not reference: every server reply is a new objec
+         +t, and unapplied edits must survive it (#65).                  
+      20 +watch(() => JSON.stringify(props.rule), () => (draft.value = cl
+         +one(props.rule)))                                              
+      21  function clone(r) {
+      22    return JSON.parse(JSON.stringify(r ?? { conditions: [], chann
+          els: [], unsupported: [] }))
+      23  }
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ #79 is open for #65. Next, #66.
+
+⏺ Bash(cd ~/Desktop/smart-campaign-composer-case && git switch -q
+      main && git switch -q -c fix/66-deleted-campaign-reappears && sed -n
+      25,90p web/src/vi…)
+  ⎿  const picked = ref(new Set())
+     const confirm = ref(null) // { ids, title }
+     const detail = ref(null)
+     … +113 lines (ctrl+o to expand)
+  ⎿  Updated web/src/components/AudienceBuilder.test.js -9
+  ⎿  Updated web/src/components/AudienceBuilder.vue +1 -2
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/lib/pendingDelete.test.js'…)
+  ⎿   web/src/lib/pendingDelete.test.js | 11 ++++++-----
+      1 file changed, 6 insertions(+), 5 deletions(-)
+          × hides the rows at once and deletes after 6 seconds 4ms
+     … +7 lines (ctrl+o to expand)
+  ⎿  Updated web/src/lib/pendingDelete.test.js +6 -5
+      2 
+      3  vi.mock('../api.js', () => ({ api: { deleteCampaigns: vi.fn(asyn
+         c (ids) => ({ deleted: ids, kept: [] })) } }))
+      4  import { api } from '../api.js'
+      5 -import { isPending, schedule, undo } from './pendingDelete.js'  
+      5 +import { isHidden, schedule, undo } from './pendingDelete.js'   
+      6 
+      7  describe('pending delete', () => {
+      8    beforeEach(() => {
+     ...
+      16 
+      17    it('hides the rows at once and deletes after 6 seconds', asyn
+          c () => {
+      18      schedule([9])
+      19 -    expect(isPending(9)).toBe(true)                            
+      19 +    expect(isHidden(9)).toBe(true)                             
+      20      await vi.advanceTimersByTimeAsync(5999)
+      21      expect(api.deleteCampaigns).not.toHaveBeenCalled()
+      22      await vi.advanceTimersByTimeAsync(1)
+      23      expect(api.deleteCampaigns).toHaveBeenCalledWith([9])
+      24 -    expect(isPending(9)).toBe(false)                           
+      24 +    // Still hidden after the delete: a list loaded during the 
+         +6 seconds still has the row (#66).                             
+      25 +    expect(isHidden(9)).toBe(true)                             
+      26    })
+      27 
+      28    it('undo before the 6 seconds keeps the campaign', async () =
+          > {
+      29      const token = schedule([10])
+      30      undo(token)
+      30 -    expect(isPending(10)).toBe(false)                          
+      31 +    expect(isHidden(10)).toBe(false)                           
+      32      await vi.advanceTimersByTimeAsync(7000)
+      33      expect(api.deleteCampaigns).not.toHaveBeenCalled()
+      34    })
+     ...
+      39      schedule([11, 12], { onKept: kept })
+      40      await vi.advanceTimersByTimeAsync(6000)
+      41      expect(kept).toHaveBeenCalledWith([12])
+      41 -    expect(isPending(12)).toBe(false)                          
+      42 +    expect(isHidden(12)).toBe(false)                           
+      43 
+      44      const failed = vi.fn()
+      45      api.deleteCampaigns.mockRejectedValueOnce(new Error('down')
+          )
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/lib/pendingDelete.js'…)
+  ⎿       × a deleted row stays gone after the delete commits 36ms
+          × a pending delete still commits after the view is closed 17ms
+          × undo brings the row back and deletes nothing 25ms
+     … +8 lines (ctrl+o to expand)
+  ⎿  Updated web/src/lib/pendingDelete.js +6 -4
+       6  export const UNDO_MS = 6000
+       7 
+       8  const pending = reactive(new Map()) // token -> { ids, timer }
+       9 +// Deleted ids stay hidden for the session: a list loaded durin
+         +g the undo window still has their rows (#66).                  
+      10 +const gone = reactive(new Set())                               
+      11  let seq = 0
+      12 
+      11 -export const isPending = (id) => [...pending.values()].some((p)
+         - => p.ids.includes(id))                                        
+      13 +export const isHidden = (id) => gone.has(id) || [...pending.val
+         +ues()].some((p) => p.ids.includes(id))                         
+      14 
+      13 -// onDeleted lets the open list drop the rows the server remove
+         -d; onKept brings back what it kept.                            
+      14 -export function schedule(ids, { onKept = () => {}, onDeleted = 
+         -() => {} } = {}) {                                             
+      15 +// onKept brings back what the server kept.                    
+      16 +export function schedule(ids, { onKept = () => {} } = {}) {    
+      17    const token = ++seq
+      18    const timer = setTimeout(async () => {
+      19      try {
+      20        const { deleted = [], kept = [] } = await api.deleteCampa
+          igns(ids)
+      19 -      if (deleted.length) onDeleted(deleted)                   
+      21 +      deleted.forEach((id) => gone.add(id))                    
+      22        if (kept.length) onKept(kept)
+      23      } catch {
+      24        onKept(ids)
+  ⎿  Updated web/src/views/CampaignsView.vue +2 -3
+       4  import { api } from '../api.js'
+       5  import { useToast } from '../lib/toast.js'
+       6  import { workspace } from '../lib/workspace.js'
+       7 -import { isPending, schedule, undo } from '../lib/pendingDelete
+         -.js'                                                           
+       7 +import { isHidden, schedule, undo } from '../lib/pendingDelete.
+         +js'                                                            
+       8  import { deletable, finishedCount, formatDay, nameOf, plural, t
+          otalCount } from '../lib/campaign.js'
+       9  import UiCard from '../components/ui/UiCard.vue'
+      10  import UiIcon from '../components/ui/UiIcon.vue'
+     ...
+      38  }
+      39  onMounted(load)
+      40 
+      41 -const visible = computed(() => rows.value.filter((c) => !isPend
+         -ing(c.id)))                                                    
+      41 +const visible = computed(() => rows.value.filter((c) => !isHidd
+         +en(c.id)))                                                     
+      42  watch(() => visible.value.length, (n) => (workspace.campaigns =
+           n), { immediate: true })
+      43  const group = (s) => (s === 'approved' || s === 'sending' ? 'li
+          ve' : s)
+      44  const tabs = [['all', 'All'], ['draft', 'Drafts'], ['scheduled'
+          , 'Scheduled'], ['live', 'Live'], ['done', 'Finished']]
+     ...
+      74    picked.value = new Set()
+      75    if (ids.includes(props.id)) location.hash = '#/campaigns'
+      76    const token = schedule(ids, {
+      77 -    onDeleted: (gone) => (rows.value = rows.value.filter((c) =>
+         - !gone.includes(c.id))),                                       
+      77      onKept: (kept) => toast.push({ text: `${plural(kept.length,
+           'campaign')} ${kept.length === 1 ? 'was' : 'were'} kept`, body
+          : 'It is no longer a draft or finished, or the delete failed.',
+           tone: 'error' }),
+      78    })
+      79    toast.push({ text: `${plural(ids.length, 'campaign')} deleted
+          `, action: { label: 'Undo', run: () => undo(token) }, ms: 6000
+          })
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The module-level gone set carries over between tests (ids 7, 8 and 9 are
+  reused). I'll give each test fresh modules with vi.resetModules() rather than
+  add a reset hook to production code.
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/views/CampaignsView.test.js'…)
+  ⎿   Test Files  19 passed (19)
+           Tests  181 passed (181)
+  ⎿  Updated web/src/views/CampaignsView.test.js +7 -4
+      17    },
+      18  }))
+      19 
+      20 -import { api } from '../api.js'                                
+      21 -import { TOAST_KEY, createToasts } from '../lib/toast.js'      
+      22 -import CampaignsView from './CampaignsView.vue'                
+      20 +// Fresh modules per test: pendingDelete keeps deleted ids for 
+         +the session, and every test reuses ids 7-9.                    
+      21 +let api, TOAST_KEY, createToasts, CampaignsView                
+      22 
+      23  let toasts
+      24  // Renders TransitionGroup's tag with its children and no leave
+           animation, so removed rows go at once.
+     ...
+      30  const rows = (w) => w.findAll('tbody tr')
+      31 
+      32  describe('CampaignsView', () => {
+      34 -  beforeEach(() => {                                           
+      33 +  beforeEach(async () => {                                     
+      34 +    vi.resetModules()                                          
+      35 +    ;({ api } = await import('../api.js'))                     
+      36 +    ;({ TOAST_KEY, createToasts } = await import('../lib/toast.
+         +js'))                                                          
+      37 +    ;({ default: CampaignsView } = await import('./CampaignsVie
+         +w.vue'))                                                       
+      38      vi.useFakeTimers()
+      39      vi.clearAllMocks()
+      40    })
+
+⏺ Adding a view-level test of the exact scenario from the issue.
+
+  Ran 1 shell command (ctrl+o to expand)
+⏺ Bash(python3 - <<'EOF'
+      p='src/views/CampaignsView.test.js'…)
+  ⎿        Tests  1 passed | 15 skipped (16)
+          × a list reopened during the undo window does not bring the delet
+     ed row back (#66) 90ms
+     … +8 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/CampaignsView.test.js +13
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+⏺ The new test fails on the old code (3 rows) and passes with the fix. Shipping.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ #80 is open for #66. Next, #67.
+
+⏺ Bash(cd ~/Desktop/smart-campaign-composer-case && git switch -q
+      main && git switch -q -c fix/67-live-missing-campaign && sed -n 96,106p
+      web/src/views/…)
+  ⎿      stage.value = campaign.value.content ? 'ready' : 'idle'
+         edited.value = !!campaign.value.content
+         step.value = 'drafts' // a reopened draft is reopened to edit its
+     … +20 lines (ctrl+o to expand)
+  ⎿  Updated web/src/lib/pendingDelete.js +4 -6
+  ⎿  Updated web/src/lib/pendingDelete.test.js +5 -6
+  ⎿  Updated web/src/views/CampaignsView.test.js +4 -20
+  ⎿  Updated web/src/views/CampaignsView.vue +3 -2
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(grep -n "field-e" src/theme.css src/views/LiveSendView.vue | head -4;
+      python3 - <<'EOF'
+      p='src/views/LiveSendView.test.js'…)
+  ⎿  src/views/LiveSendView.vue:107:      <p v-if="problem" class="field-e"
+      role="alert">{{ problem }}</p>
+     src/theme.css:112:.field-e{font-size:12.5px;color:var(--err);display:f
+     … +8 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/LiveSendView.test.js +9
+      36      expect(w.get('.state').text()).toBe('Sending')
+      37    })
+      38 
+      39 +  it('says so when the campaign does not exist, instead of conn
+         +ecting forever (#67)', async () => {                           
+      40 +    api.get.mockRejectedValueOnce(Object.assign(new Error('no s
+         +uch campaign'), { status: 404 }))                              
+      41 +    const w = mount(Dashboard, { props: { id: 9999 } })        
+      42 +    await flushPromises()                                      
+      43 +    expect(w.text()).not.toContain('Connecting…')              
+      44 +    expect(w.get('[role=alert]').text()).toContain("Campaign 99
+         +99 doesn't exist")                                             
+      45 +    expect(w.get('[role=alert] a').attributes('href')).toBe('#/
+         +campaigns')                                                    
+      46 +  })                                                           
+      47 +                                                               
+      48    it('shows the status as a pill and keeps the live status line
+          ', async () => {
+      49      const w = mount(Dashboard, { props: { id: 12 } })
+      50      await flushPromises()
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/views/LiveSendView.vue'…)
+  ⎿   Test Files  19 passed (19)
+           Tests  182 passed (182)
+  ⎿  Updated web/src/views/LiveSendView.vue +7 -1
+      18  const rates = ref([])
+      19  const closers = []
+      20 
+      21 +const missing = ref('')                                        
+      22  onMounted(async () => {
+      22 -  campaign.value = await api.get(props.id).catch(() => null)   
+      23 +  campaign.value = await api.get(props.id).catch((e) => {      
+      24 +    if (e.status === 404) missing.value = `Campaign ${props.id}
+         + doesn't exist. It may have been deleted.`                     
+      25 +    return null                                                
+      26 +  })                                                           
+      27 +  if (missing.value) return // its /events would answer 404 too
+         +, and EventSource gives up silently (#67)                      
+      28    closers.push(stream(`/campaigns/${props.id}/events`, { status
+          : (s) => (status.value = s) }))
+      29    closers.push(stream('/stats/stream', { rate: (r) => (rates.va
+          lue = [...rates.value.slice(-59), r]) }))
+      30  })
+     ...
+      113      </div>
+      114      <!-- The badge shows the status; this live line announces
+           changes to screen readers. -->
+      115      <p v-else-if="status" class="state sr" aria-live="polite">
+           {{ STATE_TEXT[status.campaign_status] ?? status.campaign_statu
+           s }}</p>
+      116 +    <p v-else-if="missing" class="field-e" role="alert">{{ mis
+          +sing }} <a href="#/campaigns">See all campaigns</a></p>       
+      117      <p v-else class="muted">Connecting…</p>
+      118 
+      119      <dl v-if="status" class="kpis">
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Six of 14 are done so far (PRs #76–#81). Next is #68, the details drawer race.
+
+⏺ Bash(cd ~/Desktop/smart-campaign-composer-case && git switch -q
+      main && git switch -q -c fix/68-drawer-stale-campaign && sed -n 90,102p
+      web/src/views/…)
+  ⎿    }
+     }
+     … +14 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/LiveSendView.test.js -9
+  ⎿  Updated web/src/views/LiveSendView.vue +1 -7
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/views/CampaignsView.test.js'…)
+  ⎿       × a slow reply for the previous row never replaces the open campa
+     ign (#68) 52ms
+     ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+     … +3 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/CampaignsView.test.js +15
+      175      expect(location.hash).toBe('#/compose/42')
+      176    })
+      177 
+      178 +  it('a slow reply for the previous row never replaces the ope
+          +n campaign (#68)', async () => {                              
+      179 +    let resolveFirst                                          
+      180 +    const camp = (id, city) => ({ id, brief: 'b', status: 'don
+          +e', version: 3, rule: { channels: ['sms'] }, description: [`ci
+          +ty is ${city}`],                                              
+      181 +      counts: { total: 1, sms: 1, email: 0 }, languages: ['tr'
+          +], content: null, content_b: null, sender: null })            
+      182 +    api.get.mockImplementationOnce(() => new Promise((r) => (r
+          +esolveFirst = r)))                                            
+      183 +    api.get.mockImplementationOnce(async () => camp(8, 'Ankara
+          +'))                                                           
+      184 +    const w = mountView({ id: 7 })                            
+      185 +    await flushPromises()                                     
+      186 +    await w.setProps({ id: 8 })                               
+      187 +    await flushPromises()                                     
+      188 +    resolveFirst(camp(7, 'İstanbul')) // the reply for row 7 l
+          +ands last                                                     
+      189 +    await flushPromises()                                     
+      190 +    expect(w.get('[data-test=detail]').text()).toContain('city
+          + is Ankara')                                                  
+      191 +  })                                                          
+      192 +                                                              
+      193    it('opens the details drawer for a campaign id', async () =>
+            {
+      194      const w = mountView({ id: 7 })
+      195      await flushPromises()
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/views/CampaignsView.vue'…)
+  ⎿   Test Files  19 passed (19)
+           Tests  182 passed (182)
+  ⎿  Updated web/src/views/CampaignsView.vue +3 -1
+       94    detail.value = null
+       95    if (!id) return
+       96    try {
+       97 -    detail.value = await api.get(id)                          
+       97 +    const d = await api.get(id)                               
+       98 +    if (props.id === id) detail.value = d // a slower reply fo
+          +r an earlier row must not replace this one (#68)              
+       99    } catch (e) {
+      100 +    if (props.id !== id) return                               
+      101      toast.push({ text: `Campaign ${id} could not be opened`, b
+           ody: e.message, tone: 'error' })
+      102    }
+      103  }, { immediate: true })
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ #82 is open for #68. Next, #69 (segment count race).
+
+⏺ Bash(cd ~/Desktop/smart-campaign-composer-case && git switch -q
+      main && git switch -q -c fix/69-segment-count-race && sed -n 1,40p
+      web/src/views/Segme…)
+  ⎿  import { beforeEach, describe, expect, it, vi } from 'vitest'
+     import { flushPromises, mount } from '@vue/test-utils'
+     … +40 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/CampaignsView.test.js -15
+  ⎿  Updated web/src/views/CampaignsView.vue +1 -3
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+⏺ Bash(cd ~/Desktop/smart-campaign-composer-case/web && python3 -
+      <<'EOF'
+      p='src/views/SegmentsView.test.js'…)
+  ⎿       × a failed count leaves the segment rule as it was (#69) 13ms
+     ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+     AssertionError: expected { conditions: [ { …(3) } ], …(2) } to deeply
+     … +2 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/SegmentsView.test.js +29
+      29      expect(w.text()).toContain('120 people')
+      30    })
+      31 
+      32 +  it('a count that lands after switching segments stays with it
+         +s own segment (#69)', async () => {                            
+      33 +    const other = { conditions: [{ field: 'city', op: 'eq', val
+         +ue: 'Bursa' }], channels: ['sms'], unsupported: [] }           
+      34 +    api.segments.list.mockResolvedValueOnce([                  
+      35 +      { id: 3, name: 'İzmir shoppers', rule, count: { total: 12
+         +0, sms: 90, email: 80 } },                                     
+      36 +      { id: 4, name: 'Bursa shoppers', rule: other, count: { to
+         +tal: 70, sms: 50, email: 40 } },                               
+      37 +    ])                                                         
+      38 +    let resolve                                                
+      39 +    api.countRule.mockImplementationOnce(() => new Promise((r) 
+         +=> (resolve = r)))                                             
+      40 +    const w = mountView()                                      
+      41 +    await flushPromises()                                      
+      42 +    await w.get('[data-test=seg-3]').trigger('click')          
+      43 +    await w.findComponent({ name: 'AudienceBuilder' }).vm.$emit
+         +('apply', rule)                                                
+      44 +    await w.get('[data-test=seg-4]').trigger('click')          
+      45 +    resolve({ total: 45, sms: 30, email: 20 }) // segment 3's c
+         +ount arrives while 4 is open                                   
+      46 +    await flushPromises()                                      
+      47 +    expect(w.get('[data-test=seg-count]').text()).toBe('70 peop
+         +le · SMS 50 · Email 40')                                       
+      48 +  })                                                           
+      49 +                                                               
+      50 +  it('a failed count leaves the segment rule as it was (#69)', 
+         +async () => {                                                  
+      51 +    api.countRule.mockRejectedValueOnce(new Error('the rule is 
+         +not valid'))                                                   
+      52 +    const w = mountView()                                      
+      53 +    await flushPromises()                                      
+      54 +    await w.get('[data-test=seg-3]').trigger('click')          
+      55 +    const wider = { ...rule, channels: ['sms', 'email'] }      
+      56 +    await w.findComponent({ name: 'AudienceBuilder' }).vm.$emit
+         +('apply', wider)                                               
+      57 +    await flushPromises()                                      
+      58 +    expect(w.findComponent({ name: 'AudienceBuilder' }).props('
+         +rule')).toEqual(rule)                                          
+      59 +  })                                                           
+      60 +                                                               
+      61    it('edits a segment with the rule chips and recounts', async
+          () => {
+      62      const w = mountView()
+      63      await flushPromises()
+
+⏺ The cross-segment test passes on the old code. Checking why before trusting
+  it.
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ Half of #69 doesn't reproduce, since the count already lands in the right
+  segment; the real bug is that a failed count keeps the new rule. I'm keeping
+  the cross-segment test as a guard and fixing the failure path. · summary
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/views/SegmentsView.vue'…)
+  ⎿   Test Files  19 passed (19)
+           Tests  183 passed (183)
+  ⎿  Updated web/src/views/SegmentsView.vue +4 -2
+      45 
+      46  async function recount(rule) {
+      47    counting.value = true
+      48 +  const s = sel.value // the segment this count belongs to, eve
+         +n if another is opened meanwhile                               
+      49    try {
+      49 -    sel.value.rule = rule                                      
+      50 -    sel.value.count = await api.countRule(rule)                
+      50 +    const count = await api.countRule(rule)                    
+      51 +    s.rule = rule // only a rule the server accepted replaces t
+         +he old one (#69)                                               
+      52 +    s.count = count                                            
+      53    } catch (e) {
+      54      toast?.push({ text: 'This rule is not valid', body: e.messa
+          ge, tone: 'error' })
+      55    } finally {
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ #83 is open for #69 (one half of that issue did not reproduce; the PR says
+  so). Next, #70.
+
+⏺ Bash(cd ~/Desktop/smart-campaign-composer-case && git switch -q
+      main && git switch -q -c fix/70-url-after-create && sed -n 228,246p
+      web/src/views/Comp…)
+  ⎿  async function generate() {
+       closeStream()
+       problem.value = ''
+     … +29 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/SegmentsView.test.js -29
+  ⎿  Updated web/src/views/SegmentsView.vue +2 -4
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/views/ComposerView.test.js'…)
+  ⎿       × puts the new campaign in the URL, so a reload reopens it (#70)
+     60ms
+     ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+     … +3 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/ComposerView.test.js +7
+      53      expect(w.get('[role=alert] a').attributes('href')).toBe('#/
+          campaigns')
+      54    })
+      55 
+      56 +  it('puts the new campaign in the URL, so a reload reopens it 
+         +(#70)', async () => {                                          
+      57 +    history.replaceState(null, '', '#/compose/new?segment=3')  
+      58 +    const w = await ready()                                    
+      59 +    expect(location.hash).toBe('#/compose/7') // the segment qu
+         +ery is gone too: a reload must not apply it again              
+      60 +    w.unmount()                                                
+      61 +  })                                                           
+      62 +                                                               
+      63    it('shows a create failure before any campaign exists', async
+           () => {
+      64      api.create.mockRejectedValue(new Error('The server is down'
+          ))
+      65      const w = mount(Composer)
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/views/ComposerView.vue'…)  ⎿   Test Files  19 passed (19)
+           Tests  182 passed (182)
+  ⎿  Updated web/src/views/ComposerView.vue +3
+      237      campaign.value = campaign.value
+      238        ? await api.putBrief(campaign.value.id, brief.value, cam
+           paign.value.version)
+      239        : await api.create(brief.value)
+      240 +    // A reload reopens this draft, and the ?segment= that sta
+          +rted it is not applied to another one (#70).                  
+      241 +    // replaceState fires no hashchange, so the view keeps run
+          +ning (the breadcrumb updates on the next navigation).         
+      242 +    if (isNew) history.replaceState(null, '', `#/compose/${cam
+          +paign.value.id}`)                                             
+      243      if (isNew && props.params.segment) await applyQueuedSegmen
+           t(props.params.segment)
+      244      write()
+      245    } catch (e) {
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ #84 is open for #70. Next, #71, a Go change.
+
+⏺ Bash(cd ~/Desktop/smart-campaign-composer-case && git switch -q
+      main && git switch -q -c fix/71-truncated-llm-error && grep -n
+      "ErrTruncated\|ErrRefus…)
+  ⎿  (eval):1: no matches found: --include=*.go
+     161:func TestUnsupportedBrief(t *testing.T) {
+     162-    srv := newServer(t, llm.NewFake(llm.Reply{Text:
+     `{"conditions":[],
+     … +37 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/ComposerView.test.js -7
+  ⎿  Updated web/src/views/ComposerView.vue -3
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+⏺ Bash(grep -rn "ErrTruncated\|ErrRefused =" internal/llm/*.go | head -4;
+      python3 - <<'EOF'
+      p='internal/httpapi/api_test.go'…)
+  ⎿  internal/llm/claude.go:77:              return "", ErrTruncated
+     internal/llm/llm.go:25: ErrTruncated = errors.New("llm: output hit
+     max_
+     tokens")
+     … +9 lines (ctrl+o to expand)
+  ⎿  Updated internal/httpapi/api_test.go +9
+      179          }
+      180  }
+      181 
+      182 +// A cut-off answer (max_tokens) is not a network failure: say
+          + so, so the marketer shortens the brief (#71).                
+      183 +func TestTruncatedAnswerIsNamed(t *testing.T) {               
+      184 +        srv := newServer(t, llm.NewFake(llm.Reply{Err: llm.Err
+          +Truncated}))                                                  
+      185 +        code, out := do(t, "POST", srv.URL+"/api/campaigns", m
+          +ap[string]any{"brief": brief})                                
+      186 +        if code != 502 || out["error"] != "llm_truncated" {   
+      187 +                t.Fatalf("%d %v", code, out)                  
+      188 +        }                                                     
+      189 +}                                                             
+      190 +                                                              
+      191  func TestRuleEditRecounts(t *testing.T) {
+      192          srv := newServer(t, llm.NewFake())
+      193          _, c := do(t, "POST", srv.URL+"/api/campaigns", map[st
+           ring]any{"brief": brief})
+  ⎿  (timeout 3m)
+
+⏺ Bash(grep -rn "llm_refused\|llm_error" web/src README.md DECISIONS.md | head;
+      python3 - <<'EOF'
+      p='internal/httpapi/campaigns.go'…)
+  ⎿  DECISIONS.md:47:- **Refusals:** server-side `fallbacks: "default"` re-
+     serves a safety-classifier refusal on another model. A remaining `stop
+     _reason: refusal` returns `502 llm_refused`, and `max_tokens` is a dis
+     … +3 lines (ctrl+o to expand)
+  ⎿  Updated internal/httpapi/campaigns.go +3
+       95          case errors.Is(err, llm.ErrRefused):
+       96                  outcome, status = "refused", 502
+       97                  e = &apiError{Error: "llm_refused", Message: "
+           the model declined this brief"}
+       98 +        case errors.Is(err, llm.ErrTruncated):                
+       99 +                outcome, status = "truncated", 502            
+      100 +                e = &apiError{Error: "llm_truncated", Message:
+          + "the model's answer was too long and got cut off; shorten the
+          + brief and try again"}                                        
+      101          default:
+      102                  outcome, status = "error", 502
+      103                  e = &apiError{Error: "llm_error", Message: "th
+           e model could not be reached; try again"}
+  ⎿  (timeout 3m)
+
+⏺ DECISIONS.md:47 already says max_tokens is a distinct error. I'm making that
+  line name the new code.
+
+⏺ Bash(python3 - <<'EOF'
+      p='DECISIONS.md'…)
+  ⎿  ok      github.com/sadicelik/smart-campaign-composer/internal/audience
+      1.31
+     1s
+     ok      github.com/sadicelik/smart-campaign-composer/internal/compose
+      1.098
+     … +13 lines (ctrl+o to expand)
+  ⎿  Updated DECISIONS.md +1 -1
+      44  ### Model and settings (builder's call)
+      45  - **Model:** `claude-opus-5-5` (override with `ANTHROPIC_MODEL`
+          ).
+      46  - **Effort:** `low`, because the outputs are short and tightly
+          specified. Thinking is left at the model's adaptive default.
+      47 -- **Refusals:** server-side `fallbacks: "default"` re-serves a 
+         -safety-classifier refusal on another model. A remaining `stop_r
+         -eason: refusal` returns `502 llm_refused`, and `max_tokens` is 
+         -a distinct error.                                              
+      47 +- **Refusals:** server-side `fallbacks: "default"` re-serves a 
+         +safety-classifier refusal on another model. A remaining `stop_r
+         +eason: refusal` returns `502 llm_refused`, and `max_tokens` ret
+         +urns its own `502 llm_truncated` ("shorten the brief"), not the
+         + generic "could not be reached".                               
+      48 
+      49  ### Refuse cross-site requests *(found in pre-PR review)*
+      50  - With no auth, any page the marketer visits could POST `text/p
+          lain` (no CORS preflight) and create, generate and approve a re
+          al send.
+  ⎿  (timeout 10m)
+
+⏺ #85 is open for #71. Next, #72 (dead code). Re-verifying each item before
+  deleting.
+
+⏺ Bash(git switch -q main && git switch -q -c chore/72-dead-code && cd web &&
+      grep -rn "UiField" src index.html | grep -v "UiField.vue:"; echo ---; sed
+      -n 288,300p src…)
+  ⎿  ---
+
+     /* draft */
+     … +37 lines (ctrl+o to expand)
+  ⎿  Updated DECISIONS.md +1 -1
+  ⎿  Updated internal/httpapi/api_test.go -9
+  ⎿  Updated internal/httpapi/campaigns.go -3
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+⏺ Still on #72. The old preview left more dead CSS than the audit listed, so I'm
+  scanning theme.css for every class that no component uses.
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+⏺ My earlier git grep -E '\b…' checks were unreliable: .empty is used but showed
+  as unused. Redoing the check in Python with a proper word match.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Those hits are icon names and prose, not classes. Deleting every rule whose
+  selectors use only dead classes.
+
+⏺ Bash(python3 - <<'EOF'
+      import re…)
+  ⎿  63 rules removed
+     .side-btn .dot-on{margin-left:auto;width:8px;height:8px;border-radius:
+     .topbar-r{margin-left:auto;display:flex;align-items:center;gap:var(--s
+     … +63 lines (ctrl+o to expand)
+  ⎿  Updated web/src/theme.css -62
+      49  .side-foot{margin-top:auto;display:flex;flex-direction:column;g
+          ap:var(--s1);position:relative}
+      50  .side-btn{display:flex;align-items:center;gap:var(--s3);height:
+          36px;padding:0 10px;border:0;background:none;border-radius:var(
+          --r1);color:var(--text-2);cursor:pointer;width:100%;text-align:
+          left;white-space:nowrap;font-weight:500}
+      51  .side-btn:hover{background:var(--hover);color:var(--text)}
+      52 -.side-btn .dot-on{margin-left:auto;width:8px;height:8px;border-
+         -radius:50%;background:var(--err)}                              
+      52  @media (min-width:901px){
+      53    .collapsed .hide-c{display:none}
+      54    .collapsed .nav a,.collapsed .side-btn{justify-content:center
+          ;padding:0}
+     ...
+      60  .topbar{height:56px;display:flex;align-items:center;gap:var(--s
+          3);padding:0 var(--s5);border-bottom:1px solid var(--line);back
+          ground:var(--topbar);position:sticky;top:0;z-index:20;backdrop-
+          filter:saturate(1.2) blur(8px)}
+      61  .crumbs{display:flex;align-items:center;gap:6px;color:var(--tex
+          t-3);font-size:13.5px;min-width:0;white-space:nowrap;overflow:h
+          idden}
+      62  .crumbs b{color:var(--text);font-weight:600;overflow:hidden;tex
+          t-overflow:ellipsis}
+      64 -.topbar-r{margin-left:auto;display:flex;align-items:center;gap:
+         -var(--s2)}                                                     
+      63  .content{padding:var(--s5) var(--s6) var(--s7);max-width:1280px
+          ;width:100%;margin:0 auto;min-width:0}
+      66 -.devbanner{display:flex;align-items:center;gap:var(--s2);paddin
+         -g:var(--s2) var(--s5);background:var(--err-bg);color:var(--err)
+         -;font-size:13px;font-weight:500;border-bottom:1px solid var(--l
+         -ine)}                                                          
+      67 -.devbanner button{margin-left:auto}                            
+      64 
+      65  .page-h{display:flex;align-items:flex-end;gap:var(--s4);margin-
+          bottom:var(--s5);flex-wrap:wrap}
+      66  .page-h h1{font-size:22px;line-height:1.25;font-weight:600;lett
+          er-spacing:-.015em}
+     ...
+      283  .segrow{display:flex;gap:var(--s2);flex-wrap:wrap;align-items:
+           center}
+      284 
+      285  /* draft */
+      290 -.meter{display:flex;gap:var(--s2);align-items:center;flex-wrap
+          -:wrap;font-size:12.5px;color:var(--text-3);margin-top:-2px}   
+      291 -.previews{display:flex;flex-direction:column;gap:var(--s4)}   
+      292 -.phone{width:100%;max-width:272px;margin:0 auto;border-radius:
+          -30px;background:#1E1C19;padding:9px;box-shadow:var(--sh1)}    
+      293 -.phone-s{background:#F3F1ED;border-radius:22px;min-height:360p
+          -x;display:flex;flex-direction:column;overflow:hidden}         
+      294 -.phone-top{display:flex;justify-content:space-between;padding:
+          -10px 18px 4px;font-size:11.5px;font-weight:600}               
+      295 -.phone-who{text-align:center;padding:6px 0 10px;border-bottom:
+          -1px solid var(--line);font-size:12px}                         
+      296 -.phone-who b{display:block;font-size:13px}                    
+      297 -.phone-body{flex:1;padding:12px;display:flex;flex-direction:co
+          -lumn;gap:6px;justify-content:flex-end}                        
+      298 -.bubble{align-self:flex-start;max-width:88%;background:#fff;bo
+          -rder:1px solid #E2DED6;border-radius:16px 16px 16px 4px;paddin
+          -g:8px 11px;font-size:13px;line-height:1.4;white-space:pre-wrap
+          -;word-break:break-word}                                       
+      299 -.bubble-t{font-size:11px;color:var(--text-3);padding-left:4px}
+      300 -.mail{border:1px solid var(--line);border-radius:var(--r2);ove
+          -rflow:hidden;background:var(--surface)}                       
+      301 -.mail-bar{display:flex;gap:6px;padding:8px 10px;background:var
+          -(--sunken);border-bottom:1px solid var(--line)}               
+      302 -.mail-bar i{width:9px;height:9px;border-radius:50%;background:
+          -#D1CDC5}                                                      
+      303 -.mail-h{padding:12px 14px;border-bottom:1px solid var(--line);
+          -font-size:12.5px;color:var(--text-3);display:flex;flex-directi
+          -on:column;gap:2px}                                            
+      304 -.mail-subj{font-size:15px;font-weight:600;color:var(--text);ma
+          -rgin-bottom:4px;line-height:1.35;word-break:break-word}       
+      305 -.mail-b{padding:14px;font-size:13.5px;white-space:pre-wrap;lin
+          -e-height:1.55;max-height:260px;overflow:auto;word-break:break-
+          -word}                                                         
+      306 -.vtag{font-family:var(--mono);font-size:11.5px;padding:1px 6px
+          -;border-radius:4px;background:var(--accent-weak);color:var(--a
+          -ccent-ink)}                                                   
+      307 -.ab-split{display:flex;height:8px;border-radius:4px;overflow:h
+          -idden;gap:2px}                                                
+      308 -.ab-split span{background:var(--accent)} .ab-split span+span{b
+          -ackground:var(--alt)}                                         
+      286 
+     … +74 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(grep -n "/\* draft \*/" -A2 src/theme.css; python3 - <<'EOF'
+      p='src/theme.css'…)
+  ⎿  285:/* draft */
+     286-
+     287-/* schedule */
+     … +4 lines (ctrl+o to expand)
+  ⎿  Updated web/src/theme.css -3
+      282  .yes{color:var(--ok)} .no{color:var(--text-3)}
+      283  .segrow{display:flex;gap:var(--s2);flex-wrap:wrap;align-items:
+           center}
+      284 
+      285 -/* draft */                                                   
+      286 -                                                              
+      285  /* schedule */
+      286  .recap{display:grid;grid-template-columns:repeat(3,minmax(0,1f
+           r));gap:1px;background:var(--line);border-radius:var(--r1);ove
+           rflow:hidden;border:1px solid var(--line)}
+      287  .recap>div{background:var(--surface);padding:12px 14px}
+     ...
+      319  .row2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)
+           }
+      320  .foot{margin-top:var(--s6);font-size:12px;color:var(--text-3)}
+      321 
+      324 -                                                              
+      322  /* ---------- responsive */
+      323  @media (max-width:1180px){
+      324    .comp{grid-template-columns:minmax(0,1fr)}
+
+⏺ Bash(git rm -q src/components/ui/UiField.vue && python3 - <<'EOF'
+      for p,a,b in […)
+  ⎿   Test Files  19 passed (19)
+           Tests  181 passed (181)
+     dist/assets/index-D4I_ivwu.js   191.29 kB │ gzip: 66.19 kB
+     … +2 lines (ctrl+o to expand)
+  ⎿  Updated web/src/components/CampaignDetail.vue +1 -1
+      42        <dt>Schedule</dt>
+      43        <dd>{{ c.send_at ? formatIstanbul(c.send_at) + ' (Istanbu
+          l)' : c.approved_at ? 'Sent on approval' : 'Not approved yet' }
+          }</dd>
+      44        <dt>A/B test</dt>
+      45 -      <dd>{{ c.content_b ? variesLabel([c.content_b.varies].fla
+         -t()) : 'None' }}</dd>                                          
+      45 +      <dd>{{ c.content_b ? variesLabel(c.content_b.varies ?? []
+         +) : 'None' }}</dd>                                             
+      46      </dl>
+      47    </div>
+      48  </template>
+  ⎿  Deleted web/src/components/ui/UiField.vue -18
+       1 -<script setup>                                                 
+       2 -import UiIcon from './UiIcon.vue'                              
+       3 -defineProps({ label: String, hint: String, error: String, count
+         -: String, srLabel: Boolean })                                  
+       4 -let uid = 0                                                    
+       5 -const id = `f${Date.now().toString(36)}${++uid}${Math.random().
+         -toString(36).slice(2, 6)}`                                     
+       6 -</script>                                                      
+       7 -                                                               
+       8 -<template>                                                     
+       9 -  <div class="field" :class="{ err: !!error }">                
+      10 -    <div class="field-l">                                      
+      11 -      <label :for="id" :class="{ sr: srLabel }">{{ label }}</la
+         -bel>                                                           
+      12 -      <span v-if="count" class="field-c num" aria-live="polite"
+         ->{{ count }}</span>                                            
+      13 -    </div>                                                     
+      14 -    <slot :id="id" :desc="error || hint ? id + '-d' : undefined
+         -" :invalid="!!error" />                                        
+      15 -    <p v-if="error" :id="id + '-d'" class="field-e"><UiIcon nam
+         -e="alert" :size="14" /><span>{{ error }}</span></p>            
+      16 -    <p v-else-if="hint" :id="id + '-d'" class="field-h">{{ hint
+         - }}</p>                                                        
+      17 -  </div>                                                       
+      18 -</template>                                                    
+  ⎿  Updated web/src/views/ComposerView.vue +1 -1
+      33  const draft = ref({}) // content shown in the editors (streamin
+          g or editable)
+      34  const draftB = ref(null) // A/B variant {varies: [one element p
+          er channel], content}, or null for A only
+      35  // Campaigns saved before per-channel A/B kept one element as a
+           string.
+      36 -const asB = (b) => (b ? { ...structuredClone(toRaw(b)), varies:
+         - [b.varies].flat() } : null)                                   
+      36 +const asB = (b) => (b ? { ...structuredClone(toRaw(b)), varies:
+         + b.varies ?? [] } : null)                                      
+      37  const abState = ref('idle') // 'writing' while Claude writes B
+      38  const abError = ref('')
+      39  let closeVariant = () => {}
+  ⎿  (timeout 3m)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ 11 of 14 are done (PRs #76–#86). Now #73, the theme logic duplication.
+
+⏺ Bash(git switch -q main && git switch -q -c chore/73-theme-cross-reference &&
+      sed -n 1,20p web/index.html; cat web/src/lib/theme.js)
+  ⎿  <!doctype html>
+     <html lang="en">
+       <head>
+     … +56 lines (ctrl+o to expand)
+  ⎿  Updated web/src/components/CampaignDetail.vue +1 -1
+  ⎿  Created web/src/components/ui/UiField.vue +18
+  ⎿  Updated web/src/theme.css +65
+  ⎿  Updated web/src/views/ComposerView.vue +1 -1
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+⏺ I'm adding cross-reference comments and a test that checks the index.html
+  script against initialTheme() for every combination, so a drift fails make 
+  test. · summary
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/lib/theme.test.js'…)
+  ⎿       × the pre-paint script in index.html picks the same theme as init
+     ialTheme 2ms
+     ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+     … +5 lines (ctrl+o to expand)
+  ⎿  Updated web/src/lib/theme.test.js +16
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+⏺ The new test fails even on unchanged code. Checking why.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(sed -i '' "s|readFileSync(new URL('../../index.html', import.meta.url),
+      'utf8')|readFileSync('index.html', 'utf8') // vitest runs from web/|"
+      src/lib/theme.test…)
+  ⎿        Tests  5 passed (5)
+          × the pre-paint script in index.html picks the same theme as init
+     ialTheme 3ms
+     … +11 lines (ctrl+o to expand)
+  ⎿  Updated web/src/lib/theme.test.js +1 -1
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+⏺ The test passes now and catches both kinds of drift. Checking it also finds
+  index.html inside the Docker test container, then adding the comments.
+
+⏺ Bash(cd ~/Desktop/smart-campaign-composer-case && grep -n -A8
+      "web-test" docker-compose.test.yml | grep -E
+      "working_dir|command|volumes|COPY|build|con…)
+  ⎿  31-    working_dir: /web
+     32-    volumes:
+     35-    command: sh -c "npm ci --no-audit --no-fund >/dev/null && npx v
+     … +4 lines (ctrl+o to expand)
+  ⎿  Updated web/index.html +2 -1
+       5      <meta name="viewport" content="width=device-width, initial-
+          scale=1.0" />
+       6      <title>Smart Campaign Composer</title>
+       7      <link rel="preload" href="/fonts/albert-sans-latin.woff2" a
+          s="font" type="font/woff2" crossorigin />
+       8 -    <!-- Set the theme before first paint, so the page never fl
+         -ashes the wrong one. -->                                       
+       8 +    <!-- Set the theme before first paint, so the page never fl
+         +ashes the wrong one.                                           
+       9 +         Same key and fallback as initialTheme in src/lib/theme
+         +.js; theme.test.js checks they agree. -->                      
+      10      <script>
+      11        try {
+      12          var t = localStorage.getItem('scc-theme')
+  ⎿  Updated web/src/lib/theme.js +1 -1
+      1  // Light/dark theme: the system preference unless the user picke
+         d one (stored in localStorage).
+      2  import { ref } from 'vue'
+      3 
+      4 -const KEY = 'scc-theme'                                         
+      4 +const KEY = 'scc-theme' // index.html's pre-paint script repeats
+        + this key and the fallback; theme.test.js checks they agree     
+      5  const THEMES = ['light', 'dark']
+      6 
+      7  function stored() {
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ #87 is open for #73. Next, #74.
+
+⏺ Bash(cd ~/Desktop/smart-campaign-composer-case && git switch -q
+      main && git switch -q -c fix/74-sidebar-count-on-create && grep -n
+      "workspace" web/src…)
+  ⎿  web/src/views/CampaignsView.vue:6:import { workspace } from '../lib/wo
+     rkspace.js'
+     web/src/views/CampaignsView.vue:42:watch(() => visible.value.length, (
+     … +12 lines (ctrl+o to expand)
+  ⎿  Updated web/index.html +1 -2
+  ⎿  Updated web/src/lib/theme.js +1 -1
+  ⎿  Updated web/src/lib/theme.test.js -16
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+⏺ Bash(cd ~/Desktop/smart-campaign-composer-case/web && grep -n
+      "duplicate opens the copy" -A10 src/views/CampaignsView.test.js; python3 -
+      <<'EOF'
+      p='sr…)
+  ⎿  169:  it('duplicate opens the copy in the composer', async () => {
+     170-    const w = mountView()
+     171-    await flushPromises()
+     … +17 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/ComposerView.test.js +7
+      23  import { api } from '../api.js'
+      24  import Composer from './ComposerView.vue'
+      25  import { TOAST_KEY, createToasts } from '../lib/toast.js'
+      26 +import { workspace } from '../lib/workspace.js'                
+      27 
+      28  const approveButton = (w) => w.findAll('button').find((b) => b.
+          text().startsWith('Review and approve'))
+      29 
+     ...
+      54      expect(w.get('[role=alert] a').attributes('href')).toBe('#/
+          campaigns')
+      55    })
+      56 
+      57 +  it('counts a new campaign in the sidebar at once (#74)', asyn
+         +c () => {                                                      
+      58 +    workspace.campaigns = 3                                    
+      59 +    await ready()                                              
+      60 +    expect(workspace.campaigns).toBe(4)                        
+      61 +  })                                                           
+      62 +                                                               
+      63    it('shows a create failure before any campaign exists', async
+           () => {
+      64      api.create.mockRejectedValue(new Error('The server is down'
+          ))
+      65      const w = mount(Composer)
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/views/CampaignsView.test.js'…)
+  ⎿       × duplicate opens the copy in the composer 53ms
+          × counts a new campaign in the sidebar at once (#74) 66ms
+     ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+     … +3 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/CampaignsView.test.js +2
+      20  import { api } from '../api.js'
+      21  import { TOAST_KEY, createToasts } from '../lib/toast.js'
+      22  import CampaignsView from './CampaignsView.vue'
+      23 +import { workspace } from '../lib/workspace.js'                
+      24 
+      25  let toasts
+      26  // Renders TransitionGroup's tag with its children and no leave
+           animation, so removed rows go at once.
+     ...
+      174      await flushPromises()
+      175      expect(api.duplicate).toHaveBeenCalledWith(9)
+      176      expect(location.hash).toBe('#/compose/42')
+      177 +    expect(workspace.campaigns).toBe(4) // the copy counts in 
+          +the sidebar before Campaigns is opened again (#74)            
+      178    })
+      179 
+      180    it('opens the details drawer for a campaign id', async () =>
+            {
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/views/CampaignsView.vue'…)
+  ⎿   Test Files  19 passed (19)
+           Tests  182 passed (182)
+  ⎿  Updated web/src/views/CampaignsView.vue +1
+      83  async function duplicate(c) {
+      84    try {
+      85      const copy = await api.duplicate(c.id)
+      86 +    workspace.campaigns++ // this list unmounts on the way to t
+         +he copy, so it can't recount (#74)                             
+      87      toast.push({ text: 'Copy created', body: 'Opened as a new d
+          raft.', tone: 'ok' })
+      88      location.hash = `#/compose/${copy.id}`
+      89    } catch (e) {
+  ⎿  Updated web/src/views/ComposerView.vue +2
+      14  import UiSegmented from '../components/ui/UiSegmented.vue'
+      15  import UiSwitch from '../components/ui/UiSwitch.vue'
+      16  import { useToast } from '../lib/toast.js'
+      17 +import { workspace } from '../lib/workspace.js'                
+      18  import { LANG_NAME as langName, nameOf } from '../lib/campaign.
+          js'
+      19 
+      20  const props = defineProps({
+     ...
+      238      campaign.value = campaign.value
+      239        ? await api.putBrief(campaign.value.id, brief.value, cam
+           paign.value.version)
+      240        : await api.create(brief.value)
+      241 +    if (isNew) workspace.campaigns++ // the sidebar count; onl
+          +y the Campaigns page recounts from the server (#74)           
+      242      if (isNew && props.params.segment) await applyQueuedSegmen
+           t(props.params.segment)
+      243      write()
+      244    } catch (e) {
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ 13 of 14 are done (PRs #76–#88). The last one is #75, the save-ordering
+  conflict, so I'm reading the save code first.
+
+⏺ Bash(cd ~/Desktop/smart-campaign-composer-case && git switch -q
+      main && git switch -q -c fix/75-serialize-composer-writes && cd web &&
+      sed -n 334,420p…)
+  ⎿      campaign.value = await api.putRule(campaign.value.id, rule, campai
+     gn.value.version)
+         regenerate.value = campaign.value.regenerate_suggested
+     … +84 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/CampaignsView.test.js -2
+  ⎿  Updated web/src/views/CampaignsView.vue -1
+  ⎿  Updated web/src/views/ComposerView.test.js -7
+  ⎿  Updated web/src/views/ComposerView.vue -2
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+  Searched for 2 patterns, ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/views/ComposerView.test.js'…)
+  ⎿       × waits for an in-flight save before changing the rule or the nam
+     e, and uses its version (#75) 65ms
+     ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+     … +3 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/ComposerView.test.js +22
+      109      expect(api.putContent.mock.calls[1][3]).toBe(4)
+      110    })
+      111 
+      112 +  it('waits for an in-flight save before changing the rule or 
+          +the name, and uses its version (#75)', async () => {          
+      113 +    const w = await ready()                                   
+      114 +    let resolveSave                                           
+      115 +    api.putContent.mockImplementationOnce(() => new Promise((r
+          +) => (resolveSave = r)))                                      
+      116 +    await w.get('#tr-sms').setValue('Merhaba {{first_name}}!')
+      117 +    vi.advanceTimersByTime(600) // the save is on the wire wit
+          +h version 3                                                   
+      118 +    await flushPromises()                                     
+      119 +    const rule = { conditions: [], channels: ['sms'], unsuppor
+          +ted: [] }                                                     
+      120 +    api.putRule.mockResolvedValue(view({ content, version: 5, 
+          +rule }))                                                      
+      121 +    api.putName.mockResolvedValue(view({ content, version: 6, 
+          +rule, name: 'Yaz' }))                                         
+      122 +    await w.findComponent({ name: 'AudienceBuilder' }).vm.$emi
+          +t('apply', rule)                                              
+      123 +    await w.get('#camp-name').setValue('Yaz')                 
+      124 +    await w.get('#camp-name').trigger('change')               
+      125 +    await flushPromises()                                     
+      126 +    expect(api.putRule).not.toHaveBeenCalled() // version 3 no
+          +w would be a false "changed in another tab"                   
+      127 +    expect(api.putName).not.toHaveBeenCalled()                
+      128 +    resolveSave(view({ content, version: 4 }))                
+      129 +    await flushPromises()                                     
+      130 +    expect(api.putRule).toHaveBeenCalledWith(7, rule, 4)      
+      131 +    expect(api.putName).toHaveBeenCalledWith(7, 'Yaz', 5)     
+      132 +  })                                                          
+      133 +                                                              
+      134    it('does not let hidden email editors block an SMS-only appr
+           ove', async () => {
+      135      const w = await ready()
+      136      api.putRule.mockResolvedValue(view({ content, version: 4,
+           rule: { conditions: [], channels: ['sms'], unsupported: [] },
+           counts: { total: 10, sms: 5, email: 0 } }))
+
+⏺ Fails as expected. Adding a serial() helper on the existing save chain and
+  routing the four version-checked writes through it.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/views/ComposerView.vue'…)
+  ⎿   Test Files  19 passed (19)
+           Tests  182 passed (182)
+  ⎿  Updated web/src/views/ComposerView.vue +9 -3
+      235      // Once a campaign exists (new or reopened), an edited bri
+           ef updates it instead of making another.
+      236      const isNew = !campaign.value
+      237      campaign.value = campaign.value
+      238 -      ? await api.putBrief(campaign.value.id, brief.value, cam
+          -paign.value.version)                                          
+      238 +      ? await serial(() => api.putBrief(campaign.value.id, bri
+          +ef.value, campaign.value.version))                            
+      239        : await api.create(brief.value)
+      240      if (isNew && props.params.segment) await applyQueuedSegmen
+           t(props.params.segment)
+      241      write()
+     ...
+      331    ruleBusy.value = true
+      332    problem.value = ''
+      333    try {
+      334 -    campaign.value = await api.putRule(campaign.value.id, rule
+          -, campaign.value.version)                                     
+      334 +    campaign.value = await serial(() => api.putRule(campaign.v
+          +alue.id, rule, campaign.value.version))                       
+      335      regenerate.value = campaign.value.regenerate_suggested
+      336      // The server drops B when the channels change: it tested
+           the old set.
+      337      if (draftB.value && !campaign.value.content_b) {
+     ...
+      352  let editSeq = 0
+      353  let pending = 0
+      354  let saveChain = Promise.resolve()
+      355 +// Other version-checked writes (brief, rule) queue behind the
+          + saves too, and read the version when they run (#75).         
+      356 +function serial(write) {                                      
+      357 +  const run = saveChain.then(write)                           
+      358 +  saveChain = run.catch(() => {}) // a failed write is reporte
+          +d by its caller; the chain goes on                            
+      359 +  return run                                                  
+      360 +}                                                             
+      361 
+      362  function edit(l, channel, field, value) {
+      363    cancelConfirm()
+     ...
+      548      return
+      549    }
+      550    try {
+      545 -    campaign.value = await api.putRule(campaign.value.id, segm
+          -entRule(seg), campaign.value.version)                         
+      551 +    campaign.value = await serial(() => api.putRule(campaign.v
+          +alue.id, segmentRule(seg), campaign.value.version))           
+      552    } catch (e) {
+      553      toast?.push({ text: `Could not apply “${seg.name}”`, body:
+            e.message, tone: 'error' })
+      554    }
+
+  Searched for 2 patterns (ctrl+o to expand)
+
+⏺ Approve is already blocked while a save runs, so it doesn't need the queue.
+  Shipping.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(cd ~/Desktop/smart-campaign-composer-case && git switch -q
+      main && gh pr list --state open --limit 20 --json
+      number,title,assignees,statusCheckRo…)
+  ⎿  89  fix(web): queue rule and brief writes behind in-flight draft saves
+     88  fix(web): count a new or duplicated campaign in the sidebar at onc
+     e
+     … +15 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/ComposerView.test.js -22
+  ⎿  Updated web/src/views/ComposerView.vue +3 -9
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+⏺ All 14 issues now have a PR, #76 to #89, one branch each, each assigned to
+  sadicelik and closing its issue. None are merged. make test passed before
+  every commit. CI has passed on 12 of them and is still running on #88 and #89.
+
+  ┌───────┬─────┬────────────────────────────────────────────────────────────┐
+  │ Issue │ PR  │                            Fix                             │
+  ├───────┼─────┼────────────────────────────────────────────────────────────┤
+  │ #62   │ #76 │ Typing in a newly added language no longer crashes, and    │
+  │       │     │ the text is saved                                          │
+  ├───────┼─────┼────────────────────────────────────────────────────────────┤
+  │ #63   │ #77 │ The live page opens its streams before loading the         │
+  │       │     │ campaign, so leaving early still closes them               │
+  ├───────┼─────┼────────────────────────────────────────────────────────────┤
+  │       │     │ The composer takes the new version and errors from the     │
+  │ #64   │ #78 │ server's "done" message; the extra request that could      │
+  │       │     │ leave it stuck is gone                                     │
+  ├───────┼─────┼────────────────────────────────────────────────────────────┤
+  │ #65   │ #79 │ The audience builder resets only when the rule actually    │
+  │       │     │ changes, not on every save                                 │
+  ├───────┼─────┼────────────────────────────────────────────────────────────┤
+  │ #66   │ #80 │ Deleted ids stay hidden for the rest of the session        │
+  │       │     │ (isPending is now isHidden)                                │
+  ├───────┼─────┼────────────────────────────────────────────────────────────┤
+  │ #67   │ #81 │ A missing campaign shows "Campaign N doesn't exist"        │
+  │       │     │ instead of "Connecting…" forever                           │
+  ├───────┼─────┼────────────────────────────────────────────────────────────┤
+  │ #68   │ #82 │ The drawer ignores a slow reply for a campaign that is no  │
+  │       │     │ longer open                                                │
+  ├───────┼─────┼────────────────────────────────────────────────────────────┤
+  │ #69   │ #83 │ A failed count leaves the segment's rule unchanged         │
+  ├───────┼─────┼────────────────────────────────────────────────────────────┤
+  │ #70   │ #84 │ After creating, the URL becomes #/compose/<id>             │
+  ├───────┼─────┼────────────────────────────────────────────────────────────┤
+  │ #71   │ #85 │ A cut-off answer gets its own error: 502 llm_truncated,    │
+  │       │     │ "shorten the brief"                                        │
+  ├───────┼─────┼────────────────────────────────────────────────────────────┤
+  │ #72   │ #86 │ Deleted UiField.vue and 63 unused CSS rules (more than the │
+  │       │     │  audit listed); .flat() became varies ?? []                │
+  ├───────┼─────┼────────────────────────────────────────────────────────────┤
+  │ #73   │ #87 │ A test runs the theme script in index.html and fails if it │
+  │       │     │  disagrees with theme.js                                   │
+  ├───────┼─────┼────────────────────────────────────────────────────────────┤
+  │ #74   │ #88 │ Creating or duplicating a campaign updates the sidebar     │
+  │       │     │ count at once                                              │
+  ├───────┼─────┼────────────────────────────────────────────────────────────┤
+  │ #75   │ #89 │ Rule and brief changes wait for any draft save in progress │
+  └───────┴─────┴────────────────────────────────────────────────────────────┘
+
+  Read these before merging:
+  - #83: only half of #69 was real. A count arriving after you switch segments
+    already went to the right segment. The real bug was that a failed count kept
+    the new rule. The PR says this.
+  - #84: the breadcrumb at the top keeps the old label until you navigate
+    somewhere else. Updating it immediately would reload the composer and cut
+    off the drafts being written.
+  - #86: the extra CSS I removed was checked by a code scan, not by screenshots.
+  - Conflicts: each PR is cut from main, so some edit the same lines. #77 and
+    #81 both change how the live page starts. #80 and #88 both change the
+    Campaigns test setup. #84, #88 and #89 touch the same lines in the
+    composer's create step. Whichever merges second will need a small rebase,
+    and I can do that after each merge.
+
+✻ Cogitated for 35m 4s · done 8:49 PM
+
+❯ Merge every PR, I can't see github for a reason. Merge historically. Solve    
+  the conflicts also. At the end switch back to main.                           
+
+⏺ Merging in PR order, #76 to #89. When one conflicts, I'll rebase it on main,
+  resolve, test and push it, then merge.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Conflict on #81 (live page start-up vs #77). Rebasing it.
+
+⏺ Bash(git fetch -q origin && git switch -q fix/67-live-missing-campaign && git
+      rebase origin/main 2>&1 | tail -2; git diff --name-only --diff-filter=U;
+      sed -n '/onMou…)
+  ⎿  hint: Disable this message with "git config set advice.mergeConflict f
+     alse"
+     Could not apply 344701b... # fix(web): the live send page says when a
+     … +35 lines (ctrl+o to expand)
+  ⎿  Updated web/src/components/AudienceBuilder.test.js +9
+  ⎿  Updated web/src/components/AudienceBuilder.vue +2 -1
+  ⎿  Updated web/src/lib/pendingDelete.js +6 -4
+  ⎿  Updated web/src/lib/pendingDelete.test.js +6 -5
+  ⎿  Updated web/src/views/CampaignsView.test.js +20 -4
+  ⎿  … +5 files changed
+     web/src/views/CampaignsView.vue
+     web/src/views/ComposerView.test.js
+     web/src/views/ComposerView.vue
+     +2 more
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+⏺ Bash(cd ~/Desktop/smart-campaign-composer-case/web && python3 -
+      <<'EOF'
+      import re…)
+  ⎿  <<<<<<< HEAD
+       it('closes its streams when left before the campaign has loaded (#63
+     )', async () => {
+     … +21 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/LiveSendView.vue +4 -7
+      20 
+      21  const missing = ref('')
+      22  onMounted(async () => {
+      23 -<<<<<<< HEAD                                                   
+      23    // Streams open before the await, so leaving the page early s
+          till closes them (#63).
+      25 -=======                                                        
+      24 +  closers.push(stream(`/campaigns/${props.id}/events`, { status
+         +: (s) => (status.value = s) }))                                
+      25 +  closers.push(stream('/stats/stream', { rate: (r) => (rates.va
+         +lue = [...rates.value.slice(-59), r]) }))                      
+      26    campaign.value = await api.get(props.id).catch((e) => {
+      27      if (e.status === 404) missing.value = `Campaign ${props.id}
+           doesn't exist. It may have been deleted.`
+      28      return null
+      29    })
+      30 -  if (missing.value) return // its /events would answer 404 too
+         -, and EventSource gives up silently (#67)                      
+      31 ->>>>>>> 344701b (fix(web): the live send page says when a campa
+         -ign does not exist)                                            
+      32 -  closers.push(stream(`/campaigns/${props.id}/events`, { status
+         -: (s) => (status.value = s) }))                                
+      33 -  closers.push(stream('/stats/stream', { rate: (r) => (rates.va
+         -lue = [...rates.value.slice(-59), r]) }))                      
+      34 -  campaign.value = await api.get(props.id).catch(() => null)   
+      30 +  // Its /events answers 404 too, and EventSource gives up sile
+         +ntly: close them and say so (#67).                             
+      31 +  if (missing.value) closers.forEach((c) => c())               
+      32  })
+      33  onBeforeUnmount(() => closers.forEach((c) => c()))
+      34 
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/views/LiveSendView.test.js'…)
+  ⎿      const w = mount(Dashboard, { props: { id: 12 } })
+         w.unmount() // the user leaves while GET /campaigns/12 is still pe
+     nding
+     … +21 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/LiveSendView.test.js +9 -3
+      36      expect(w.get('.state').text()).toBe('Sending')
+      37    })
+      38 
+      39 -<<<<<<< HEAD                                                   
+      39    it('closes its streams when left before the campaign has load
+          ed (#63)', async () => {
+      40      let resolve
+      41      api.get.mockImplementationOnce(() => new Promise((r) => (re
+          solve = r)))
+     ...
+      50      resolve({ id: 12, brief: 'b', status: 'sending', version: 3
+           })
+      51      await flushPromises()
+      52      expect([...open]).toEqual([])
+      54 -=======                                                        
+      53 +  })                                                           
+      54 +                                                               
+      55    it('says so when the campaign does not exist, instead of conn
+          ecting forever (#67)', async () => {
+      56      api.get.mockRejectedValueOnce(Object.assign(new Error('no s
+          uch campaign'), { status: 404 }))
+      57 +    const open = new Set()                                     
+      58 +    stream.mockImplementation((path, h) => {                   
+      59 +      handlers[path] = h                                       
+      60 +      open.add(path)                                           
+      61 +      return () => open.delete(path)                           
+      62 +    })                                                         
+      63      const w = mount(Dashboard, { props: { id: 9999 } })
+      64      await flushPromises()
+      65      expect(w.text()).not.toContain('Connecting…')
+      66      expect(w.get('[role=alert]').text()).toContain("Campaign 99
+          99 doesn't exist")
+      67      expect(w.get('[role=alert] a').attributes('href')).toBe('#/
+          campaigns')
+      62 ->>>>>>> 344701b (fix(web): the live send page says when a campa
+         -ign does not exist)                                            
+      68 +    expect([...open]).toEqual([]) // the streams for a missing 
+         +campaign are closed                                            
+      69    })
+      70 
+      71    it('shows the status as a pill and keeps the live status line
+          ', async () => {
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ Merged #76–#87. #88 conflicts with the earlier merges (Campaigns test setup
+  and the composer create step). Rebasing it now.
+
+⏺ Bash(git fetch -q origin && git switch -q fix/74-sidebar-count-on-create &&
+      git rebase origin/main >/dev/null 2>&1; git diff --name-only
+      --diff-filter=U; for f in $(…)
+  ⎿  web/src/views/CampaignsView.test.js
+     web/src/views/ComposerView.test.js
+     web/src/views/ComposerView.vue
+     … +31 lines (ctrl+o to expand)
+  ⎿  Updated DECISIONS.md +1 -1
+  ⎿  Updated internal/httpapi/api_test.go +9
+  ⎿  Updated internal/httpapi/campaigns.go +3
+  ⎿  Updated web/index.html +2 -1
+  ⎿  Updated web/src/components/CampaignDetail.vue +1 -1
+  ⎿  … +10 files changed
+     web/src/components/ui/UiField.vue
+     web/src/lib/theme.js
+     web/src/lib/theme.test.js
+     +7 more
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+⏺ Bash(cd ~/Desktop/smart-campaign-composer-case/web && python3 -
+      <<'EOF'
+      import re…)
+  ⎿    it('puts the new campaign in the URL, so a reload reopens it (#70)',
+      async () => {
+         history.replaceState(null, '', '#/compose/new?segment=3')
+     … +10 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/CampaignsView.test.js +2 -8
+      17    },
+      18  }))
+      19 
+      20 -<<<<<<< HEAD                                                   
+      20  // Fresh modules per test: pendingDelete keeps deleted ids for 
+          the session, and every test reuses ids 7-9.
+      22 -let api, TOAST_KEY, createToasts, CampaignsView                
+      23 -=======                                                        
+      24 -import { api } from '../api.js'                                
+      25 -import { TOAST_KEY, createToasts } from '../lib/toast.js'      
+      26 -import CampaignsView from './CampaignsView.vue'                
+      27 -import { workspace } from '../lib/workspace.js'                
+      28 ->>>>>>> 2142e7d (fix(web): count a new or duplicated campaign i
+         -n the sidebar at once)                                         
+      21 +let api, TOAST_KEY, createToasts, CampaignsView, workspace     
+      22 
+      23  let toasts
+      24  // Renders TransitionGroup's tag with its children and no leave
+           animation, so removed rows go at once.
+     ...
+      35      ;({ api } = await import('../api.js'))
+      36      ;({ TOAST_KEY, createToasts } = await import('../lib/toast.
+          js'))
+      37      ;({ default: CampaignsView } = await import('./CampaignsVie
+          w.vue'))
+      38 +    ;({ workspace } = await import('../lib/workspace.js'))     
+      39      vi.useFakeTimers()
+      40      vi.clearAllMocks()
+      41    })
+  ⎿  Updated web/src/views/ComposerView.test.js +2 -3
+      54      expect(w.get('[role=alert] a').attributes('href')).toBe('#/
+          campaigns')
+      55    })
+      56 
+      57 -<<<<<<< HEAD                                                   
+      57    it('puts the new campaign in the URL, so a reload reopens it 
+          (#70)', async () => {
+      58      history.replaceState(null, '', '#/compose/new?segment=3')
+      59      const w = await ready()
+      60      expect(location.hash).toBe('#/compose/7') // the segment qu
+          ery is gone too: a reload must not apply it again
+      61      w.unmount()
+      63 -=======                                                        
+      62 +  })                                                           
+      63 +                                                               
+      64    it('counts a new campaign in the sidebar at once (#74)', asyn
+          c () => {
+      65      workspace.campaigns = 3
+      66      await ready()
+      67      expect(workspace.campaigns).toBe(4)
+      68 ->>>>>>> 2142e7d (fix(web): count a new or duplicated campaign i
+         -n the sidebar at once)                                         
+      68    })
+      69 
+      70    it('shows a create failure before any campaign exists', async
+           () => {
+  ⎿  Updated web/src/views/ComposerView.vue -3
+      238      campaign.value = campaign.value
+      239        ? await api.putBrief(campaign.value.id, brief.value, cam
+           paign.value.version)
+      240        : await api.create(brief.value)
+      241 -<<<<<<< HEAD                                                  
+      241      // A reload reopens this draft, and the ?segment= that sta
+           rted it is not applied to another one (#70).
+      242      // replaceState fires no hashchange, so the view keeps run
+           ning (the breadcrumb updates on the next navigation).
+      243      if (isNew) history.replaceState(null, '', `#/compose/${cam
+           paign.value.id}`)
+      245 -=======                                                       
+      244      if (isNew) workspace.campaigns++ // the sidebar count; onl
+           y the Campaigns page recounts from the server (#74)
+      247 ->>>>>>> 2142e7d (fix(web): count a new or duplicated campaign 
+          -in the sidebar at once)                                       
+      245      if (isNew && props.params.segment) await applyQueuedSegmen
+           t(props.params.segment)
+      246      write()
+      247    } catch (e) {
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Bash(gh pr checks 89 | awk '{print $1,$2}'; gh pr merge 89 --merge
+      --delete-branch >/dev/null 2>&1 && echo merged89; git switch -q main &&
+      git pull -q && git log --o…)
+  ⎿  test pending
+     test pass
+     merged89
+     … +3 lines (ctrl+o to expand)
+  ⎿  Updated web/src/views/ComposerView.test.js +22
+  ⎿  Updated web/src/views/ComposerView.vue +9 -3
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+  ⎿  (timeout 2m)
+
+⏺ All 14 PRs are merged. Running make test on the final main to check them
+  together.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ All 14 PRs (#76 to #89) are merged into main in order, and you're back on main
+  at 932e0b3. make test passes on the final main (all 8 Go packages, 195 web
+  tests). All 14 issues (#62–#75) are closed and no PRs are open.
+
+  Two PRs had conflicts. In both I kept both changes and re-ran make test before
+  merging:
+
+  - #81 (missing campaign) against #77 (stream leak): the live page opens its
+    streams first, so leaving early still closes them. If the campaign then
+    turns out not to exist, it closes them again and shows "Campaign N doesn't
+    exist". Both tests stayed, and the missing-campaign test now also checks
+    that the streams get closed.
+  - #88 (sidebar count) against #80 and #84: the Campaigns test now loads
+    workspace fresh for each test, like the other modules there. The composer's
+    create step keeps both the URL change and the sidebar count update.
+
+  The other 12 merged without conflicts. Their CI ran against the older main, so
+  the combined run above is the real check.
+
+  The merged branches are deleted on GitHub and locally; only main is left.
+
+✻ Cogitated for 18m 18s · done 9:17 PM
+
+❯ We are getting closer to the release. What items are left?                    
+
+  Searched for 2 patterns, ran 2 shell commands (ctrl+o to expand)
+
+⏺ Six items are left before release. The deadline is today, 2026-12-02 at 23:59.
+
+  I can do these now:
+  1. Repeat the fresh-clone check. The last one passed at 76da995, but 15 PRs
+     have merged since (#61 and #76–#89). It takes about 10 minutes: clone with
+     no .env, docker compose up, send the sample campaign, run make test.
+  2. Fix two broken links. PRODUCT.md:93 and DECISIONS.md:191 still point to
+     design-lab/20-enterprise-console.html, which is no longer in the repo. Fix:
+     point them at
+     docs/superpowers/specs/2026-12-01-enterprise-console-redesign-design.md.
+     That's one small PR.
+
+  These need you first:
+  3. ai-sessions/ exports. The folder only has its README, and README.md:131
+  links to it as the session record. Run /export for this session and earlier
+  ones; then I remove keys, emails and local paths, and open a PR.
+  4. Real Claude test. Buy a key ($5–10 with a spend limit), put
+  ANTHROPIC_API_KEY in .env and don't paste it in chat. Then I run
+  TestClaudeLive and a brief that covers German, names and A/B variants, for
+  about $1–2. Every test so far ran on the mock model.
+
+  These are your call (I only do them with your explicit yes):
+  5. Make the repo public. The 2.4 MB of design-lab prototypes are no longer in
+  the repo but are still in git history, so they become visible once it's
+  public. Removing them means rewriting history and force-pushing main; you can
+  decide whether that matters.
+  6. Reply-all to the recruiter with the repo link. The recruiter mail stays out
+  of the repo.
+
+  Order I'd suggest: 1 and 2 now, then 3 and 4 when you're ready, then 5 and 6
+  last. Should I start on 1 and 2?
+
+✻ Brewed for 23s · done 9:51 PM
+
+❯ Fix two broken lines Im adding the API key.                                   
+
+⏺ Bash(git switch -q -c docs/design-lab-links && python3 - <<'EOF'
+      spec="`docs/superpowers/specs/2026-12-01-enterprise-console-redesign-desig
+      n.md`"…)
+  ⎿  PRODUCT.md:0
+     DECISIONS.md:0
+      DECISIONS.md | 2 +-
+     … +2 lines (ctrl+o to expand)
+  ⎿  Updated DECISIONS.md +1 -1
+  ⎿  Updated PRODUCT.md +1 -1
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+⏺ The failure came from my helper script: it had no log folder for a docs/
+  branch name. make test itself never ran. Re-running.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(git switch -q main && git branch --show-current; test -f .env && grep -c
+      "^ANTHROPIC_API_KEY=." .env || echo "no key yet")
+  ⎿  main
+     no key yet
+  ⎿  Updated DECISIONS.md +1 -1
+  ⎿  Updated PRODUCT.md +1 -1
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+⏺ Both broken links are fixed in PR #90
+  (https://github.com/sadicelik/smart-campaign-composer/pull/90). It is assigned
+  to sadicelik and not merged yet. make test passed.
+
+  - PRODUCT.md:93 now points to the redesign spec,
+    docs/superpowers/specs/2026-12-01-enterprise-console-redesign-design.md.
+  - DECISIONS.md:191 now says the design was picked from 20 explorations kept
+    out of the repo. That line already links the spec and plan.
+
+  You're back on main. There's no ANTHROPIC_API_KEY in .env yet. Add it as
+  ANTHROPIC_API_KEY=... in .env (don't paste it here), then tell me and I'll run
+  TestClaudeLive and the German, names and A/B brief.
+
+✻ Sautéed for 2m 14s · done 9:57 PM
+
+❯ How can I get API key, I added funfs                                          
+
+⏺ To create the API key:
+
+  1. Open https://console.anthropic.com, which redirects to the Claude Console.
+     Log in with the account you added funds to.
+  2. Go to Settings → API Keys and click Create Key.
+  3. Name it, for example scc-case, and keep the Default workspace.
+  4. Copy the key right away. It starts with sk-ant- and is shown only once.
+  5. Optional but worth it: under Settings → Limits, set a monthly spend limit
+     of about $10.
+
+  Then add it to .env at the repo root. You can type the ! command below into
+  this chat; it runs locally and your shell will ask for the key without showing
+  it:
+
+  ! read -s "k?Key: " && echo "ANTHROPIC_API_KEY=$k" >> .env && unset k
+
+  Or open .env in an editor and add the line ANTHROPIC_API_KEY=sk-ant-...
+  yourself.
+
+  Don't paste the key into this chat. .env is already in .gitignore and
+  .dockerignore, so it won't be committed.
+
+  Tell me once it's in, and I'll restart the API container so it switches to
+  Claude and check that /api/meta reports claude:claude-opus-5-5.
+
+✻ Churned for 5s · done 9:59 PM
+
+❯ I put the API key in .env.example is it wrong?                                
+
+  Ran 1 shell command (ctrl+o to expand)
+⏺ The key is in .env.example, which is committed, so it would be published with
+  the next commit; I'm moving it to .env and restoring the example file. 
+  · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The pattern didn't match, so nothing moved and .env.example still has the key.
+  Checking how the line is written, with the key masked:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ There's a space after =. Moving the line and dropping the space:
+
+⏺ Bash(grep -E '^ANTHROPIC_API_KEY=[[:space:]]*sk-ant-' .env.example | sed -E
+      's/^ANTHROPIC_API_KEY=[[:space:]]*/ANTHROPIC_API_KEY=/; s/[[:space:]]+$//'
+      > .env && chmo…)
+  ⎿  moved
+     key in .env: 1, key in .env.example: 0
+  ⎿  Updated .env.example +1 -1
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+⏺ Moved, so .env.example no longer contains the key. Restarting the API
+  container so it reads .env:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Yes, .env.example was the wrong place, and it's fixed now.
+
+  - Why it was wrong: .env.example is committed to the repo, so the key would
+    have gone out with the next commit or when the repo goes public. Docker also
+    only reads .env. Nothing had been committed or pushed, so the key never
+    left your machine.
+  - What I did: I moved the key line into .env, which git ignores and only your
+    user can read. I also removed the space after =, because ANTHROPIC_API_KEY= 
+    sk-ant-… would have sent the key with a leading space. Then I put
+    .env.example back to its committed version, so the working tree is clean.
+  - Check: after restarting the API, /api/meta returns
+    {"llm":"claude:claude-opus-5-5"}, so the app is now using real Claude.
+
+  Next is the live test: TestClaudeLive plus one brief covering German, names
+  and the A/B variant. It costs about $1–2 of your credit. Should I run it?
+
+✻ Brewed for 31s · done 10:02 PM
+
+❯ What items are left?                                                          
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Five items are left. The deadline is today, 2026-12-02 at 23:59.
+
+  1. Merge PR #90 (the two design-source links). It's open and not merged; tell
+     me to merge it once CI passes.
+  2. Live Claude test. The key is in place and the app now runs on
+     claude:claude-opus-5-5. I'll run TestClaudeLive plus one brief covering
+     German, names and the A/B variant, for about $1–2. I need your go to spend
+     that.
+  3. Fresh-clone check. The last one was 15 PRs ago. I'd re-run it after #90:
+     clone with no .env, docker compose up, send the sample campaign, run make 
+     test.
+  4. ai-sessions/ exports. You run /export for the sessions; I strip keys,
+     emails and local paths and open a PR. The README already links this folder,
+     and it only holds its own README so far.
+  5. Release. Both steps need your explicit yes:
+     - Make the repo public. It's private now. The design-lab files are still in
+       git history, which is fine to leave unless you want history rewritten.
+     - Reply-all to the recruiter with the link, which you send yourself.
+
+  The order I'd suggest is 1, 2, 3, 4, 5.
+
+✻ Crunched for 8s · done 10:02 PM
+
+❯ Merge #90 when CI is green.                                                   
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ No CI run was ever triggered for #90. Checking the recent Actions runs across
+  the repo:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The last run was at 18:27. Nothing has triggered since, including the final
+  merges to main. Reopening the PR to retrigger CI:
+
+  Closed PR #90, ran 1 shell command (ctrl+o to expand)
+
+⏺ GitHub's own status page reports a major outage of Actions (Webhooks and Pull
+  Requests are degraded), which is why no CI run starts. I'll wait in the
+  background and merge #90 only once its CI passes.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ #90 isn't merged yet because its CI never started. GitHub's status page shows
+  a major outage of Actions, with Webhooks and Pull Requests degraded, so no
+  runs have started since 18:27 UTC. I closed and reopened the PR to retrigger
+  CI, and nothing ran.
+
+  A background job now checks every minute for up to 90 minutes. It merges #90
+  as soon as CI passes, and stops without merging if CI fails or never reports.
+
+  The same outage hit the final merges: the last 8 merge commits to main got no
+  CI run. make test passed locally on the merged main and on #90's branch.
+
+  You can still go ahead with the live Claude test while we wait, since it runs
+  locally and doesn't need GitHub. Should I start it?
+
+✻ Cooked for 1m 20s · done 10:04 PM
+
+❯ Merge 90 without waiting CI. I have to send the app right now.                
+
+⏺ Stop Task
+  ⎿  for i in $(seq 1 90); do r=$(gh run list --branch
+     docs/design-lab-links --limit 1 --json status,conclusion -q '.[0] |
+     "\(.status) \(.conclusion)"' 2>/dev/null);… · stopped
+
+⏺ Bash(gh pr merge 90 --merge --delete-branch 2>&1 | tail -2; gh pr view 90
+      --json state -q .state; git switch -q main 2>/dev/null; git pull -q && git
+      log --oneline -1…)
+  ⎿  MERGED
+     f51de8c Merge pull request #90 from sadicelik/docs/design-lab-links
+     main
+     * main
+  ⎿  Updated DECISIONS.md +1 -1
+  ⎿  Updated PRODUCT.md +1 -1
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+  ⎿  (timeout 2m)
+
+⏺ #90 is merged without CI, as you asked, and main is at f51de8c. GitHub Actions
+  is still down, so neither #90 nor the last 8 merges have a CI run. make test
+  passed locally on the merged main before #90, and on #90's branch.
+
+  The repo is still private, so the recruiter can't open it yet. Should I make
+  sadicelik/smart-campaign-composer public now? Making it public also exposes
+  its full git history, including the old design-lab files.
+
+  Two items will be missing if you send now:
+  - ai-sessions/ holds only its README, and the README links to it.
+  - The live Claude test hasn't run, so everything so far is verified on the
+    mock model only.
+
+✻ Crunched for 20s · done 10:06 PM
+
+❯ Start the live Claude test please.                                            
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Step 1 of 2: TestClaudeLive against the real API, with the key read from .env
+  and never printed.
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ TestClaudeLive passed in 8.1 s, picking İstanbul with valid Turkish and
+  English copy; next I'm running step 2, the full campaign flow on real Claude
+  through to the mock send. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The rule is right: German and English speakers in İstanbul and Ankara, cart in
+  the last 30 days, no purchase. That's 134 people. Writing the drafts:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The drafts came back valid on the first try (no errors), in German and
+  English, with {{first_name}}. Next, the A/B variant:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The variant failed with the generic llm_error. That handler doesn't log the
+  cause, so checking the API container logs first:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ No cause in the logs. Reproducing the variant call directly in Go to get the
+  real API error, using a throwaway test file that I'll delete afterwards:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The API rejects the minItems: 2 in the varies schema, so the A/B variant can't
+  run on real Claude, and the mock missed it. I'm dropping those limits on a
+  branch, since the validator already enforces one element per channel. 
+  · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(cat >> internal/content/ab_test.go <<'EOF'…)
+  ⎿  4:      "encoding/json"
+     FAIL
+     FAIL    github.com/sadicelik/smart-campaign-composer/internal/content
+      0.355
+     … +2 lines (ctrl+o to expand)
+  ⎿  Updated internal/content/ab_test.go +16
+      135                  t.Fatalf("varies schema = %+v", v)
+      136          }
+      137  }
+      138 +                                                              
+      139 +// Claude's structured outputs reject an array "minItems" othe
+          +r than 0 or 1 (400 invalid_request_error),                    
+      140 +// which made every two-channel B fail on the real API. Valida
+          +teB enforces one element per channel instead.                 
+      141 +func TestBSchemaStaysInTheAPIsSubset(t *testing.T) {          
+      142 +        var s struct {                                        
+      143 +                Properties struct {                           
+      144 +                        Varies map[string]any `json:"varies"` 
+      145 +                } `json:"properties"`                         
+      146 +        }                                                     
+      147 +        if err := json.Unmarshal(BSchema([]string{"de", "en"},
+          + []string{"sms", "email"}), &s); err != nil {                 
+      148 +                t.Fatal(err)                                  
+      149 +        }                                                     
+      150 +        if n, ok := s.Properties.Varies["minItems"].(float64);
+          + ok && n > 1 {                                                
+      151 +                t.Fatalf("varies.minItems = %v; the API accept
+          +s only 0 or 1", n)                                            
+      152 +        }                                                     
+      153 +}                                                             
+
+⏺ Bash(python3 - <<'EOF'
+      p='internal/content/ab.go'…)
+  ⎿  FAIL
+  ⎿  Updated internal/content/ab.go +2 -1
+      116  }
+      117 
+      118  // BSchema is the JSON Schema for the model's variant: {varies
+           : [one element per channel], content: copy}.
+      119 +// The API accepts only minItems 0 or 1 for arrays, so "exactl
+          +y one per channel" is left to ValidateB.                      
+      120  func BSchema(langs, channels []string) json.RawMessage {
+      121          var c any
+      122          json.Unmarshal(Schema(langs), &c)
+      123          n := len(channels)
+      124          out, _ := json.Marshal(map[string]any{"type": "object"
+           , "additionalProperties": false, "required": []string{"content
+           ", "varies"},
+      125                  "properties": map[string]any{
+      125 -                        "varies":  map[string]any{"type": "arr
+          -ay", "minItems": n, "maxItems": n, "uniqueItems": true, "items
+          -": map[string]any{"type": "string", "enum": ElementsFor(channe
+          -ls)}},                                                        
+      126 +                        "varies":  map[string]any{"type": "arr
+          +ay", "minItems": 1, "maxItems": n, "uniqueItems": true, "items
+          +": map[string]any{"type": "string", "enum": ElementsFor(channe
+          +ls)}},                                                        
+      127                          "content": c,
+      128                  }})
+      129          return out
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+⏺ The existing test pinned the rejected value (MinItems != 2). Updating it to
+  the API-safe shape: at least 1, at most one per channel, and ValidateB
+  requires exactly one per channel.
+
+⏺ Bash(python3 - <<'EOF'
+      p='internal/content/ab_test.go'…)
+  ⎿  ok      github.com/sadicelik/smart-campaign-composer/internal/content
+      0.330
+     s
+     ok      github.com/sadicelik/smart-campaign-composer/internal/compose
+      0.553
+     s
+  ⎿  Updated internal/content/ab_test.go +2 -1
+      131                  t.Fatal(err)
+      132          }
+      133          v := s.Properties.Varies
+      134 -        if v.MinItems != 2 || v.MaxItems != 2 || strings.Join(
+          -v.Items.Enum, ",") != "sms_body,email_subject,email_body" {   
+      134 +        // At most one per channel here; "exactly one" is Vali
+          +dateB's job (the API allows minItems 0 or 1 only).            
+      135 +        if v.MinItems != 1 || v.MaxItems != 2 || strings.Join(
+          +v.Items.Enum, ",") != "sms_body,email_subject,email_body" {   
+      136                  t.Fatalf("varies schema = %+v", v)
+      137          }
+      138  }
+  ⎿  (timeout 2m)
+
+⏺ Unit tests pass, and the generic llm_error now logs its cause, which was
+  invisible in the container logs. I'll rebuild the API and rerun the variant on
+  real Claude to confirm maxItems and uniqueItems are accepted too. · summary
+
+⏺ Bash(python3 - <<'EOF'
+      p='internal/httpapi/campaigns.go'…)
+  ⎿   Container smart-campaign-composer-case-postgres-1 Healthy
+  ⎿  Updated internal/httpapi/campaigns.go +2
+       4          "context"
+       5          "errors"
+       6          "fmt"
+       7 +        "log"                                                  
+       8          "net/http"
+       9          "slices"
+      10          "strings"
+     ...
+      100                  outcome, status = "truncated", 502
+      101                  e = &apiError{Error: "llm_truncated", Message:
+            "the model's answer was too long and got cut off; shorten the
+            brief and try again"}
+      102          default:
+      103 +                log.Printf("llm %s: %v", kind, err) // the ans
+          +wer stays generic; the cause (e.g. an API 400) belongs in the 
+          +log                                                           
+      104                  outcome, status = "error", 502
+      105                  e = &apiError{Error: "llm_error", Message: "th
+           e model could not be reached; try again"}
+      106          }
+  ⎿  (timeout 6m 40s)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The new log line shows the next refusal: "property 'maxItems' is not 
+  supported". Removing maxItems too and tightening the guard test to cover it:
+
+⏺ Bash(python3 - <<'EOF'
+      p='internal/content/ab.go'…)
+  ⎿  # github.com/sadicelik/smart-campaign-composer/internal/content
+     # [github.com/sadicelik/smart-campaign-composer/internal/content]
+     vet: internal/content/ab.go:123:2: declared and not used: n
+  ⎿  Updated internal/content/ab.go +2 -2
+      116  }
+      117 
+      118  // BSchema is the JSON Schema for the model's variant: {varies
+           : [one element per channel], content: copy}.
+      119 -// The API accepts only minItems 0 or 1 for arrays, so "exactl
+          -y one per channel" is left to ValidateB.                      
+      119 +// The API accepts no maxItems and only minItems 0 or 1 for ar
+          +rays, so "exactly one per channel" is left to ValidateB.      
+      120  func BSchema(langs, channels []string) json.RawMessage {
+      121          var c any
+      122          json.Unmarshal(Schema(langs), &c)
+      123          n := len(channels)
+      124          out, _ := json.Marshal(map[string]any{"type": "object"
+           , "additionalProperties": false, "required": []string{"content
+           ", "varies"},
+      125                  "properties": map[string]any{
+      126 -                        "varies":  map[string]any{"type": "arr
+          -ay", "minItems": 1, "maxItems": n, "uniqueItems": true, "items
+          -": map[string]any{"type": "string", "enum": ElementsFor(channe
+          -ls)}},                                                        
+      126 +                        "varies":  map[string]any{"type": "arr
+          +ay", "minItems": 1, "uniqueItems": true, "items": map[string]a
+          +ny{"type": "string", "enum": ElementsFor(channels)}},         
+      127                          "content": c,
+      128                  }})
+      129          return out
+  ⎿  Updated internal/content/ab_test.go +6 -3
+      131                  t.Fatal(err)
+      132          }
+      133          v := s.Properties.Varies
+      134 -        // At most one per channel here; "exactly one" is Vali
+          -dateB's job (the API allows minItems 0 or 1 only).            
+      135 -        if v.MinItems != 1 || v.MaxItems != 2 || strings.Join(
+          -v.Items.Enum, ",") != "sms_body,email_subject,email_body" {   
+      134 +        // "Exactly one per channel" is ValidateB's job: the A
+          +PI allows no maxItems and minItems 0 or 1 only.               
+      135 +        if v.MinItems != 1 || v.MaxItems != 0 || strings.Join(
+          +v.Items.Enum, ",") != "sms_body,email_subject,email_body" {   
+      136                  t.Fatalf("varies schema = %+v", v)
+      137          }
+      138  }
+      139 
+      140 -// Claude's structured outputs reject an array "minItems" othe
+          -r than 0 or 1 (400 invalid_request_error),                    
+      140 +// Claude's structured outputs reject an array "maxItems" and 
+          +a "minItems" other than 0 or 1 (400 invalid_request_error),   
+      141  // which made every two-channel B fail on the real API. Valida
+           teB enforces one element per channel instead.
+      142  func TestBSchemaStaysInTheAPIsSubset(t *testing.T) {
+      143          var s struct {
+     ...
+      151          if n, ok := s.Properties.Varies["minItems"].(float64);
+            ok && n > 1 {
+      152                  t.Fatalf("varies.minItems = %v; the API accept
+           s only 0 or 1", n)
+      153          }
+      154 +        if _, ok := s.Properties.Varies["maxItems"]; ok {     
+      155 +                t.Fatal("varies.maxItems is set; the API rejec
+          +ts it")                                                       
+      156 +        }                                                     
+      157  }
+  ⎿  (timeout 6m 40s)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(sed -i '' '/^  n := len(channels)$/d' internal/content/ab.go && gofmt -l
+      internal; go vet ./internal/content/ && go test ./internal/content/
+      ./internal/compose/…)
+  ⎿  ok      github.com/sadicelik/smart-campaign-composer/internal/content
+      0.420
+     s
+     ok      github.com/sadicelik/smart-campaign-composer/internal/compose
+      0.570
+     … +2 lines (ctrl+o to expand)
+  ⎿  Updated internal/content/ab.go -1
+      120  func BSchema(langs, channels []string) json.RawMessage {
+      121          var c any
+      122          json.Unmarshal(Schema(langs), &c)
+      123 -        n := len(channels)                                    
+      123          out, _ := json.Marshal(map[string]any{"type": "object"
+           , "additionalProperties": false, "required": []string{"content
+           ", "varies"},
+      124                  "properties": map[string]any{
+      125                          "varies":  map[string]any{"type": "arr
+           ay", "minItems": 1, "uniqueItems": true, "items": map[string]a
+           ny{"type": "string", "enum": ElementsFor(channels)}},
+  ⎿  (timeout 6m 40s)
+  ⎿  1 skill available
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ uniqueItems is refused too. Removing it, and making the guard test reject all
+  three keywords the API refused:
+
+⏺ Bash(python3 - <<'EOF'
+      p='internal/content/ab.go'…)
+  ⎿  ok      github.com/sadicelik/smart-campaign-composer/internal/content
+      0.338
+     s
+     ok      github.com/sadicelik/smart-campaign-composer/internal/compose
+      0.520
+     … +10 lines (ctrl+o to expand)
+  ⎿  Updated internal/content/ab.go +2 -2
+      116  }
+      117 
+      118  // BSchema is the JSON Schema for the model's variant: {varies
+           : [one element per channel], content: copy}.
+      119 -// The API accepts no maxItems and only minItems 0 or 1 for ar
+          -rays, so "exactly one per channel" is left to ValidateB.      
+      119 +// The API accepts no maxItems or uniqueItems and only minItem
+          +s 0 or 1 for arrays, so "exactly one per channel" is left to V
+          +alidateB.                                                     
+      120  func BSchema(langs, channels []string) json.RawMessage {
+      121          var c any
+      122          json.Unmarshal(Schema(langs), &c)
+      123          out, _ := json.Marshal(map[string]any{"type": "object"
+           , "additionalProperties": false, "required": []string{"content
+           ", "varies"},
+      124                  "properties": map[string]any{
+      125 -                        "varies":  map[string]any{"type": "arr
+          -ay", "minItems": 1, "uniqueItems": true, "items": map[string]a
+          -ny{"type": "string", "enum": ElementsFor(channels)}},         
+      125 +                        "varies":  map[string]any{"type": "arr
+          +ay", "minItems": 1, "items": map[string]any{"type": "string", 
+          +"enum": ElementsFor(channels)}},                              
+      126                          "content": c,
+      127                  }})
+      128          return out
+  ⎿  Updated internal/content/ab_test.go +6 -4
+      131                  t.Fatal(err)
+      132          }
+      133          v := s.Properties.Varies
+      134 -        // "Exactly one per channel" is ValidateB's job: the A
+          -PI allows no maxItems and minItems 0 or 1 only.               
+      134 +        // "Exactly one per channel" is ValidateB's job: the A
+          +PI allows no maxItems or uniqueItems, and minItems 0 or 1 only
+          +.                                                             
+      135          if v.MinItems != 1 || v.MaxItems != 0 || strings.Join(
+           v.Items.Enum, ",") != "sms_body,email_subject,email_body" {
+      136                  t.Fatalf("varies schema = %+v", v)
+      137          }
+      138  }
+      139 
+      140 -// Claude's structured outputs reject an array "maxItems" and 
+          -a "minItems" other than 0 or 1 (400 invalid_request_error),   
+      140 +// Claude's structured outputs reject an array "maxItems", "un
+          +iqueItems" and a "minItems" other than 0 or 1 (400 invalid_req
+          +uest_error),                                                  
+      141  // which made every two-channel B fail on the real API. Valida
+           teB enforces one element per channel instead.
+      142  func TestBSchemaStaysInTheAPIsSubset(t *testing.T) {
+      143          var s struct {
+     ...
+      151          if n, ok := s.Properties.Varies["minItems"].(float64);
+            ok && n > 1 {
+      152                  t.Fatalf("varies.minItems = %v; the API accept
+           s only 0 or 1", n)
+      153          }
+      154 -        if _, ok := s.Properties.Varies["maxItems"]; ok {     
+      155 -                t.Fatal("varies.maxItems is set; the API rejec
+          -ts it")                                                       
+      154 +        for _, k := range []string{"maxItems", "uniqueItems"} 
+          +{                                                             
+      155 +                if _, ok := s.Properties.Varies[k]; ok {      
+      156 +                        t.Fatalf("varies.%s is set; the API re
+          +jects it", k)                                                 
+      157 +                }                                             
+      158          }
+      159  }
+  ⎿  (timeout 10m)
+
+⏺ The variant now works on real Claude in one attempt with no validation errors:
+  it varies the SMS text and the email subject, in German and English.
+  Approving and sending to finish the end-to-end run:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The live run is complete: 211 messages created and all 211 sent (102 SMS, 109
+  email), A/B split included. Recording the decision, running make test, and
+  opening the PR:
+
+  Ran 1 shell command (ctrl+o to expand)
+⏺ Bash(python3 - <<'EOF'
+      p='DECISIONS.md'…)
+  ⎿   M DECISIONS.md
+      M internal/content/ab.go
+      M internal/content/ab_test.go
+     … +18 lines (ctrl+o to expand)
+  ⎿  Updated DECISIONS.md +1
+      45  - **Model:** `claude-opus-5-5` (override with `ANTHROPIC_MODEL`
+          ).
+      46  - **Effort:** `low`, because the outputs are short and tightly
+          specified. Thinking is left at the model's adaptive default.
+      47  - **Refusals:** server-side `fallbacks: "default"` re-serves a
+          safety-classifier refusal on another model. A remaining `stop_r
+          eason: refusal` returns `502 llm_refused`, and `max_tokens` ret
+          urns its own `502 llm_truncated` ("shorten the brief"), not the
+           generic "could not be reached".
+      48 +- **Schema subset (found by the first live run, 2026-12-02):** 
+         +structured outputs reject `maxItems`, `uniqueItems` and a `minI
+         +tems` other than 0 or 1 on arrays (400 `invalid_request_error`)
+         +, so every two-channel A/B variant failed on real Claude while 
+         +the mock passed. The B schema now says only `minItems: 1` with 
+         +the element enum; "exactly one element per channel" is enforced
+         + by `content.ValidateB`, and a failure goes back to the model a
+         +s a repair. Rejected: one schema property per channel (a differ
+         +ent B shape for the UI and the database). Generic LLM errors ar
+         +e now logged with their cause, which is how this one was found.
+      49 
+      50  ### Refuse cross-site requests *(found in pre-PR review)*
+      51  - With no auth, any page the marketer visits could POST `text/p
+          lain` (no CORS preflight) and create, generate and approve a re
+          al send.
+  ⎿  (timeout 10m)
+
+⏺ Bash(git switch -q main && git branch --show-current && git status --short)
+  ⎿  main
+  ⎿  Updated DECISIONS.md -1
+  ⎿  Updated internal/content/ab.go +2 -2
+  ⎿  Updated internal/content/ab_test.go +1 -23
+  ⎿  Updated internal/httpapi/campaigns.go -2
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+⏺ The live Claude test found a real bug: A/B testing never worked with a real
+  key. The fix is in PR #91 and isn't merged yet, so main still has the bug.
+
+  The bug: the instructions the app sends Claude for the B version used three
+  settings Claude's API rejects (minItems: 2, maxItems, uniqueItems). The API
+  refused every A/B request on a campaign with both SMS and email. The mock
+  model never checks those settings, so all tests passed. The user only saw "the
+  model could not be reached", and nothing was logged.
+
+  The fix in #91:
+  - Those settings are removed. The app's own check already requires exactly one
+    changed element per channel, and asks Claude again if it gets that wrong.
+  - Unexpected Claude errors are now logged with their real cause. That log line
+    is how the second and third rejected settings showed up.
+  - A test fails if any of the three settings comes back. DECISIONS.md records
+    why.
+  - make test passes. GitHub CI is still down.
+
+  What the live run showed, on real claude-opus-5-5:
+  - TestClaudeLive: passes.
+  - Brief: German and English customers in İstanbul and Ankara with something in
+    their cart and no purchase in 30 days, 20% off, greet them by first name.
+  - Audience: a correct rule matching 134 people.
+  - Drafts: German and English, using {{first_name}}, valid on the first try.
+  - B version (with the fix): valid on the first try, testing a different SMS
+    text and email subject.
+  - Approve and send: 211 messages created, 211 sent.
+
+  Your running app on localhost:8080 already includes the fix (I rebuilt the API
+  container). I'm back on main.
+
+  Merge #91 before you send the app. Since CI is down, should I merge it now
+  without CI, as with #90? After that, the repo is still private, so I need your
+  yes to make it public.
+
+✻ Baked for 7m 7s · done 10:14 PM
+
+❯ Merge #91 and return back to main.                                            
+  ⎿  Read internal/content/ab.go (129 lines)
+  ⎿  Read internal/content/ab_test.go (137 lines)
+  ⎿  Read web/src/lib/theme.test.js (52 lines)
+  ⎿  Read web/src/views/CampaignsView.test.js (219 lines)
+  ⎿  Read web/src/views/LiveSendView.vue (196 lines)
+  ⎿  Skills restored (ponytail:ponytail-audit, claude-api, 
+     impeccable:impeccable, superpowers:finishing-a-development-branch, 
+     superpowers:test-driven-development, superpowers:executing-plans, 
+     superpowers:writing-plans, superpowers:brainstorming)
+  ⎿  108 skills available
+
+⏺ Bash(gh pr checks 91 2>&1 | awk '{print $1,$2}'; gh pr merge 91 --merge
+      --delete-branch 2>&1 | tail -1; gh pr view 91 --json state -q .state; git
+      switch -q main && g…)
+  ⎿  no checks
+     MERGED
+     d0f6d28 Merge pull request #91 from sadicelik/fix/variant-schema-min-i
+     … +3 lines (ctrl+o to expand)
+  ⎿  Updated DECISIONS.md +1
+  ⎿  Updated internal/content/ab.go +2 -2
+  ⎿  Updated internal/content/ab_test.go +23 -1
+  ⎿  Updated internal/httpapi/campaigns.go +2
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+  ⎿  (timeout 2m)
+
+⏺ #91 is merged without CI, since GitHub Actions is still down and you asked to
+  merge. You're on main at d0f6d28, the working tree is clean and main is the
+  only local branch.
+
+  make test passed on the branch before merging. Nothing has run on the merged
+  main itself. The A/B fix is merged, but the actual send wasn't re-run after
+  merging (the earlier live run used this fix in the rebuilt container).
+
+  Still open before sending: the repo is private, so the recruiter can't open it
+  yet. Making it public needs your yes. ai-sessions/ is still empty apart from
+  its README.
+
+✻ Cooked for 17s · done 10:16 PM
+
+❯ Make it public.                                                               
+
+⏺ Checking git history for secrets before switching visibility, since a public
+  repo can't be fully taken back:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ The repo is now public: https://github.com/sadicelik/smart-campaign-composer
+
+  Before switching, I scanned the full git history:
+  - No secrets: no API key, no .env, no recruiter mail and no local /Users/
+    paths.
+  - Your email isn't in history.
+  - One address is: every commit author is <author email>, and that is now
+    publicly visible.
+
+  Two things are still left: ai-sessions/ holds only its README, which README.md
+  links to, and the reply to the recruiter, which you send yourself.
+
+✻ Worked for 13s · done 10:19 PM
