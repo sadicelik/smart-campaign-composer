@@ -1,7 +1,7 @@
 // Light/dark theme: the system preference unless the user picked one (stored in localStorage).
 import { ref } from 'vue'
 
-const KEY = 'scc-theme'
+const KEY = 'scc-theme' // index.html's pre-paint script repeats this key and the fallback; theme.test.js checks they agree
 const THEMES = ['light', 'dark']
 
 function stored() {
