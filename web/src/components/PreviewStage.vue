@@ -38,18 +38,18 @@ defineProps({
 </template>
 
 <style scoped>
-/* Device surfaces, not cards: a device with the SMS thread, and a mail window on the sunken tone. */
+/* A light phone outline holding the SMS thread, and a mail window on the sunken tone. Tokens only, so dark follows. */
 figure { margin: 0; }
 p { margin: 0; }
 .avatar { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-weak); color: var(--accent-ink); font-size: 12px; font-weight: 600; }
-.device-wrap { display: grid; gap: 6px; justify-items: center; }
+.device-wrap { display: grid; gap: 8px; justify-items: center; }
 .device-wrap figcaption { color: var(--text-3); font: 12px var(--mono); }
-.device { width: 100%; max-width: 250px; background: #1E1C19; border-radius: 28px; padding: 7px; box-shadow: var(--sh1); }
-.screen { background: #F3F1ED; border-radius: 22px; min-height: 168px; padding: 12px 10px 16px; display: flex; flex-direction: column; gap: 10px; }
-:root[data-theme=dark] .screen { background: #2A2825; }
-.sender { display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--text-3); font-size: 11px; padding-bottom: 8px; border-bottom: 1px solid rgb(0 0 0 / .06); }
-.msg { align-self: flex-start; max-width: 90%; background: #fff; color: #1E1C19; padding: 8px 11px; border-radius: 16px 16px 16px 4px; font-size: 13px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
-:root[data-theme=dark] .msg { background: #33302C; color: var(--text); }
+.device { width: 100%; max-width: 200px; min-height: 360px; display: flex; flex-direction: column; background: var(--surface); border: 5px solid var(--line-2); border-radius: 30px; padding: 8px 10px 10px; }
+.device::before, .device::after { content: ''; flex: none; align-self: center; width: 44px; height: 4px; border-radius: 2px; background: var(--line-2); }
+.device::after { margin-top: auto; width: 64px; }
+.screen { display: flex; flex-direction: column; gap: 14px; padding: 12px 0 16px; }
+.sender { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text); font-size: 13px; font-weight: 600; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.msg { align-self: flex-start; max-width: 92%; background: var(--accent-weak); color: var(--text); padding: 9px 11px; border-radius: 14px 14px 14px 4px; font-size: 12.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .mailbox { background: var(--sunken); border-radius: var(--r2); padding: 14px 16px; display: grid; gap: 8px; align-content: start; }
 .mail-top { display: flex; gap: 10px; align-items: center; font-size: 13px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .mail-top b { display: block; font-weight: 600; }
