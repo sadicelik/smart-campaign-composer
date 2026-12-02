@@ -265,12 +265,13 @@ function write() {
       buf += d.text
       draft.value = partialContent(buf)
     },
-    done: async (d) => {
+    done: (d) => {
       closeStream()
       draft.value = d.content
       edited.value = false
       draftB.value = null // new drafts start without an A/B test
-      campaign.value = await api.get(campaign.value.id)
+      // The event carries everything that changed; no follow-up GET that could fail and leave us stuck (#64).
+      campaign.value = { ...campaign.value, content: d.content, content_b: null, version: d.version, errors: d.errors }
       stage.value = 'ready'
     },
     error: (d) => {
@@ -310,10 +311,10 @@ async function toggleAB(on) {
       buf += d.text
       draftB.value = partialB(buf)
     },
-    done: async (d) => {
+    done: (d) => {
       closeVariant()
       draftB.value = asB(d.content_b)
-      campaign.value = await api.get(campaign.value.id)
+      campaign.value = { ...campaign.value, content_b: d.content_b, version: d.version, errors: d.errors }
       abState.value = 'idle'
     },
     error: (d) => {
