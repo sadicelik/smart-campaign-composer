@@ -44,7 +44,7 @@ Each entry gives what was decided, the alternatives, and why. "Builder's call" m
 ### Model and settings (builder's call)
 - **Model:** `claude-opus-5-5` (override with `ANTHROPIC_MODEL`).
 - **Effort:** `low`, because the outputs are short and tightly specified. Thinking is left at the model's adaptive default.
-- **Refusals:** server-side `fallbacks: "default"` re-serves a safety-classifier refusal on another model. A remaining `stop_reason: refusal` returns `502 llm_refused`, and `max_tokens` is a distinct error.
+- **Refusals:** server-side `fallbacks: "default"` re-serves a safety-classifier refusal on another model. A remaining `stop_reason: refusal` returns `502 llm_refused`, and `max_tokens` returns its own `502 llm_truncated` ("shorten the brief"), not the generic "could not be reached".
 
 ### Refuse cross-site requests *(found in pre-PR review)*
 - With no auth, any page the marketer visits could POST `text/plain` (no CORS preflight) and create, generate and approve a real send.
