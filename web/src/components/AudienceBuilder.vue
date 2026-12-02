@@ -16,7 +16,8 @@ const EVENT_BASE = { cart_add: 'add to cart', purchase: 'purchase', product_view
 const MIN_AGE = 13, MAX_AGE = 120, MIN_DAYS = 1, MAX_DAYS = 365 // internal/audience/rule.go
 
 const draft = ref(clone(props.rule))
-watch(() => props.rule, (r) => (draft.value = clone(r)))
+// By content, not reference: every server reply is a new object, and unapplied edits must survive it (#65).
+watch(() => JSON.stringify(props.rule), () => (draft.value = clone(props.rule)))
 function clone(r) {
   return JSON.parse(JSON.stringify(r ?? { conditions: [], channels: [], unsupported: [] }))
 }
