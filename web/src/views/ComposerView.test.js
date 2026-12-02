@@ -604,6 +604,34 @@ describe('Composer A/B', () => {
     expect(w.get('[data-test=approve-total]').text()).toContain('A/B test, 50/50')
   })
 
+  it('is ready to edit when drafts finish, even if the network then fails (#64)', async () => {
+    api.create.mockResolvedValue(view())
+    api.get.mockRejectedValue(new Error('network down'))
+    const w = mount(Composer, { global: { provide: { [TOAST_KEY]: createToasts() }, stubs: { teleport: true } } })
+    await w.get('#brief').setValue('sample')
+    await w.findAll('button').find((b) => b.text() === 'Create campaign').trigger('click')
+    await flushPromises()
+    handlers.generate.done({ content: structuredClone(content), content_b: null, version: 3, errors: [] })
+    await flushPromises()
+    expect(w.get('#tr-sms').attributes('readonly')).toBeUndefined()
+    api.putContent.mockResolvedValue(view({ content, version: 4 }))
+    await w.get('#tr-sms').setValue('Yeni {{first_name}}')
+    vi.advanceTimersByTime(600)
+    await flushPromises()
+    expect(api.putContent.mock.calls[0][3]).toBe(3) // the version from the done event
+  })
+
+  it('leaves the B writing state when B finishes, even if the network then fails (#64)', async () => {
+    const w = await ready()
+    await toggle(w).trigger('click')
+    await flushPromises()
+    api.get.mockRejectedValue(new Error('network down'))
+    handlers.variant.done({ content_b: structuredClone(contentB), version: 5, errors: [] })
+    await flushPromises()
+    expect(w.text()).not.toContain('writing B')
+    expect(tab(w, 'B · tests SMS text and email subject')).toBeTruthy()
+  })
+
   it('a failed B turns the switch back off and says why', async () => {
     const w = await ready()
     await toggle(w).trigger('click')
