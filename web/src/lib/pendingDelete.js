@@ -6,17 +6,19 @@ import { api } from '../api.js'
 export const UNDO_MS = 6000
 
 const pending = reactive(new Map()) // token -> { ids, timer }
+// Deleted ids stay hidden for the session: a list loaded during the undo window still has their rows (#66).
+const gone = reactive(new Set())
 let seq = 0
 
-export const isPending = (id) => [...pending.values()].some((p) => p.ids.includes(id))
+export const isHidden = (id) => gone.has(id) || [...pending.values()].some((p) => p.ids.includes(id))
 
-// onDeleted lets the open list drop the rows the server removed; onKept brings back what it kept.
-export function schedule(ids, { onKept = () => {}, onDeleted = () => {} } = {}) {
+// onKept brings back what the server kept.
+export function schedule(ids, { onKept = () => {} } = {}) {
   const token = ++seq
   const timer = setTimeout(async () => {
     try {
       const { deleted = [], kept = [] } = await api.deleteCampaigns(ids)
-      if (deleted.length) onDeleted(deleted)
+      deleted.forEach((id) => gone.add(id))
       if (kept.length) onKept(kept)
     } catch {
       onKept(ids)

@@ -17,9 +17,8 @@ vi.mock('../api.js', () => ({
   },
 }))
 
-import { api } from '../api.js'
-import { TOAST_KEY, createToasts } from '../lib/toast.js'
-import CampaignsView from './CampaignsView.vue'
+// Fresh modules per test: pendingDelete keeps deleted ids for the session, and every test reuses ids 7-9.
+let api, TOAST_KEY, createToasts, CampaignsView
 
 let toasts
 // Renders TransitionGroup's tag with its children and no leave animation, so removed rows go at once.
@@ -31,7 +30,11 @@ const mountView = (props = {}) => {
 const rows = (w) => w.findAll('tbody tr')
 
 describe('CampaignsView', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    vi.resetModules()
+    ;({ api } = await import('../api.js'))
+    ;({ TOAST_KEY, createToasts } = await import('../lib/toast.js'))
+    ;({ default: CampaignsView } = await import('./CampaignsView.vue'))
     vi.useFakeTimers()
     vi.clearAllMocks()
   })
@@ -120,6 +123,19 @@ describe('CampaignsView', () => {
     w.unmount()
     await vi.advanceTimersByTimeAsync(6000)
     expect(api.deleteCampaigns).toHaveBeenCalledWith([9])
+  })
+
+  it('a list reopened during the undo window does not bring the deleted row back (#66)', async () => {
+    const first = mountView()
+    await flushPromises()
+    await first.get('[aria-label="Delete: Taslak"]').trigger('click')
+    first.unmount() // the user opens New campaign...
+    const again = mountView() // ...and comes back: the server still lists the draft
+    await flushPromises()
+    expect(rows(again)).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(6000)
+    await flushPromises()
+    expect(rows(again)).toHaveLength(2)
   })
 
   it('undo brings the row back and deletes nothing', async () => {
