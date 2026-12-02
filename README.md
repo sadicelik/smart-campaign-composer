@@ -98,6 +98,7 @@ web/               Vue 3 app (composer, dashboard, campaigns list)
 | PUT | `/api/campaigns/{id}/brief` `{brief, version}` | re-reads an edited brief into the same draft: new rule, old copy cleared; 409 if stale or not a draft, 422 if unsupported |
 | GET | `/api/campaigns/{id}/generate` | SSE: `delta {attempt, text}`, then `done {content, content_b: null, version, errors}` or `error`; new drafts have no A/B test |
 | GET | `/api/campaigns/{id}/variant` | SSE: Claude writes B from the saved copy (one element per channel); `delta`, then `done {content_b, version, errors}` or `error` |
+| PUT | `/api/campaigns/{id}/name` `{name, version}` | rename a draft (1-60 characters); Claude proposes the first name with the rule |
 | PUT | `/api/campaigns/{id}/content` `{content, content_b?, version}` | save edits (invalid edits are saved but block approval); omit `content_b` to send A only |
 | POST | `/api/campaigns/{id}/approve` `{version, send_at?}` | 202 `{created, status}`, with status `approved` or `scheduled`. Or 409 (stale or already approved), or 422 (invalid, empty audience, or `bad_send_at`: `send_at` must be 1 minute to 30 days ahead, RFC 3339) |
 | POST | `/api/campaigns/{id}/cancel` `{version}` | cancels a schedule and returns the campaign to draft; 409 `already_sending` once a message was picked up, or 409 `conflict` if it isn't scheduled or the version is stale |

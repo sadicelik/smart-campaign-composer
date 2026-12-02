@@ -49,15 +49,15 @@ func (s *Server) view(ctx context.Context, c store.Campaign) (campaignView, erro
 	return v, nil
 }
 
-// briefRule validates a brief and asks the model for its rule; false means the answer was written.
-func (s *Server) briefRule(w http.ResponseWriter, r *http.Request, brief *string) (audience.Rule, bool) {
+// briefRule validates a brief and asks the model for its rule and a proposed name; false means the answer was written.
+func (s *Server) briefRule(w http.ResponseWriter, r *http.Request, brief *string) (audience.Rule, string, bool) {
 	*brief = strings.TrimSpace(*brief)
 	if *brief == "" || utf8.RuneCountInString(*brief) > maxBrief {
 		fail(w, 400, "bad_brief", fmt.Sprintf("brief must be 1-%d characters", maxBrief), nil)
-		return audience.Rule{}, false
+		return audience.Rule{}, "", false
 	}
-	rule, err := s.Gen.Rule(r.Context(), *brief)
-	return rule, !s.llmFailed(w, "rule", err)
+	rule, name, err := s.Gen.Rule(r.Context(), *brief)
+	return rule, name, !s.llmFailed(w, "rule", err)
 }
 
 func (s *Server) createCampaign(w http.ResponseWriter, r *http.Request) {
@@ -65,11 +65,11 @@ func (s *Server) createCampaign(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &in) {
 		return
 	}
-	rule, ok := s.briefRule(w, r, &in.Brief)
+	rule, name, ok := s.briefRule(w, r, &in.Brief)
 	if !ok {
 		return
 	}
-	id, _, err := store.CreateCampaign(r.Context(), s.DB, in.Brief, rule)
+	id, _, err := store.CreateCampaign(r.Context(), s.DB, name, in.Brief, rule)
 	if err != nil {
 		internal(w, err)
 		return
@@ -140,6 +140,7 @@ func (s *Server) listCampaigns(w http.ResponseWriter, r *http.Request) {
 	}
 	type item struct {
 		ID        int64          `json:"id"`
+		Name      string         `json:"name"`
 		Brief     string         `json:"brief"`
 		Status    string         `json:"status"`
 		CreatedAt time.Time      `json:"created_at"`
@@ -153,7 +154,7 @@ func (s *Server) listCampaigns(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]item, 0, len(cs))
 	for _, c := range cs {
-		out = append(out, item{c.ID, c.Brief, c.Status, c.CreatedAt, totals[c.ID], c.Rule.Channels})
+		out = append(out, item{c.ID, c.Name, c.Brief, c.Status, c.CreatedAt, totals[c.ID], c.Rule.Channels})
 	}
 	writeJSON(w, 200, out)
 }
@@ -275,6 +276,30 @@ func (s *Server) cancel(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// putName renames a draft.
+func (s *Server) putName(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	var in struct {
+		Name    string
+		Version int
+	}
+	if !ok || !readJSON(w, r, &in) {
+		return
+	}
+	if !validName(in.Name) {
+		fail(w, 400, "bad_name", fmt.Sprintf("name must be 1-%d characters on one line", maxName), nil)
+		return
+	}
+	if _, err := store.SetName(r.Context(), s.DB, id, in.Version, strings.TrimSpace(in.Name)); errors.Is(err, store.ErrStale) {
+		fail(w, 409, "conflict", "campaign changed or is no longer a draft; reload", nil)
+		return
+	} else if err != nil {
+		internal(w, err)
+		return
+	}
+	s.respond(w, r.Context(), 200, id, nil)
+}
+
 // putBrief re-reads an edited brief into the same draft campaign.
 func (s *Server) putBrief(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
@@ -285,11 +310,11 @@ func (s *Server) putBrief(w http.ResponseWriter, r *http.Request) {
 	if !ok || !readJSON(w, r, &in) {
 		return
 	}
-	rule, ok := s.briefRule(w, r, &in.Brief)
+	rule, name, ok := s.briefRule(w, r, &in.Brief)
 	if !ok {
 		return
 	}
-	if _, err := store.SetBrief(r.Context(), s.DB, id, in.Version, in.Brief, rule); errors.Is(err, store.ErrStale) {
+	if _, err := store.SetBrief(r.Context(), s.DB, id, in.Version, in.Brief, rule, name); errors.Is(err, store.ErrStale) {
 		fail(w, 409, "conflict", "campaign changed or is no longer a draft; reload", nil)
 		return
 	} else if err != nil {

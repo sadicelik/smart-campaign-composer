@@ -1,5 +1,6 @@
 // Small helpers shared by the campaign views.
-export const nameOf = (brief) => (brief || '').split('\n')[0].trim() || 'Untitled campaign'
+// A campaign's name, or the brief's first line for campaigns made before names.
+export const nameOf = (c) => c?.name?.trim() || (c?.brief || '').split('\n')[0].trim() || 'Untitled campaign'
 export const deletable = (c) => c.status === 'draft' || c.status === 'done'
 export const finishedCount = (t) => (t?.sent ?? 0) + (t?.failed ?? 0) + (t?.skipped ?? 0)
 export const totalCount = (t) => Object.values(t ?? {}).reduce((a, b) => a + b, 0)

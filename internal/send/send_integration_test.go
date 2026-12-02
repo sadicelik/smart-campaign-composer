@@ -41,7 +41,7 @@ func draftCampaign(t *testing.T, db *pgxpool.Pool, n int, channels ...string) (i
 		channels = []string{"sms", "email"}
 	}
 	r := audience.Rule{Channels: channels}
-	id, version, err := store.CreateCampaign(ctx, db, "test brief", r)
+	id, version, err := store.CreateCampaign(ctx, db, "", "test brief", r)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,7 +196,7 @@ func TestApproveRejectsInvalidContentAndEmptyAudience(t *testing.T) {
 	}
 
 	empty := audience.Rule{Conditions: []audience.Condition{{Field: "city", Op: "eq", Value: json.RawMessage(`"Atlantis"`)}}, Channels: []string{"sms"}}
-	id2, v2, err := store.CreateCampaign(ctx, db, "nobody", empty)
+	id2, v2, err := store.CreateCampaign(ctx, db, "", "nobody", empty)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -495,7 +495,7 @@ func TestCancelRacingClaimNeverErrors(t *testing.T) {
 	}
 	for round := range 15 {
 		r := audience.Rule{Channels: []string{"sms"}}
-		id, v, err := store.CreateCampaign(ctx, db, "race", r)
+		id, v, err := store.CreateCampaign(ctx, db, "", "race", r)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -674,7 +674,7 @@ func TestClickCursorResetsWhenProviderRestarts(t *testing.T) {
 	if _, err := http.Post(h.mock.URL+"/reset", "", nil); err != nil {
 		t.Fatal(err)
 	}
-	id2, v2, err := store.CreateCampaign(ctx, db, "second", audience.Rule{Channels: []string{"sms"}, Conditions: []audience.Condition{{Field: "city", Op: "eq", Value: json.RawMessage(`"İzmir"`)}}})
+	id2, v2, err := store.CreateCampaign(ctx, db, "", "second", audience.Rule{Channels: []string{"sms"}, Conditions: []audience.Condition{{Field: "city", Op: "eq", Value: json.RawMessage(`"İzmir"`)}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -699,7 +699,7 @@ func TestClickCursorResetsWhenProviderRestarts(t *testing.T) {
 	if _, err := http.Post(h.mock.URL+"/reset", "", nil); err != nil {
 		t.Fatal(err)
 	}
-	id3, v3, err := store.CreateCampaign(ctx, db, "third", audience.Rule{Channels: []string{"sms"}})
+	id3, v3, err := store.CreateCampaign(ctx, db, "", "third", audience.Rule{Channels: []string{"sms"}})
 	if err != nil {
 		t.Fatal(err)
 	}

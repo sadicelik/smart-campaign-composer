@@ -13,6 +13,7 @@ import UiModal from '../components/ui/UiModal.vue'
 import UiSkeleton from '../components/ui/UiSkeleton.vue'
 import UiSwitch from '../components/ui/UiSwitch.vue'
 import { useToast } from '../lib/toast.js'
+import { nameOf } from '../lib/campaign.js'
 
 const props = defineProps({
   id: Number, // set when reopening a saved draft
@@ -70,10 +71,13 @@ const step = ref('brief')
 const canGo = (s) => s === 'brief' || !!campaign.value
 const next = computed(() => STEPS[STEPS.indexOf(step.value) + 1])
 const stepbar = ref(null)
+// Steps the marketer has opened. A step gets its tick only once seen, not merely because it validates.
+const visited = reactive(new Set(['brief']))
 function go(s) {
   if (!canGo(s) || s === step.value) return
   if (step.value === 'approve') cancelConfirm()
   step.value = s
+  visited.add(s)
   stepbar.value?.$el?.scrollIntoView?.({ block: 'nearest' }) // a long step left the bar off screen
 }
 
@@ -99,6 +103,7 @@ onMounted(async () => {
     stage.value = campaign.value.content ? 'ready' : 'idle'
     edited.value = !!campaign.value.content
     step.value = 'drafts' // a reopened draft is reopened to edit its copy
+    visited.add('drafts')
   } catch (e) {
     notFound.value = e.status === 404
     problem.value = notFound.value ? `Campaign ${props.id} doesn't exist. It may have been deleted.` : e.message
@@ -172,9 +177,28 @@ const consentRows = computed(() => {
 })
 const stepsDone = computed(() => ({
   brief: !!campaign.value,
-  audience: !!campaign.value && total.value > 0 && !campaign.value.rule.unsupported?.length,
-  drafts: draftsReady.value,
+  audience: visited.has('audience') && !!campaign.value && total.value > 0 && !campaign.value.rule.unsupported?.length,
+  drafts: visited.has('drafts') && draftsReady.value,
 }))
+
+// The campaign name, edited in the summary and saved in the same queue as the copy.
+const nameDraft = ref('')
+const nameError = ref('')
+watch(() => campaign.value?.name, (v) => (nameDraft.value = v ?? ''), { immediate: true })
+function saveName() {
+  const v = nameDraft.value.trim()
+  nameError.value = ''
+  if (!v) return (nameError.value = 'Give the campaign a name.')
+  if (v === campaign.value.name) return
+  saveChain = saveChain.then(async () => {
+    try {
+      campaign.value = await api.putName(campaign.value.id, v, campaign.value.version)
+    } catch (e) {
+      nameError.value = e.status === 409 ? 'This campaign was changed elsewhere. Reload the page.' : e.message
+    }
+  })
+  return saveChain
+}
 
 function dropB() {
   closeVariant()
@@ -375,12 +399,33 @@ async function save() {
 
 const n = (x) => x.toLocaleString('en-US')
 const messages = (x) => `${n(x)} message${x === 1 ? '' : 's'}`
-const approveLabel = computed(() => {
-  if (mode.value === 'schedule') return `Schedule ${messages(total.value)}${sendAt.value ? ' for ' + formatIstanbul(sendAt.value) : ''}`
-  return draftB.value ? `Send A/B test: ${messages(total.value)}` : `Approve and send ${messages(total.value)}`
-})
+// The first click only opens the confirm; the second sends. Only the second says "send".
+const approveLabel = computed(() => (mode.value === 'schedule' ? 'Review and schedule…' : 'Review and approve…'))
 const confirmLabel = computed(() =>
-  mode.value === 'schedule' ? `Confirm: s${approveLabel.value.slice(1)}` : `Confirm: send ${messages(total.value)}`,
+  mode.value === 'schedule'
+    ? `Confirm: schedule ${messages(total.value)}${sendAt.value ? ' for ' + formatIstanbul(sendAt.value) : ''}`
+    : `Confirm: send ${messages(total.value)}`,
+)
+// What the total is made of: "11 messages: 5 SMS + 6 emails to 10 people".
+const approveTotal = computed(() => {
+  const c = campaign.value?.counts
+  if (!c) return ''
+  const parts = [channels.value.includes('sms') && `${n(c.sms)} SMS`, channels.value.includes('email') && `${n(c.email)} email${c.email === 1 ? '' : 's'}`]
+  return `${messages(total.value)}: ${parts.filter(Boolean).join(' + ')} to ${n(c.total)} ${c.total === 1 ? 'person' : 'people'}${draftB.value ? ' · A/B test, 50/50' : ''}`
+})
+// The words people read, per language and version, filled in for the preview person.
+const proof = computed(() =>
+  languages.value.map((l) => {
+    const rows = []
+    const add = (label, ch, f) => {
+      const a = render(draft.value?.[l]?.[ch]?.[f] ?? '', preview)
+      const b = draftB.value?.varies?.includes(elementOf(ch, f)) ? render(draftB.value.content?.[l]?.[ch]?.[f] ?? '', preview) : null
+      rows.push({ label, a, b })
+    }
+    if (channels.value.includes('sms')) add('SMS', 'sms', 'body')
+    if (channels.value.includes('email')) add('Email subject', 'email', 'subject')
+    return { l, name: langName[l] ?? l, rows }
+  }),
 )
 // One line with everything the approve commits to: channels, variant, languages, time.
 // Billed SMS parts per message, estimated with the longest real name and city filled in.
@@ -552,7 +597,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
   <div>
     <div class="page-h">
       <div>
-        <h1>{{ campaign ? (brief.split('\n')[0] || 'Draft') : 'New campaign' }}</h1>
+        <h1>{{ campaign ? nameOf(campaign) : 'New campaign' }}</h1>
         <p>{{ campaign ? `Draft No. ${campaign.id}` : 'Write the intent; Claude proposes the audience and the copy, you decide.' }}</p>
       </div>
     </div>
@@ -756,12 +801,21 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 
         <div v-show="step === 'approve'" class="comp-main" data-step="approve">
           <template v-if="campaign">
-            <UiCard title="What you are approving">
-              <dl class="recap-n">
-                <div><dt>People</dt><dd class="num">{{ n(campaign.counts.total) }}</dd></div>
-                <div><dt>SMS</dt><dd class="num">{{ channels.includes('sms') ? n(campaign.counts.sms) : '—' }}</dd></div>
-                <div><dt>Email</dt><dd class="num">{{ channels.includes('email') ? n(campaign.counts.email) : '—' }}</dd></div>
-              </dl>
+            <UiCard title="What people will read" :sub="`As ${preview.first_name} from ${preview.city} receives it. Change the preview person in Drafts.`">
+              <div class="proof" data-test="approve-proof">
+                <section v-for="p in proof" :key="p.l" class="proof-lang">
+                  <h3 class="sec-t">{{ p.name }}</h3>
+                  <dl>
+                    <div v-for="r in p.rows" :key="r.label" class="proof-row">
+                      <dt>{{ r.label }}</dt>
+                      <dd>
+                        <p class="proof-msg"><span v-if="r.b !== null" class="ab-tag">A</span>{{ r.a || '—' }}</p>
+                        <p v-if="r.b !== null" class="proof-msg"><span class="ab-tag">B</span>{{ r.b || '—' }}</p>
+                      </dd>
+                    </div>
+                  </dl>
+                </section>
+              </div>
               <div class="chips recap-chips">
                 <span v-for="d in campaign.description ?? []" :key="d" class="chip">{{ d }}</span>
                 <span v-if="languages.length" class="chip">{{ languages.map((l) => langName[l] ?? l).join(', ') }}</span>
@@ -785,10 +839,16 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
         </div>
       </div>
 
-      <aside class="summary" aria-label="Summary" data-test="summary">
+      <aside class="summary" :class="{ armed: confirming }" aria-label="Summary" data-test="summary">
         <section class="card">
           <header class="card-h"><div><h2 class="card-t">Summary</h2><p class="card-s">What this send commits to</p></div></header>
           <div class="card-b">
+            <div v-if="campaign" class="field name-f" :class="{ err: !!nameError }">
+              <div class="field-l"><label for="camp-name">Campaign name</label></div>
+              <input id="camp-name" v-model="nameDraft" class="input sm" maxlength="60" :aria-invalid="!!nameError"
+                @change="saveName" @keydown.enter.prevent="$event.target.blur()" />
+              <p v-if="nameError" class="field-e" role="alert">{{ nameError }}</p>
+            </div>
             <p v-if="campaign" class="sr" data-test="recap">{{ messages(total) }}: {{ recap }}</p>
             <dl aria-hidden="true">
               <div class="sum-row"><dt>People</dt><dd class="num">{{ campaign ? n(campaign.counts.total) : '—' }}</dd></div>
@@ -826,6 +886,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
                     {{ confirming ? confirmLabel : approveLabel }}
                   </button>
                   <button v-if="confirming" type="button" class="btn btn-s" @click="cancelConfirm">Back</button>
+                  <p class="total num" data-test="approve-total">{{ approveTotal }}</p>
                 </div>
               </template>
               <button v-show="step !== 'approve'" type="button" class="btn btn-p" data-test="next" :disabled="!canGo(next)" @click="go(next)">
@@ -890,9 +951,22 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 .writing { margin-left: auto; color: var(--accent-ink); font: 12.5px var(--mono); }
 .drafts { display: flex; flex-direction: column; gap: var(--s4); }
 .see:focus, .write:focus { outline: none; }
-.recap-n { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); margin: 0; }
-.recap-n dt { font-size: 12.5px; color: var(--text-3); }
-.recap-n dd { margin: 2px 0 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+.proof { display: grid; gap: var(--s4); }
+.proof-lang dl { margin: 0; display: grid; gap: var(--s3); }
+.proof-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: var(--s3); }
+.proof-row dt { font-size: 12.5px; color: var(--text-3); padding-top: 9px; }
+.proof-row dd { margin: 0; display: grid; gap: 6px; }
+.proof-msg { margin: 0; padding: 8px 12px; border-radius: var(--r1); background: var(--sunken); font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; display: flex; gap: 8px; align-items: baseline; }
+.ab-tag { flex: none; font: 600 11px var(--mono); color: var(--accent-ink); background: var(--accent-weak); border-radius: 4px; padding: 1px 5px; }
+.total { margin: 0; font-size: 12.5px; color: var(--text-2); text-align: center; }
+.name-f { margin-bottom: var(--s3); }
+/* Armed: the whole summary becomes the slip being signed, so the second click is a deliberate act. */
+.summary > .card { transition: box-shadow .2s ease-out, border-color .2s ease-out; }
+.summary.armed > .card { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring), var(--shpop); }
+.summary.armed .who { animation: who-in .22s ease-out; }
+@keyframes who-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (max-width: 600px) { .proof-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } .proof-row dt { padding-top: 0; } }
+@media (prefers-reduced-motion: reduce) { .summary.armed .who { animation: none; } .summary > .card { transition: none; } }
 .recap-chips { margin-top: var(--s4); }
 .verdict-ok { display: flex; gap: 8px; align-items: flex-start; margin: var(--s4) 0 0; padding: 10px 12px; border-radius: var(--r1); background: var(--ok-bg); color: var(--ok); font-size: 13.5px; }
 .verdict-ok svg { flex: none; margin-top: 2px; }
@@ -916,6 +990,5 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
   .how { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .how dd { margin-bottom: 8px; }
 }
-@media (max-width: 600px) { .recap-n dd { font-size: 18px; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
 </style>

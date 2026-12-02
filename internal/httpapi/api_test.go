@@ -159,7 +159,7 @@ func TestCampaignFlow(t *testing.T) {
 }
 
 func TestUnsupportedBrief(t *testing.T) {
-	srv := newServer(t, llm.NewFake(llm.Reply{Text: `{"conditions":[],"channels":["sms"],"unsupported":["ayakkabı seven"]}`}))
+	srv := newServer(t, llm.NewFake(llm.Reply{Text: `{"conditions":[],"channels":["sms"],"unsupported":["ayakkabı seven"],"name":"Test"}`}))
 	code, out := do(t, "POST", srv.URL+"/api/campaigns", map[string]any{"brief": "ayakkabı seven kullanıcılar"})
 	if code != 422 || out["error"] != "unsupported" || out["details"].([]any)[0] != "ayakkabı seven" {
 		t.Fatalf("%d %v", code, out)
@@ -227,7 +227,7 @@ func hasPath(errs any, path string) bool {
 func itoa(n int) string { b, _ := json.Marshal(n); return string(b) }
 
 func TestGenerateErrorsArriveAsSSE(t *testing.T) {
-	srv := newServer(t, llm.NewFake(llm.Reply{Text: `{"conditions":[{"field":"city","op":"eq","value":"Atlantis"}],"channels":["sms"],"unsupported":[]}`}))
+	srv := newServer(t, llm.NewFake(llm.Reply{Text: `{"conditions":[{"field":"city","op":"eq","value":"Atlantis"}],"channels":["sms"],"unsupported":[],"name":"Test"}`}))
 	_, c := do(t, "POST", srv.URL+"/api/campaigns", map[string]any{"brief": "Atlantis"})
 	names, data := sse(t, srv.URL+"/api/campaigns/"+itoa(num(c["id"]))+"/generate", "done")
 	if len(names) != 1 || names[0] != "error" || data[0]["error"] != "empty_audience" {
@@ -414,7 +414,7 @@ func TestUpdateBriefUnsupportedLeavesCampaignAlone(t *testing.T) {
 	srv := newServer(t, fake)
 	idURL, v := readyCampaign(t, srv)
 	_, before := do(t, "GET", idURL, nil)
-	fake.Script(llm.Reply{Text: `{"conditions":[],"channels":["sms"],"unsupported":["ayakkabı seven"]}`})
+	fake.Script(llm.Reply{Text: `{"conditions":[],"channels":["sms"],"unsupported":["ayakkabı seven"],"name":"Test"}`})
 	code, out := do(t, "PUT", idURL+"/brief", map[string]any{"brief": "ayakkabı seven kullanıcılar", "version": v})
 	if code != 422 || out["error"] != "unsupported" {
 		t.Fatalf("unsupported: %d %v", code, out)

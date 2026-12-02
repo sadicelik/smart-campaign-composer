@@ -29,7 +29,7 @@ const detail = ref(null)
 async function load() {
   state.value = 'loading'
   try {
-    rows.value = (await api.list()).map((c) => ({ ...c, name: nameOf(c.brief) }))
+    rows.value = (await api.list()).map((c) => ({ ...c, name: nameOf(c) }))
     state.value = 'ready'
   } catch (e) {
     error.value = e.message
@@ -177,7 +177,7 @@ const close = () => (location.hash = '#/campaigns')
       </table>
     </UiCard>
 
-    <UiDrawer :open="!!id && !!detail" :title="openRow?.name ?? (detail ? nameOf(detail.brief) : '')" @close="close">
+    <UiDrawer :open="!!id && !!detail" :title="openRow?.name ?? (detail ? nameOf(detail) : '')" @close="close">
       <template #kicker><div class="cmeta" style="margin: 0 0 6px"><StatusBadge v-if="detail" :status="detail.status" /><span class="mono">No. {{ id }}</span></div></template>
       <CampaignDetail v-if="detail" :c="detail" />
       <template v-if="detail" #foot>

@@ -153,10 +153,10 @@ func PutSettings(ctx context.Context, db *pgxpool.Pool, s Settings) (Settings, e
 		s.WorkspaceName, s.SMSSender, s.EmailFromName, s.EmailFromAddress))
 }
 
-// DuplicateCampaign copies brief, rule and both contents into a new draft. No LLM call.
+// DuplicateCampaign copies name, brief, rule and both contents into a new draft. No LLM call.
 func DuplicateCampaign(ctx context.Context, db *pgxpool.Pool, id int64) (int64, error) {
 	var nid int64
-	err := db.QueryRow(ctx, `INSERT INTO campaigns (brief, rule, content, content_b)
-		SELECT brief, rule, content, content_b FROM campaigns WHERE id=$1 RETURNING id`, id).Scan(&nid)
+	err := db.QueryRow(ctx, `INSERT INTO campaigns (name, brief, rule, content, content_b)
+		SELECT name, brief, rule, content, content_b FROM campaigns WHERE id=$1 RETURNING id`, id).Scan(&nid)
 	return nid, notFound(err)
 }

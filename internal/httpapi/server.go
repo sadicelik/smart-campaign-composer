@@ -38,6 +38,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/campaigns/{id}", s.getCampaign)
 	mux.HandleFunc("PUT /api/campaigns/{id}/rule", s.putRule)
 	mux.HandleFunc("PUT /api/campaigns/{id}/brief", s.putBrief)
+	mux.HandleFunc("PUT /api/campaigns/{id}/name", s.putName)
 	mux.HandleFunc("GET /api/campaigns/{id}/generate", s.generate)
 	mux.HandleFunc("GET /api/campaigns/{id}/variant", s.variant)
 	mux.HandleFunc("PUT /api/campaigns/{id}/content", s.putContent)

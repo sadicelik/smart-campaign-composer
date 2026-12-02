@@ -49,6 +49,16 @@ describe('CampaignsView', () => {
     expect(rows(w)[1].text()).toContain('Sending')
   })
 
+  it('shows the campaign name, falling back to the brief for older campaigns', async () => {
+    api.list.mockResolvedValueOnce([
+      { id: 1, name: 'Yaz kampanyası', brief: 'Uzun bir brief', status: 'draft', created_at: '2026-11-27T10:00:00Z', totals: {}, channels: ['sms'] },
+      { id: 2, name: '', brief: 'Eski brief\nikinci satır', status: 'draft', created_at: '2026-11-27T10:00:00Z', totals: {}, channels: ['sms'] },
+    ])
+    const w = mountView()
+    await flushPromises()
+    expect(rows(w).map((r) => r.get('.cname').text())).toEqual(['Yaz kampanyası', 'Eski brief'])
+  })
+
   it('uses the first line of the brief as the name, with a progress bar per row', async () => {
     const w = mountView()
     await flushPromises()

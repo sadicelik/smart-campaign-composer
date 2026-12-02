@@ -14,7 +14,7 @@ const view = (over = {}) => ({
 
 vi.mock('../api.js', () => ({
   api: {
-    create: vi.fn(), get: vi.fn(), countRule: vi.fn(async () => ({ total: 0, sms: 0, email: 0, sample: [] })), putContent: vi.fn(), putRule: vi.fn(), approve: vi.fn(), cancel: vi.fn(), putBrief: vi.fn(),
+    create: vi.fn(), get: vi.fn(), putName: vi.fn(), countRule: vi.fn(async () => ({ total: 0, sms: 0, email: 0, sample: [] })), putContent: vi.fn(), putRule: vi.fn(), approve: vi.fn(), cancel: vi.fn(), putBrief: vi.fn(),
     segments: { list: vi.fn(async () => []), create: vi.fn() },
     templates: { list: vi.fn(async () => []) },
   },
@@ -24,7 +24,7 @@ import { api } from '../api.js'
 import Composer from './ComposerView.vue'
 import { TOAST_KEY, createToasts } from '../lib/toast.js'
 
-const approveButton = (w) => w.findAll('button').find((b) => b.text().startsWith('Approve and send'))
+const approveButton = (w) => w.findAll('button').find((b) => b.text().startsWith('Review and approve'))
 
 let toasts
 async function ready(over = {}) {
@@ -148,11 +148,11 @@ describe('Composer', () => {
     const at = new Date(Date.now() + 2 * 3600e3)
     const local = new Date(at.getTime() + 3 * 3600e3).toISOString().slice(0, 16) // Istanbul wall time
     await w.get('#send-at').setValue(local)
-    const button = approveButton(w) ?? w.findAll('button').find((b) => b.text().startsWith('Schedule'))
-    expect(button.text()).toMatch(/^Schedule 11 messages for \d+ \w+ \d\d:\d\d$/)
+    const button = w.findAll('button').find((b) => b.text().startsWith('Review and schedule'))
     expect(button.attributes('disabled')).toBeUndefined()
     api.approve.mockResolvedValue({ created: 11, status: 'scheduled' })
     await button.trigger('click') // arms
+    expect(button.text()).toMatch(/^Confirm: schedule 11 messages for \d+ \w+ \d\d:\d\d$/)
     vi.advanceTimersByTime(500)
     await button.trigger('click') // confirms
     await flushPromises()
@@ -164,7 +164,7 @@ describe('Composer', () => {
     await w.get('input[value=schedule]').setValue(true)
     const soon = new Date(Date.now() + 10e3 + 3 * 3600e3).toISOString().slice(0, 16)
     await w.get('#send-at').setValue(soon)
-    const button = w.findAll('button').find((b) => b.text().startsWith('Schedule'))
+    const button = w.findAll('button').find((b) => b.text().startsWith('Review and schedule'))
     expect(button.attributes('disabled')).toBeDefined()
     expect(w.text()).toContain('Pick a time between 1 minute and 30 days from now.')
   })
@@ -347,10 +347,69 @@ describe('Composer steps', () => {
 
   it('shows Drafts done only when approve could proceed', async () => {
     const w = await ready()
+    await w.get('[data-test=next]').trigger('click')
+    await w.get('[data-test=next]').trigger('click')
+    await w.get('[data-test=next]').trigger('click') // Brief -> Audience -> Drafts -> Approve
     const drafts = () => w.findAll('ol.steps li')[2]
     expect(drafts().classes()).toContain('done')
     await w.get('#tr-subject').setValue('') // invalid and unsaved
     expect(drafts().classes()).not.toContain('done')
+  })
+})
+
+describe('Composer review', () => {
+  it('ticks a step only after the marketer has opened it', async () => {
+    const w = await ready()
+    const li = (i) => w.findAll('ol.steps li')[i]
+    expect(li(1).classes()).not.toContain('done') // valid, but nobody has looked yet
+    expect(li(2).classes()).not.toContain('done')
+    await w.findAll('ol.steps button')[1].trigger('click')
+    await w.findAll('ol.steps button')[2].trigger('click')
+    expect(li(1).classes()).toContain('done')
+    expect(li(2).classes()).not.toContain('done') // on screen now: its number, not a tick
+  })
+
+  it('shows the words people will read on the Approve step, and what the total adds up to', async () => {
+    const w = await ready()
+    const proof = w.get('[data-test=approve-proof]')
+    expect(proof.text()).toContain('Merhaba Ayşe') // SMS, filled in for the preview person
+    expect(proof.text()).toContain('Sepet') // email subject
+    expect(w.get('[data-test=approve-total]').text()).toBe('11 messages: 5 SMS + 6 emails to 10 people')
+  })
+
+  it('arms with "Review and approve…" and sends only on "Confirm"', async () => {
+    const w = await ready()
+    expect(approveButton(w).text()).toBe('Review and approve…')
+    await approveButton(w).trigger('click')
+    expect(w.findAll('button').some((b) => /^Confirm: send 11 messages$/.test(b.text()))).toBe(true)
+    expect(w.get('[data-test=summary]').classes()).toContain('armed')
+  })
+})
+
+describe('Composer name', () => {
+  it("titles the draft with Claude's name and renames it from the summary", async () => {
+    const w = await ready({ name: 'Sepet hatırlatma · İstanbul' })
+    expect(w.get('h1').text()).toBe('Sepet hatırlatma · İstanbul')
+    api.putName.mockResolvedValue(view({ content, name: 'Yaz kampanyası', version: 4 }))
+    await w.get('#camp-name').setValue('Yaz kampanyası')
+    await w.get('#camp-name').trigger('change')
+    await flushPromises()
+    expect(api.putName).toHaveBeenCalledWith(7, 'Yaz kampanyası', 3)
+    expect(w.get('h1').text()).toBe('Yaz kampanyası')
+  })
+
+  it('refuses a blank name and keeps the saved one', async () => {
+    const w = await ready({ name: 'Sepet' })
+    await w.get('#camp-name').setValue('  ')
+    await w.get('#camp-name').trigger('change')
+    await flushPromises()
+    expect(api.putName).not.toHaveBeenCalled()
+    expect(w.text()).toContain('Give the campaign a name.')
+  })
+
+  it("falls back to the brief's first line for campaigns made before names", async () => {
+    const w = await ready({ name: '' })
+    expect(w.get('h1').text()).toBe('b')
   })
 })
 
@@ -518,7 +577,7 @@ describe('Composer A/B', () => {
     handlers.variant.done({ content_b: structuredClone(contentB), version: 5, errors: [] })
     await flushPromises()
     expect(tab(w, 'B · tests SMS text and email subject').attributes('aria-selected')).toBe('true')
-    expect(w.findAll('button').some((b) => b.text().startsWith('Send A/B test:'))).toBe(true)
+    expect(w.get('[data-test=approve-total]').text()).toContain('A/B test, 50/50')
   })
 
   it('a failed B turns the switch back off and says why', async () => {

@@ -73,7 +73,7 @@ func chunks(s string, n int) func(func(string) bool) {
 	}
 }
 
-const cannedRule = `{"conditions":[{"field":"city","op":"eq","value":"İstanbul"},{"event":"cart_add","op":"did","within_days":30},{"event":"purchase","op":"did_not","within_days":30}],"channels":["sms","email"],"unsupported":[]}`
+const cannedRule = `{"conditions":[{"field":"city","op":"eq","value":"İstanbul"},{"event":"cart_add","op":"did","within_days":30},{"event":"purchase","op":"did_not","within_days":30}],"channels":["sms","email"],"unsupported":[],"name":"Sepet hatırlatma · İstanbul"}`
 
 var cannedVariants = map[string]any{
 	"tr": map[string]any{

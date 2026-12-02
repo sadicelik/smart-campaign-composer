@@ -20,7 +20,7 @@ func TestClaudeLive(t *testing.T) {
 		model = "claude-opus-5-5"
 	}
 	g := Generator{LLM: llm.NewClaude(key, model, "")}
-	r, err := g.Rule(context.Background(), brief)
+	r, _, err := g.Rule(context.Background(), brief)
 	if err != nil {
 		t.Fatal(err)
 	}

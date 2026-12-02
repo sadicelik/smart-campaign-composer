@@ -17,6 +17,7 @@ var ErrStale = errors.New("store: campaign changed or is no longer a draft")
 
 type Campaign struct {
 	ID         int64           `json:"id"`
+	Name       string          `json:"name"` // "" on campaigns made before names
 	Brief      string          `json:"brief"`
 	Rule       audience.Rule   `json:"rule"`
 	Content    content.Content `json:"content"`
@@ -29,18 +30,18 @@ type Campaign struct {
 	Sender     *Sender         `json:"sender"` // set at approve; nil on drafts
 }
 
-func CreateCampaign(ctx context.Context, db *pgxpool.Pool, brief string, r audience.Rule) (id int64, version int, err error) {
+func CreateCampaign(ctx context.Context, db *pgxpool.Pool, name, brief string, r audience.Rule) (id int64, version int, err error) {
 	rule, _ := json.Marshal(r)
-	err = db.QueryRow(ctx, `INSERT INTO campaigns (brief, rule) VALUES ($1, $2) RETURNING id, version`, brief, rule).Scan(&id, &version)
+	err = db.QueryRow(ctx, `INSERT INTO campaigns (name, brief, rule) VALUES ($1, $2, $3) RETURNING id, version`, name, brief, rule).Scan(&id, &version)
 	return id, version, err
 }
 
 func GetCampaign(ctx context.Context, db *pgxpool.Pool, id int64) (Campaign, error) {
-	return scanCampaign(db.QueryRow(ctx, `SELECT id, brief, rule, content, content_b, status, version, approved_at, send_at, created_at, sender FROM campaigns WHERE id=$1`, id))
+	return scanCampaign(db.QueryRow(ctx, `SELECT id, name, brief, rule, content, content_b, status, version, approved_at, send_at, created_at, sender FROM campaigns WHERE id=$1`, id))
 }
 
 func ListCampaigns(ctx context.Context, db *pgxpool.Pool) ([]Campaign, error) {
-	rows, err := db.Query(ctx, `SELECT id, brief, rule, content, content_b, status, version, approved_at, send_at, created_at, sender FROM campaigns ORDER BY id DESC LIMIT 100`)
+	rows, err := db.Query(ctx, `SELECT id, name, brief, rule, content, content_b, status, version, approved_at, send_at, created_at, sender FROM campaigns ORDER BY id DESC LIMIT 100`)
 	if err != nil {
 		return nil, err
 	}
@@ -50,7 +51,7 @@ func ListCampaigns(ctx context.Context, db *pgxpool.Pool) ([]Campaign, error) {
 func scanCampaign(row pgx.Row) (Campaign, error) {
 	var c Campaign
 	var rule, cont, contB, sender []byte
-	if err := row.Scan(&c.ID, &c.Brief, &rule, &cont, &contB, &c.Status, &c.Version, &c.ApprovedAt, &c.SendAt, &c.CreatedAt, &sender); err != nil {
+	if err := row.Scan(&c.ID, &c.Name, &c.Brief, &rule, &cont, &contB, &c.Status, &c.Version, &c.ApprovedAt, &c.SendAt, &c.CreatedAt, &sender); err != nil {
 		return c, err
 	}
 	json.Unmarshal(rule, &c.Rule)
@@ -78,10 +79,17 @@ func SetContent(ctx context.Context, db *pgxpool.Pool, id int64, version int, a 
 }
 
 // SetBrief replaces a draft's brief and rule and clears its copy, which was written for the old brief.
-func SetBrief(ctx context.Context, db *pgxpool.Pool, id int64, version int, brief string, r audience.Rule) (int, error) {
+// name is Claude's proposal; it fills an empty name but never replaces one already set.
+func SetBrief(ctx context.Context, db *pgxpool.Pool, id int64, version int, brief string, r audience.Rule, name string) (int, error) {
 	b, _ := json.Marshal(r)
-	return bump(ctx, db, `UPDATE campaigns SET brief=$3, rule=$4, content=NULL, content_b=NULL, version=version+1
-		WHERE id=$1 AND version=$2 AND status='draft' RETURNING version`, id, version, brief, b)
+	return bump(ctx, db, `UPDATE campaigns SET brief=$3, rule=$4, content=NULL, content_b=NULL, version=version+1,
+		name = CASE WHEN name = '' THEN $5 ELSE name END
+		WHERE id=$1 AND version=$2 AND status='draft' RETURNING version`, id, version, brief, b, name)
+}
+
+// SetName renames a draft.
+func SetName(ctx context.Context, db *pgxpool.Pool, id int64, version int, name string) (int, error) {
+	return bump(ctx, db, `UPDATE campaigns SET name=$3, version=version+1 WHERE id=$1 AND version=$2 AND status='draft' RETURNING version`, id, version, name)
 }
 
 func SetRule(ctx context.Context, db *pgxpool.Pool, id int64, version int, r audience.Rule) (int, error) {
