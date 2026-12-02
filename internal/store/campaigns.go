@@ -86,7 +86,11 @@ func SetBrief(ctx context.Context, db *pgxpool.Pool, id int64, version int, brie
 
 func SetRule(ctx context.Context, db *pgxpool.Pool, id int64, version int, r audience.Rule) (int, error) {
 	b, _ := json.Marshal(r)
-	return bump(ctx, db, `UPDATE campaigns SET rule=$3, version=version+1 WHERE id=$1 AND version=$2 AND status='draft' RETURNING version`, id, version, b)
+	// A B variant tests one element per channel; once the channels change it tests the wrong set, so it goes.
+	return bump(ctx, db, `UPDATE campaigns SET rule=$3, version=version+1,
+		content_b = CASE WHEN (SELECT array_agg(x ORDER BY x) FROM jsonb_array_elements_text(rule->'channels') x)
+			= (SELECT array_agg(x ORDER BY x) FROM jsonb_array_elements_text($3::jsonb->'channels') x) THEN content_b END
+		WHERE id=$1 AND version=$2 AND status='draft' RETURNING version`, id, version, b)
 }
 
 func bump(ctx context.Context, db *pgxpool.Pool, sql string, args ...any) (int, error) {

@@ -133,7 +133,7 @@ async function cancelSchedule() {
             <span v-if="rows(c).length" class="extras">{{ rows(c).map((k) => `${n(c.counts[k])} ${labels[k]}`).join(' · ') }}</span>
           </div>
         </UiCard>
-        <UiCard v-if="status?.ab"><ABPanel :ab="status.ab" /></UiCard>
+        <UiCard v-if="status?.ab?.length" title="A/B test" sub="A and B compared on each channel B changed."><div class="ab-list"><ABPanel v-for="r in status.ab" :key="r.channel" :ab="r" /></div></UiCard>
         <UiCard v-if="live" title="Throughput" aria-label="Throughput"><ThroughputChart :points="rates" /></UiCard>
       </div>
       <div class="stack">
@@ -168,6 +168,7 @@ async function cancelSchedule() {
 </template>
 
 <style scoped>
+.ab-list { display: flex; flex-direction: column; gap: var(--s5); }
 .back { display: inline-flex; align-items: center; gap: 6px; color: var(--text-3); text-decoration: none; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
 .back:hover { color: var(--text); }
 .title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

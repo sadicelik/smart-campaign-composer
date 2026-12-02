@@ -7,19 +7,35 @@ import (
 	"strings"
 )
 
-// Elements are the parts of the copy a B variant may change, one at a time.
+// Elements are the parts of the copy a B variant may change.
 var Elements = []string{"sms_body", "email_subject", "email_body"}
 
-// B is the test variant: a full copy of A where only the Varies element differs.
+// B is the test variant: a full copy of A that changes one element per channel the
+// campaign sends on (the SMS text, and the email subject or body), in every language.
 type B struct {
-	Varies  string  `json:"varies"`
-	Content Content `json:"content"`
+	Varies  []string `json:"varies"`
+	Content Content  `json:"content"`
 }
 
-// Pair is what the model returns: the control A and the variant B.
-type Pair struct {
-	A Content `json:"a"`
-	B B       `json:"b"`
+// UnmarshalJSON also reads campaigns saved before per-channel A/B, whose "varies" was one string.
+func (b *B) UnmarshalJSON(data []byte) error {
+	var raw struct {
+		Varies  json.RawMessage `json:"varies"`
+		Content Content         `json:"content"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	b.Content, b.Varies = raw.Content, nil
+	var one string
+	if json.Unmarshal(raw.Varies, &one) == nil {
+		b.Varies = []string{one}
+		return nil
+	}
+	if len(raw.Varies) == 0 || string(raw.Varies) == "null" {
+		return nil
+	}
+	return json.Unmarshal(raw.Varies, &b.Varies)
 }
 
 func element(v Variant, e string) string {
@@ -59,42 +75,55 @@ func prefix(p string, errs []FieldError) []FieldError {
 	return errs
 }
 
-// ValidateB checks the variant against A: a valid element, exactly that element
-// changed, and the usual copy checks under "b.".
+// variesProblem says what is wrong with b.Varies for these channels, or "".
+func variesProblem(varies, channels []string) string {
+	want := "one element per channel: " + strings.Join(ElementsFor(channels), ", ")
+	if len(varies) != len(channels) {
+		return "must name " + want
+	}
+	seen := map[string]bool{}
+	for _, e := range varies {
+		ch := ChannelOf(e)
+		if !slices.Contains(ElementsFor(channels), e) || seen[ch] {
+			return "must name " + want
+		}
+		seen[ch] = true
+	}
+	return ""
+}
+
+// ValidateB checks the variant against A: one valid element per channel, exactly those
+// elements changed in every language, and the usual copy checks under "b.".
 func ValidateB(a Content, b B, langs, channels []string, longest Longest, brief string) []FieldError {
 	errs := prefix("b.content.", ValidateChannels(b.Content, langs, channels, longest, brief))
-	if !slices.Contains(ElementsFor(channels), b.Varies) {
-		return append(errs, FieldError{Path: "b.varies", Msg: fmt.Sprintf("must be one of %s", strings.Join(ElementsFor(channels), ", "))})
+	if msg := variesProblem(b.Varies, channels); msg != "" {
+		return append(errs, FieldError{Path: "b.varies", Msg: msg})
 	}
-	// Every language must carry the change; otherwise that part of the audience gets no test.
+	// Every language must carry each change; otherwise that part of the audience gets no test.
 	for _, l := range langs {
 		va, vb := a[l], b.Content[l]
 		for _, e := range Elements {
 			same := element(va, e) == element(vb, e)
 			path := "b.content." + l + "." + elementPath(e)
-			if e == b.Varies && same {
-				errs = append(errs, FieldError{Path: path, Msg: "must differ from A (this is the element under test)"})
-			} else if e != b.Varies && !same {
-				errs = append(errs, FieldError{Path: path, Msg: fmt.Sprintf("must equal A (only %s may vary)", b.Varies)})
+			if slices.Contains(b.Varies, e) && same {
+				errs = append(errs, FieldError{Path: path, Msg: "must differ from A (this is an element under test)"})
+			} else if !slices.Contains(b.Varies, e) && !same {
+				errs = append(errs, FieldError{Path: path, Msg: fmt.Sprintf("must equal A (only %s may vary)", strings.Join(b.Varies, " and "))})
 			}
 		}
 	}
 	return errs
 }
 
-// ValidatePair checks A like any copy and B against A.
-func ValidatePair(p Pair, langs, channels []string, longest Longest, brief string) []FieldError {
-	errs := prefix("a.", ValidateChannels(p.A, langs, channels, longest, brief))
-	return append(errs, ValidateB(p.A, p.B, langs, channels, longest, brief)...)
-}
-
-// PairSchema is the JSON Schema for the model: {a: copy, b: {varies, content: copy}}.
-func PairSchema(langs, channels []string) json.RawMessage {
+// BSchema is the JSON Schema for the model's variant: {varies: [one element per channel], content: copy}.
+func BSchema(langs, channels []string) json.RawMessage {
 	var c any
 	json.Unmarshal(Schema(langs), &c)
-	b := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"content", "varies"},
-		"properties": map[string]any{"varies": map[string]any{"type": "string", "enum": ElementsFor(channels)}, "content": c}}
-	out, _ := json.Marshal(map[string]any{"type": "object", "additionalProperties": false, "required": []string{"a", "b"},
-		"properties": map[string]any{"a": c, "b": b}})
+	n := len(channels)
+	out, _ := json.Marshal(map[string]any{"type": "object", "additionalProperties": false, "required": []string{"content", "varies"},
+		"properties": map[string]any{
+			"varies":  map[string]any{"type": "array", "minItems": n, "maxItems": n, "uniqueItems": true, "items": map[string]any{"type": "string", "enum": ElementsFor(channels)}},
+			"content": c,
+		}})
 	return out
 }

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { ELEMENT_NAME } from '../lib/sms.js'
 
-const props = defineProps({ ab: { type: Object, required: true } })
+const props = defineProps({ ab: { type: Object, required: true } }) // one channel's comparison
 const rows = computed(() =>
   ['a', 'b'].map((k) => {
     const v = props.ab.variants[k] ?? { sent: 0, clicked: 0 }
@@ -13,8 +13,8 @@ const lift = computed(() => `${props.ab.lift >= 0 ? '+' : ''}${Math.round(props.
 </script>
 
 <template>
-  <section data-test="ab" aria-labelledby="ab-h">
-    <h2 id="ab-h">A/B test: {{ ELEMENT_NAME[ab.varies] }}</h2>
+  <section data-test="ab" :aria-labelledby="`ab-h-${ab.channel}`">
+    <h2 :id="`ab-h-${ab.channel}`">{{ ab.channel === 'sms' ? 'SMS' : 'Email' }}: {{ ELEMENT_NAME[ab.varies] }}</h2>
     <table>
       <thead><tr><th>Variant</th><th>Sent ({{ ab.channel.toUpperCase() }})</th><th>Clicks</th><th>CTR</th></tr></thead>
       <tbody>

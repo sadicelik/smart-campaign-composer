@@ -74,46 +74,55 @@ func TestRefusalPropagates(t *testing.T) {
 	}
 }
 
-// pair wraps copy JSON as the model's {a, b} answer.
-func pair(a, varies, b string) string {
-	return `{"a":` + a + `,"b":{"varies":"` + varies + `","content":` + b + `}}`
+// variant wraps copy JSON as the model's B answer.
+func variant(b string, varies ...string) string {
+	return `{"varies":["` + strings.Join(varies, `","`) + `"],"content":` + b + `}`
 }
 
 const (
 	copyA = `{"tr":{"sms":{"body":"Merhaba {{first_name}}"},"email":{"subject":"Sepet","body":"Merhaba"}}}`
-	copyB = `{"tr":{"sms":{"body":"Merhaba {{first_name}}, %30 indirim bugün bitiyor"},"email":{"subject":"Sepet","body":"Merhaba"}}}`
+	copyB = `{"tr":{"sms":{"body":"Merhaba {{first_name}}, %30 indirim bugün bitiyor"},"email":{"subject":"Sepet bugün bitiyor","body":"Merhaba"}}}`
 )
 
 var smsEmail = audience.Rule{Channels: []string{"sms", "email"}}
 
-func TestContentReturnsPair(t *testing.T) {
-	f := llm.NewFake(llm.Reply{Text: pair(copyA, "sms_body", copyB)})
-	p, err := Generator{LLM: f}.Content(context.Background(), brief, smsEmail, []string{"tr"}, longest, nil)
+func parseA(t *testing.T) content.Content {
+	t.Helper()
+	var c content.Content
+	if err := strictUnmarshalOK(copyA, &c); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestContentWritesOnlyTheControl(t *testing.T) {
+	f := llm.NewFake(llm.Reply{Text: copyA})
+	c, err := Generator{LLM: f}.Content(context.Background(), brief, smsEmail, []string{"tr"}, longest, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.A["tr"].SMS.Body != "Merhaba {{first_name}}" || p.B.Varies != "sms_body" || !strings.Contains(p.B.Content["tr"].SMS.Body, "%30") {
-		t.Fatalf("pair = %+v", p)
+	if c["tr"].SMS.Body != "Merhaba {{first_name}}" {
+		t.Fatalf("content = %+v", c)
 	}
-	if !strings.Contains(string(f.Requests[0].Schema), `"varies"`) {
-		t.Fatalf("schema lacks varies: %s", f.Requests[0].Schema)
+	if strings.Contains(string(f.Requests[0].Schema), `"varies"`) || strings.Contains(f.Requests[0].System, "A/B") {
+		t.Fatal("drafts must not ask for an A/B variant")
 	}
 }
 
 func TestContentRepairsUnknownPlaceholder(t *testing.T) {
 	bad := `{"tr":{"sms":{"body":"Merhaba {{last_name}}"},"email":{"subject":"Sepet","body":"Merhaba"}}}`
-	f := llm.NewFake(llm.Reply{Text: pair(bad, "sms_body", copyB)}, llm.Reply{Text: pair(copyA, "sms_body", copyB)})
+	f := llm.NewFake(llm.Reply{Text: bad}, llm.Reply{Text: copyA})
 	var attempts []int
-	p, err := Generator{LLM: f}.Content(context.Background(), brief, smsEmail,
+	c, err := Generator{LLM: f}.Content(context.Background(), brief, smsEmail,
 		[]string{"tr"}, longest, func(attempt int, _ string) { attempts = append(attempts, attempt) })
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.A["tr"].SMS.Body != "Merhaba {{first_name}}" {
-		t.Fatalf("content = %+v", p)
+	if c["tr"].SMS.Body != "Merhaba {{first_name}}" {
+		t.Fatalf("content = %+v", c)
 	}
 	last := f.Requests[1].Turns[len(f.Requests[1].Turns)-1].Text
-	if !strings.Contains(last, "a.tr.sms.body") {
+	if !strings.Contains(last, "tr.sms.body") {
 		t.Fatalf("repair turn missing path: %q", last)
 	}
 	if attempts[0] != 1 || attempts[len(attempts)-1] != 2 {
@@ -121,36 +130,50 @@ func TestContentRepairsUnknownPlaceholder(t *testing.T) {
 	}
 }
 
-func TestContentRepairsSecondVariedField(t *testing.T) {
-	twoFields := `{"tr":{"sms":{"body":"Merhaba {{first_name}}, %30 indirim"},"email":{"subject":"Başka konu","body":"Merhaba"}}}`
-	f := llm.NewFake(llm.Reply{Text: pair(copyA, "sms_body", twoFields)}, llm.Reply{Text: pair(copyA, "sms_body", copyB)})
-	if _, err := (Generator{LLM: f}).Content(context.Background(), brief, smsEmail, []string{"tr"}, longest, nil); err != nil {
-		t.Fatal(err)
-	}
-	last := f.Requests[1].Turns[len(f.Requests[1].Turns)-1].Text
-	if !strings.Contains(last, "b.content.tr.email.subject") || strings.Contains(last, "- a.") {
-		t.Fatalf("repair turn = %q", last)
-	}
-}
-
-func TestContentIdenticalBRejected(t *testing.T) {
-	same := llm.Reply{Text: pair(copyA, "sms_body", copyA)}
-	f := llm.NewFake(same, same, same)
-	_, err := Generator{LLM: f}.Content(context.Background(), brief, smsEmail, []string{"tr"}, longest, nil)
-	var ve *ValidationError
-	if !errors.As(err, &ve) || !strings.Contains(ve.Error(), "must differ") {
-		t.Fatalf("err = %v", err)
-	}
-}
-
 func TestContentTooLongGivesUp(t *testing.T) {
 	long := `{"tr":{"sms":{"body":"` + strings.Repeat("a", 170) + `"},"email":{"subject":"S","body":"B"}}}`
-	r := llm.Reply{Text: pair(long, "sms_body", copyB)}
+	r := llm.Reply{Text: long}
 	f := llm.NewFake(r, r, r)
 	_, err := Generator{LLM: f}.Content(context.Background(), brief, smsEmail, []string{"tr"}, longest, nil)
 	var ve *ValidationError
 	if !errors.As(err, &ve) || len(f.Requests) != 3 {
 		t.Fatalf("err=%v calls=%d", err, len(f.Requests))
+	}
+}
+
+func TestVariantWritesBFromTheCurrentA(t *testing.T) {
+	f := llm.NewFake(llm.Reply{Text: variant(copyB, "sms_body", "email_subject")})
+	b, err := Generator{LLM: f}.Variant(context.Background(), brief, smsEmail, []string{"tr"}, parseA(t), longest, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(b.Varies, ",") != "sms_body,email_subject" || !strings.Contains(b.Content["tr"].SMS.Body, "%30") {
+		t.Fatalf("b = %+v", b)
+	}
+	req := f.Requests[0]
+	if req.Kind != "variant" || !strings.Contains(string(req.Schema), `"varies"`) || !strings.Contains(req.Turns[0].Text, `"Merhaba {{first_name}}"`) {
+		t.Fatalf("request = %+v", req)
+	}
+}
+
+func TestVariantRepairsAnUntestedChannel(t *testing.T) {
+	smsOnlyChange := `{"tr":{"sms":{"body":"Merhaba {{first_name}}, %30 indirim"},"email":{"subject":"Sepet","body":"Merhaba"}}}`
+	f := llm.NewFake(llm.Reply{Text: variant(smsOnlyChange, "sms_body")}, llm.Reply{Text: variant(copyB, "sms_body", "email_subject")})
+	if _, err := (Generator{LLM: f}).Variant(context.Background(), brief, smsEmail, []string{"tr"}, parseA(t), longest, nil); err != nil {
+		t.Fatal(err)
+	}
+	if last := f.Requests[1].Turns[len(f.Requests[1].Turns)-1].Text; !strings.Contains(last, "b.varies") {
+		t.Fatalf("repair turn = %q", last)
+	}
+}
+
+func TestVariantIdenticalToARejected(t *testing.T) {
+	same := llm.Reply{Text: variant(copyA, "sms_body", "email_subject")}
+	f := llm.NewFake(same, same, same)
+	_, err := Generator{LLM: f}.Variant(context.Background(), brief, smsEmail, []string{"tr"}, parseA(t), longest, nil)
+	var ve *ValidationError
+	if !errors.As(err, &ve) || !strings.Contains(ve.Error(), "must differ") {
+		t.Fatalf("err = %v", err)
 	}
 }
 
@@ -165,20 +188,20 @@ func TestCannedSamplePassesValidators(t *testing.T) {
 		t.Fatal(errs)
 	}
 	for _, langs := range [][]string{{"tr"}, {"en", "tr"}} {
-		p, err := g.Content(context.Background(), "anything", r, langs, longest, nil)
-		if err != nil {
-			t.Fatalf("langs %v: %v", langs, err)
-		}
-		if p.B.Varies != "sms_body" {
-			t.Fatalf("canned varies = %q", p.B.Varies)
-		}
-		// Email-only rule: B must test the subject, since there is no SMS body to vary.
-		p, err = g.Content(context.Background(), "anything", audience.Rule{Channels: []string{"email"}}, langs, longest, nil)
-		if err != nil {
-			t.Fatalf("email-only, langs %v: %v", langs, err)
-		}
-		if p.B.Varies != "email_subject" {
-			t.Fatalf("email-only canned varies = %q", p.B.Varies)
+		for _, ch := range [][]string{{"sms", "email"}, {"sms"}, {"email"}} {
+			rule := audience.Rule{Channels: ch}
+			a, err := g.Content(context.Background(), "anything", rule, langs, longest, nil)
+			if err != nil {
+				t.Fatalf("langs %v channels %v: %v", langs, ch, err)
+			}
+			a["tr"] = content.Variant{SMS: content.SMS{Body: "Kendi metnim {{first_name}}"}, Email: a["tr"].Email} // the marketer edited A
+			b, err := g.Variant(context.Background(), "anything", rule, langs, a, longest, nil)
+			if err != nil {
+				t.Fatalf("variant, langs %v channels %v: %v", langs, ch, err)
+			}
+			if len(b.Varies) != len(ch) {
+				t.Fatalf("channels %v: canned varies = %v", ch, b.Varies)
+			}
 		}
 	}
 }
@@ -191,4 +214,11 @@ func TestTrailingTextAfterJSONIsRepaired(t *testing.T) {
 	if len(f.Requests) != 2 {
 		t.Fatalf("calls = %d, want 2 (trailing JSON must trigger a repair)", len(f.Requests))
 	}
+}
+
+func strictUnmarshalOK(raw string, v any) error {
+	if errs := strictUnmarshal(raw, v); errs != nil {
+		return errors.New(errs[0].Msg)
+	}
+	return nil
 }

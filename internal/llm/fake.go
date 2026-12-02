@@ -104,49 +104,69 @@ var cannedSubjectB = map[string]string{
 	"en": "Last chance {{first_name}}: 30% off your cart ends today",
 }
 
-// canned returns the sample answer; for content it is an A/B pair (B varies the SMS,
-// or the email subject when the rule has no SMS)
-// holding only the languages the schema requires.
+// canned returns the sample answer: the rule, the copy (A) for the languages the schema
+// requires, or a B variant built from the control A in the request. B changes the SMS and,
+// when email is a channel, the subject.
 func canned(req Request) string {
-	if req.Kind == "rule" {
+	switch req.Kind {
+	case "rule":
 		return cannedRule
+	case "variant":
+		return cannedVariant(req)
 	}
 	var schema struct {
+		Required []string `json:"required"`
+	}
+	json.Unmarshal(req.Schema, &schema)
+	a := map[string]any{}
+	for _, l := range schema.Required {
+		if v, ok := cannedVariants[strings.ToLower(l)]; ok {
+			a[l] = v
+		}
+	}
+	out, _ := json.Marshal(a)
+	return string(out)
+}
+
+func cannedVariant(req Request) string {
+	var schema struct {
 		Properties struct {
-			A struct {
-				Required []string `json:"required"`
-			} `json:"a"`
-			B struct {
-				Properties struct {
-					Varies struct {
-						Enum []string `json:"enum"`
-					} `json:"varies"`
-				} `json:"properties"`
-			} `json:"b"`
+			Varies struct {
+				Items struct {
+					Enum []string `json:"enum"`
+				} `json:"items"`
+			} `json:"varies"`
 		} `json:"properties"`
 	}
 	json.Unmarshal(req.Schema, &schema)
-	varies := "sms_body"
-	if e := schema.Properties.B.Properties.Varies.Enum; len(e) > 0 {
-		varies = e[0]
+	var a map[string]struct {
+		SMS   map[string]string `json:"sms"`
+		Email map[string]string `json:"email"`
 	}
-	a, b := map[string]any{}, map[string]any{}
-	for _, l := range schema.Properties.A.Required {
-		v, ok := cannedVariants[strings.ToLower(l)].(map[string]any)
-		if !ok {
-			continue
-		}
-		a[l] = v
-		lang := strings.ToLower(l)
-		if varies == "sms_body" {
-			b[l] = map[string]any{"email": v["email"], "sms": map[string]string{"body": cannedSMSB[lang]}}
-		} else {
-			email := maps.Clone(v["email"].(map[string]string))
-			email["subject"] = cannedSubjectB[lang]
-			b[l] = map[string]any{"email": email, "sms": v["sms"]}
-			varies = "email_subject"
+	if len(req.Turns) > 0 {
+		text := req.Turns[0].Text
+		if i, j := strings.Index(text, "<control>"), strings.Index(text, "</control>"); i >= 0 && j > i {
+			json.Unmarshal([]byte(text[i+len("<control>"):j]), &a)
 		}
 	}
-	out, _ := json.Marshal(map[string]any{"a": a, "b": map[string]any{"varies": varies, "content": b}})
+	var varies []string
+	for _, e := range schema.Properties.Varies.Items.Enum {
+		if e == "sms_body" || e == "email_subject" {
+			varies = append(varies, e)
+		}
+	}
+	b := map[string]any{}
+	for l, v := range a {
+		sms, email := maps.Clone(v.SMS), maps.Clone(v.Email)
+		for _, e := range varies {
+			if e == "sms_body" {
+				sms["body"] = cannedSMSB[strings.ToLower(l)]
+			} else {
+				email["subject"] = cannedSubjectB[strings.ToLower(l)]
+			}
+		}
+		b[l] = map[string]any{"sms": sms, "email": email}
+	}
+	out, _ := json.Marshal(map[string]any{"varies": varies, "content": b})
 	return string(out)
 }

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, toRaw, watch } from 'vue'
 import { api, stream } from '../api.js'
-import { ELEMENT_NAME, encoding, partialPair, render } from '../lib/sms.js'
+import { encoding, partialB, partialContent, render, variesLabel } from '../lib/sms.js'
 import { formatIstanbul, istanbulToISO } from '../lib/time.js'
 import AudienceBuilder from '../components/AudienceBuilder.vue'
 import ChannelEditor from '../components/ChannelEditor.vue'
@@ -11,6 +11,7 @@ import UiCard from '../components/ui/UiCard.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import UiModal from '../components/ui/UiModal.vue'
 import UiSkeleton from '../components/ui/UiSkeleton.vue'
+import UiSwitch from '../components/ui/UiSwitch.vue'
 import { useToast } from '../lib/toast.js'
 
 const props = defineProps({
@@ -36,7 +37,12 @@ const jump = (el) => {
 }
 const unsupported = ref([])
 const draft = ref({}) // content shown in the editors (streaming or editable)
-const draftB = ref(null) // A/B variant {varies, content}, or null for A only
+const draftB = ref(null) // A/B variant {varies: [one element per channel], content}, or null for A only
+// Campaigns saved before per-channel A/B kept one element as a string.
+const asB = (b) => (b ? { ...structuredClone(toRaw(b)), varies: [b.varies].flat() } : null)
+const abState = ref('idle') // 'writing' while Claude writes B
+const abError = ref('')
+let closeVariant = () => {}
 const side = ref('a') // which variant the editors show
 const attempt = ref(1)
 const lang = ref('tr')
@@ -88,7 +94,7 @@ onMounted(async () => {
     campaign.value = await api.get(props.id)
     brief.value = campaign.value.brief
     draft.value = structuredClone(toRaw(campaign.value.content) ?? {}) // structuredClone rejects reactive proxies
-    draftB.value = campaign.value.content_b ? structuredClone(toRaw(campaign.value.content_b)) : null
+    draftB.value = asB(campaign.value.content_b)
     lang.value = campaign.value.languages.includes('tr') ? 'tr' : (campaign.value.languages[0] ?? 'tr')
     stage.value = campaign.value.content ? 'ready' : 'idle'
     edited.value = !!campaign.value.content
@@ -121,10 +127,11 @@ function fieldName(path) {
 const describeErrors = (details) => details.map((x) => `${fieldName(x.path)}: ${x.msg}`).join('; ')
 const elementOf = (ch, f) => (ch === 'sms' ? 'sms_body' : `email_${f}`)
 // In B only the element under test is editable; the rest mirrors A, so the test changes one thing.
-const locked = (ch, f) => side.value === 'b' && elementOf(ch, f) !== draftB.value?.varies
+const varied = (ch, f) => !!draftB.value?.varies?.includes(elementOf(ch, f))
+const locked = (ch, f) => side.value === 'b' && !varied(ch, f)
 // While editing B, the element under test shows A's version above it, so the difference is visible.
 const compareA = (l, ch, f) =>
-  side.value === 'b' && elementOf(ch, f) === draftB.value?.varies ? (draft.value?.[l]?.[ch]?.[f] ?? '') : undefined
+  side.value === 'b' && varied(ch, f) ? (draft.value?.[l]?.[ch]?.[f] ?? '') : undefined
 const panelIds = computed(() => languages.value.map((l) => `panel-${l}`).join(' '))
 // Arrow keys, Home and End move between tabs and select them (WAI-ARIA tabs pattern).
 function tabKeys(e) {
@@ -150,7 +157,7 @@ const visibleIds = computed(() =>
 )
 // Drafts are done when nothing about the copy blocks approval: ready, saved, valid on server and client.
 const draftsReady = computed(
-  () => stage.value === 'ready' && !saving.value && !dirty.value &&
+  () => stage.value === 'ready' && abState.value !== 'writing' && !saving.value && !dirty.value &&
     !(campaign.value?.errors ?? []).length && visibleIds.value.every((id) => local[id] !== false),
 )
 const canApprove = computed(() => draftsReady.value && total.value > 0 && scheduleOK.value && !ruleDirty.value)
@@ -170,6 +177,8 @@ const stepsDone = computed(() => ({
 }))
 
 function dropB() {
+  closeVariant()
+  abState.value = 'idle'
   edited.value = true
   draftB.value = null
   side.value = 'a'
@@ -237,15 +246,13 @@ function write() {
         buf = ''
       }
       buf += d.text
-      const p = partialPair(buf)
-      draft.value = p.a
-      draftB.value = p.b
+      draft.value = partialContent(buf)
     },
     done: async (d) => {
       closeStream()
       draft.value = d.content
       edited.value = false
-      draftB.value = d.content_b ?? null
+      draftB.value = null // new drafts start without an A/B test
       campaign.value = await api.get(campaign.value.id)
       stage.value = 'ready'
     },
@@ -253,7 +260,7 @@ function write() {
       closeStream()
       // Put the saved copy back; a half-streamed pair must not be edited or saved over it.
       draft.value = structuredClone(toRaw(campaign.value?.content) ?? {})
-      draftB.value = campaign.value?.content_b ? structuredClone(toRaw(campaign.value.content_b)) : null
+      draftB.value = asB(campaign.value?.content_b)
       stage.value = campaign.value?.content ? 'ready' : 'idle'
       problem.value = d?.message ?? 'Lost the connection while writing drafts. Try again.'
       if (d?.details) problem.value += ' ' + describeErrors(d.details)
@@ -261,12 +268,60 @@ function write() {
   })
 }
 
+// The A/B switch. On: save pending edits, then Claude writes B from the saved A, one changed
+// element per channel. Off: B is dropped and everyone gets A.
+async function toggleAB(on) {
+  abError.value = ''
+  if (!on) return dropB()
+  if (dirty.value) {
+    clearTimeout(saveTimer)
+    queueSave()
+    await saveChain
+    if (dirty.value) return (abError.value = 'Save your edits first; version B is written from them.')
+  }
+  abState.value = 'writing'
+  side.value = 'b'
+  draftB.value = { varies: [], content: {} }
+  let buf = ''
+  let round = 1
+  closeVariant = stream(`/campaigns/${campaign.value.id}/variant`, {
+    delta: (d) => {
+      if (d.attempt !== round) {
+        round = d.attempt
+        buf = ''
+      }
+      buf += d.text
+      draftB.value = partialB(buf)
+    },
+    done: async (d) => {
+      closeVariant()
+      draftB.value = asB(d.content_b)
+      campaign.value = await api.get(campaign.value.id)
+      abState.value = 'idle'
+    },
+    error: (d) => {
+      closeVariant()
+      draftB.value = null
+      side.value = 'a'
+      abState.value = 'idle'
+      abError.value = (d?.message ?? 'Lost the connection while writing version B.') + (d?.details ? ' ' + describeErrors(d.details) : '')
+    },
+  })
+}
+onBeforeUnmount(() => closeVariant())
+
 async function applyRule(rule) {
   ruleBusy.value = true
   problem.value = ''
   try {
     campaign.value = await api.putRule(campaign.value.id, rule, campaign.value.version)
     regenerate.value = campaign.value.regenerate_suggested
+    // The server drops B when the channels change: it tested the old set.
+    if (draftB.value && !campaign.value.content_b) {
+      draftB.value = null
+      side.value = 'a'
+      toast?.push({ text: 'A/B test turned off', body: 'The channels changed. Turn it on again in Drafts to test them.', tone: 'warn' })
+    }
   } catch (e) {
     problem.value = e.details ? describeErrors(e.details) : e.message
   } finally {
@@ -288,7 +343,7 @@ function edit(l, channel, field, value) {
   if (side.value === 'b') draftB.value.content[l][channel][field] = value
   else {
     draft.value[l][channel][field] = value
-    if (draftB.value && elementOf(channel, field) !== draftB.value.varies) draftB.value.content[l][channel][field] = value
+    if (draftB.value && !varied(channel, field)) draftB.value.content[l][channel][field] = value
   }
   editSeq++
   dirty.value = true
@@ -350,7 +405,7 @@ const recap = computed(() => {
   const parts = [
     [channels.value.includes('sms') && sms, channels.value.includes('email') && `${n(c.email)} email`].filter(Boolean).join(' + '),
   ]
-  if (draftB.value?.varies) parts.push(`A/B on ${ELEMENT_NAME[draftB.value.varies]}`)
+  if (draftB.value?.varies?.length) parts.push(`A/B on ${variesLabel(draftB.value.varies)}`)
   if (languages.value.length) parts.push(languages.value.map((l) => langName[l] ?? l).join(', '))
   parts.push(mode.value === 'now' ? 'sent now' : sendAt.value ? `sent ${formatIstanbul(sendAt.value)} (Istanbul)` : 'time not set')
   return parts.join(' · ')
@@ -638,8 +693,11 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
         <div v-show="step === 'drafts'" class="comp-main" data-step="drafts">
           <UiCard v-if="campaign" id="step-draft" ref="writeEl" class="write" title="Drafts" sub="Edit freely; limits are measured with the longest real name and city filled in." tabindex="-1">
             <template #actions>
+              <UiSwitch v-if="stage !== 'idle' || campaign.content" data-test="ab-toggle" :model-value="!!draftB" :disabled="stage !== 'ready'"
+                @update:model-value="toggleAB">A/B test<template #sub>{{ abState === 'writing' ? 'Claude is writing B…' : draftB ? 'Half get B' : 'Off' }}</template></UiSwitch>
               <button type="button" class="btn btn-sm btn-g phone-only" data-test="jump-preview" @click="jump(seeEl)">See the preview</button>
             </template>
+            <p v-if="abError" class="notice notice-err ab-err" role="alert" data-test="ab-error">{{ abError }}</p>
             <div v-if="stage === 'idle' && !campaign.content" class="notice">
               <p>No drafts yet. Write them now; if Claude fails again, shorten the brief or change the audience.</p>
               <button type="button" class="btn btn-sm btn-p" @click="write">Write drafts</button>
@@ -652,12 +710,12 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
                       :class="{ active: side === 'a' }" @click="side = 'a'">A · control</button>
                     <button id="tab-b" role="tab" type="button" :aria-selected="side === 'b'" :aria-controls="panelIds" :tabindex="side === 'b' ? 0 : -1"
                       :class="{ active: side === 'b' }" @click="side = 'b'">
-                      B · tests {{ ELEMENT_NAME[draftB.varies] ?? '…' }}</button>
+                      B · tests {{ variesLabel(draftB.varies) || '…' }}</button>
                   </div>
-                  <button v-if="stage === 'ready'" type="button" class="btn btn-sm btn-g" @click="dropB">Send A only</button>
+                  <span v-if="abState === 'writing'" class="writing" aria-live="polite">Claude is writing B…</span>
                 </div>
-                <p v-if="draftB && stage === 'ready'" class="field-h">
-                  Half the audience gets A, half gets B. Only the {{ ELEMENT_NAME[draftB.varies] }} differs; the live view compares click-through rates.
+                <p v-if="draftB && abState !== 'writing'" class="field-h">
+                  Half the audience gets A, half gets B. B changes the {{ variesLabel(draftB.varies) }}, one element per channel; the live view compares click rates on each channel.
                 </p>
                 <p v-if="side === 'b' && bVariesErrors.length" class="field-e" role="alert">{{ bVariesErrors.join(' ') }}</p>
                 <div class="tabs-u" role="tablist" aria-label="Language" @keydown="tabKeys">
@@ -670,16 +728,16 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
                 <template v-for="l in languages" :key="l">
                   <div v-show="lang === l" :id="`panel-${l}`" class="drafts" role="tabpanel" :aria-labelledby="`tab-lang-${l}`">
                     <ChannelEditor v-if="channels.includes('sms')" :id="`${pre}${l}-sms`" label="SMS" kind="sms"
-                      :model-value="field(l, 'sms', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
+                      :model-value="field(l, 'sms', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready' || abState === 'writing'"
                       :locked="locked('sms', 'body')" :compare="compareA(l, 'sms', 'body')" :server-errors="serverErrors(errPath(l, 'sms', 'body'))"
                       @update:model-value="edit(l, 'sms', 'body', $event)" @validity="local[`${pre}${l}-sms`] = $event" />
                     <template v-if="channels.includes('email')">
                       <ChannelEditor :id="`${pre}${l}-subject`" label="Email subject" kind="subject"
-                        :model-value="field(l, 'email', 'subject')" :longest="campaign.longest" :streaming="stage !== 'ready'"
+                        :model-value="field(l, 'email', 'subject')" :longest="campaign.longest" :streaming="stage !== 'ready' || abState === 'writing'"
                         :locked="locked('email', 'subject')" :compare="compareA(l, 'email', 'subject')" :server-errors="serverErrors(errPath(l, 'email', 'subject'))"
                         @update:model-value="edit(l, 'email', 'subject', $event)" @validity="local[`${pre}${l}-subject`] = $event" />
                       <ChannelEditor :id="`${pre}${l}-body`" label="Email body" kind="body"
-                        :model-value="field(l, 'email', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready'"
+                        :model-value="field(l, 'email', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready' || abState === 'writing'"
                         :locked="locked('email', 'body')" :compare="compareA(l, 'email', 'body')" :server-errors="serverErrors(errPath(l, 'email', 'body'))"
                         @update:model-value="edit(l, 'email', 'body', $event)" @validity="local[`${pre}${l}-body`] = $event" />
                     </template>
@@ -707,7 +765,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
               <div class="chips recap-chips">
                 <span v-for="d in campaign.description ?? []" :key="d" class="chip">{{ d }}</span>
                 <span v-if="languages.length" class="chip">{{ languages.map((l) => langName[l] ?? l).join(', ') }}</span>
-                <span v-if="draftB?.varies" class="chip"><b>A/B</b> {{ ELEMENT_NAME[draftB.varies] }} · 50/50</span>
+                <span v-if="draftB?.varies?.length" class="chip"><b>A/B</b> {{ variesLabel(draftB.varies) }} · 50/50</span>
                 <span v-if="smsParts" class="chip">{{ smsParts }}</span>
               </div>
               <p v-if="canApprove" class="verdict-ok"><UiIcon name="check" :size="16" /><span><b>Ready.</b> Nothing is sent until you approve.</span></p>
@@ -737,7 +795,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
               <div class="sum-row"><dt>SMS</dt><dd class="num">{{ campaign && channels.includes('sms') ? n(campaign.counts.sms) : '—' }}<small v-if="campaign && smsParts" class="muted"> · {{ smsParts }}</small></dd></div>
               <div class="sum-row"><dt>Email</dt><dd class="num">{{ campaign && channels.includes('email') ? n(campaign.counts.email) : '—' }}</dd></div>
               <div class="sum-row"><dt>Languages</dt><dd>{{ languages.length ? languages.map((l) => langName[l] ?? l).join(', ') : '—' }}</dd></div>
-              <div class="sum-row"><dt>A/B test</dt><dd>{{ draftB?.varies ? ELEMENT_NAME[draftB.varies] : 'Off' }}</dd></div>
+              <div class="sum-row"><dt>A/B test</dt><dd>{{ draftB?.varies?.length ? variesLabel(draftB.varies) : 'Off' }}</dd></div>
               <div class="sum-row"><dt>Send</dt><dd>{{ mode === 'now' ? 'Now' : sendAt ? formatIstanbul(sendAt) + ' (Istanbul)' : 'Time not set' }}</dd></div>
             </dl>
           </div>
@@ -828,6 +886,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 .tabs-u button { white-space: nowrap; border: 0; background: none; padding: 8px 12px; font-weight: 500; color: var(--text-3); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tabs-u button:hover:not(.active) { color: var(--text); }
 .tabs-u button.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+.ab-err { margin: 0 0 var(--s3); }
 .writing { margin-left: auto; color: var(--accent-ink); font: 12.5px var(--mono); }
 .drafts { display: flex; flex-direction: column; gap: var(--s4); }
 .see:focus, .write:focus { outline: none; }

@@ -103,11 +103,20 @@ describe('Dashboard A/B panel', () => {
     await flushPromises()
     handlers['/campaigns/12/events'].status({
       ...base,
-      ab: { channel: 'sms', varies: 'sms_body', variants: { a: { sent: 1000, clicked: 50 }, b: { sent: 1000, clicked: 80 } },
-        lift: 0.6, p_value: 0.0068, verdict: 'B wins' },
+      ab: [
+        { channel: 'sms', varies: 'sms_body', variants: { a: { sent: 1000, clicked: 50 }, b: { sent: 1000, clicked: 80 } },
+          lift: 0.6, p_value: 0.0068, verdict: 'B wins' },
+        { channel: 'email', varies: 'email_subject', variants: { a: { sent: 900, clicked: 90 }, b: { sent: 900, clicked: 81 } },
+          lift: -0.1, p_value: 0.5, verdict: 'not significant yet' },
+      ],
     })
     await flushPromises()
-    const ab = w.get('[data-test=ab]')
+    const panels = w.findAll('[data-test=ab]')
+    expect(panels).toHaveLength(2) // one comparison per channel B changed
+    expect(panels[1].text()).toContain('Email: email subject')
+    expect(panels[1].text()).toContain('not significant yet')
+    const ab = panels[0]
+    expect(ab.text()).toContain('SMS: SMS text')
     expect(ab.text()).toContain('5.0%')
     expect(ab.text()).toContain('8.0%')
     expect(ab.text()).toContain('B wins')
