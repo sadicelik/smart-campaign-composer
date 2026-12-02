@@ -10,7 +10,7 @@ vi.mock('../api.js', () => ({
   }),
 }))
 
-import { api } from '../api.js'
+import { api, stream } from '../api.js'
 import Dashboard from './LiveSendView.vue'
 
 describe('Dashboard', () => {
@@ -34,6 +34,22 @@ describe('Dashboard', () => {
     expect(w.get('[data-test=failures]').text()).toContain('429')
     expect(w.text()).toContain('97')
     expect(w.get('.state').text()).toBe('Sending')
+  })
+
+  it('closes its streams when left before the campaign has loaded (#63)', async () => {
+    let resolve
+    api.get.mockImplementationOnce(() => new Promise((r) => (resolve = r)))
+    const open = new Set()
+    stream.mockImplementation((path, h) => {
+      handlers[path] = h
+      open.add(path)
+      return () => open.delete(path)
+    })
+    const w = mount(Dashboard, { props: { id: 12 } })
+    w.unmount() // the user leaves while GET /campaigns/12 is still pending
+    resolve({ id: 12, brief: 'b', status: 'sending', version: 3 })
+    await flushPromises()
+    expect([...open]).toEqual([])
   })
 
   it('shows the status as a pill and keeps the live status line', async () => {

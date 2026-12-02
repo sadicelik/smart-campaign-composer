@@ -19,9 +19,10 @@ const rates = ref([])
 const closers = []
 
 onMounted(async () => {
-  campaign.value = await api.get(props.id).catch(() => null)
+  // Streams open before the await, so leaving the page early still closes them (#63).
   closers.push(stream(`/campaigns/${props.id}/events`, { status: (s) => (status.value = s) }))
   closers.push(stream('/stats/stream', { rate: (r) => (rates.value = [...rates.value.slice(-59), r]) }))
+  campaign.value = await api.get(props.id).catch(() => null)
 })
 onBeforeUnmount(() => closers.forEach((c) => c()))
 
