@@ -227,14 +227,23 @@ describe('Composer layout', () => {
     expect(update()).toBeTruthy()
   })
 
-  it('puts each preview next to the editor it shows', async () => {
+  it('shows one live preview beside the editors and switches it between SMS and Email', async () => {
     const w = await ready()
-    const sms = w.get('[data-test=pair-sms]')
-    expect(sms.find('textarea[id$=tr-sms]').exists()).toBe(true)
-    expect(sms.find('[data-test=rendered-sms]').exists()).toBe(true)
-    const email = w.get('[data-test=pair-email]')
-    expect(email.find('textarea[id$=tr-subject]').exists()).toBe(true)
-    expect(email.find('[data-test=rendered-email]').exists()).toBe(true)
+    const live = w.get('[data-test=live-preview]')
+    expect(live.text()).toContain('Live preview')
+    expect(live.find('[data-test=rendered-sms]').exists()).toBe(true)
+    expect(live.find('[data-test=rendered-email]').exists()).toBe(false)
+    await live.findAll('[aria-label="Preview channel"] button').find((b) => b.text() === 'Email').trigger('click')
+    expect(live.find('[data-test=rendered-email]').text()).toContain('Sepet')
+    expect(live.find('[data-test=rendered-sms]').exists()).toBe(false)
+  })
+
+  it('follows the editor in focus: the email fields show the email, the SMS the phone', async () => {
+    const w = await ready()
+    await w.get('textarea[id$=tr-subject]').trigger('focusin')
+    expect(w.find('[data-test=rendered-email]').exists()).toBe(true)
+    await w.get('textarea[id$=tr-sms]').trigger('focusin')
+    expect(w.find('[data-test=rendered-sms]').exists()).toBe(true)
   })
 
   it('lists languages Turkish, English, German whatever order the server sends', async () => {
@@ -480,13 +489,12 @@ describe('Composer approve', () => {
     expect(w.get('[data-test=rendered-sms]').text()).toContain('Merhaba Ayşe')
   })
 
-  it('always shows the rendered email, and one sample person drives both proofs', async () => {
+  it('one sample person drives both proofs', async () => {
     const w = await ready()
-    expect(w.find('details').exists()).toBe(false)
-    expect(w.get('[data-test=rendered-email]').text()).toContain('Sepet')
     await w.get('input[aria-label="Sample first name"]').setValue('Mehmet')
     expect(w.get('[data-test=rendered-sms]').text()).toContain('Merhaba Mehmet')
-    expect(w.get('[data-test=rendered-email]').text()).toContain('to Mehmet')
+    await w.get('textarea[id$=tr-subject]').trigger('focusin')
+    expect(w.get('[data-test=rendered-email]').text()).toContain('To: Mehmet')
   })
 
   it('needs a second click to send', async () => {

@@ -11,6 +11,7 @@ import UiCard from '../components/ui/UiCard.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import UiModal from '../components/ui/UiModal.vue'
 import UiSkeleton from '../components/ui/UiSkeleton.vue'
+import UiSegmented from '../components/ui/UiSegmented.vue'
 import UiSwitch from '../components/ui/UiSwitch.vue'
 import { useToast } from '../lib/toast.js'
 import { LANG_NAME as langName, nameOf } from '../lib/campaign.js'
@@ -581,6 +582,13 @@ const smsFirst = computed(() => {
 
 // The stage shows the language and A/B side on screen, filled in for the sample person.
 const shown = (ch, f) => render(field(lang.value, ch, f), preview)
+// The live preview shows one channel: the one picked, or the one being edited.
+const previewCh = ref('sms')
+const liveCh = computed(() => (channels.value.includes(previewCh.value) ? previewCh.value : channels.value[0] ?? 'sms'))
+const followFocus = (e) => {
+  const m = /-(sms|subject|body)$/.exec(e.target?.id ?? '')
+  if (m) previewCh.value = m[1] === 'sms' ? 'sms' : 'email'
+}
 const previewEmpty = computed(() => stage.value === 'reading' || (stage.value === 'idle' && !campaign.value?.content))
 const stageParts = computed(() => partsOf(field(lang.value, 'sms', 'body')))
 const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.value)?.[l]?.[ch]?.[f] ?? ''
@@ -754,45 +762,48 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
                   Half the audience gets A, half gets B. B changes the {{ variesLabel(draftB.varies) }}, one element per channel; the live view compares click rates on each channel.
                 </p>
                 <p v-if="side === 'b' && bVariesErrors.length" class="field-e" role="alert">{{ bVariesErrors.join(' ') }}</p>
-                <div class="lang-row">
-                  <div class="tabs-u" role="tablist" aria-label="Language" @keydown="tabKeys">
-                    <button v-for="l in languages" :id="`tab-lang-${l}`" :key="l" role="tab" type="button" :aria-selected="lang === l"
-                      :aria-controls="`panel-${l}`" :tabindex="lang === l ? 0 : -1" :class="{ active: lang === l }" @click="lang = l">{{ langName[l] }}</button>
-                    <span v-if="stage === 'writing'" class="writing" aria-live="polite">
-                      Claude is writing{{ attempt > 1 ? ` (fixing round ${attempt - 1})` : '' }}…
-                    </span>
-                  </div>
-                  <div class="person" data-test="sample-person">
-                    <span>Preview as</span>
-                    <input v-model="preview.first_name" class="input sm" aria-label="Sample first name" />
-                    <span>from</span>
-                    <input v-model="preview.city" class="input sm" aria-label="Sample city" />
-                  </div>
+                <div class="tabs-u" role="tablist" aria-label="Language" @keydown="tabKeys">
+                  <button v-for="l in languages" :id="`tab-lang-${l}`" :key="l" role="tab" type="button" :aria-selected="lang === l"
+                    :aria-controls="`panel-${l}`" :tabindex="lang === l ? 0 : -1" :class="{ active: lang === l }" @click="lang = l">{{ langName[l] }}</button>
+                  <span v-if="stage === 'writing'" class="writing" aria-live="polite">
+                    Claude is writing{{ attempt > 1 ? ` (fixing round ${attempt - 1})` : '' }}…
+                  </span>
                 </div>
-                <template v-for="l in languages" :key="l">
-                  <div v-show="lang === l" :id="`panel-${l}`" class="drafts" role="tabpanel" :aria-labelledby="`tab-lang-${l}`">
-                    <div v-if="channels.includes('sms')" class="pair" data-test="pair-sms">
-                      <ChannelEditor :id="`${pre}${l}-sms`" label="SMS" kind="sms"
-                        :model-value="field(l, 'sms', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready' || abState === 'writing'"
-                        :locked="locked('sms', 'body')" :compare="compareA(l, 'sms', 'body')" :server-errors="serverErrors(errPath(l, 'sms', 'body'))"
-                        @update:model-value="edit(l, 'sms', 'body', $event)" @validity="local[`${pre}${l}-sms`] = $event" />
-                      <PreviewStage v-if="lang === l" part="sms" :sms="shown('sms', 'body')" :parts="stageParts" :person="preview" :placeholder="previewEmpty" />
-                    </div>
-                    <div v-if="channels.includes('email')" class="pair" data-test="pair-email">
-                      <div class="eds">
-                        <ChannelEditor :id="`${pre}${l}-subject`" label="Email subject" kind="subject"
-                          :model-value="field(l, 'email', 'subject')" :longest="campaign.longest" :streaming="stage !== 'ready' || abState === 'writing'"
-                          :locked="locked('email', 'subject')" :compare="compareA(l, 'email', 'subject')" :server-errors="serverErrors(errPath(l, 'email', 'subject'))"
-                          @update:model-value="edit(l, 'email', 'subject', $event)" @validity="local[`${pre}${l}-subject`] = $event" />
-                        <ChannelEditor :id="`${pre}${l}-body`" label="Email body" kind="body"
-                          :model-value="field(l, 'email', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready' || abState === 'writing'"
-                          :locked="locked('email', 'body')" :compare="compareA(l, 'email', 'body')" :server-errors="serverErrors(errPath(l, 'email', 'body'))"
-                          @update:model-value="edit(l, 'email', 'body', $event)" @validity="local[`${pre}${l}-body`] = $event" />
+                <div class="draft-cols">
+                  <div class="eds-col" @focusin="followFocus">
+                    <template v-for="l in languages" :key="l">
+                      <div v-show="lang === l" :id="`panel-${l}`" class="drafts" role="tabpanel" :aria-labelledby="`tab-lang-${l}`">
+                        <ChannelEditor v-if="channels.includes('sms')" :id="`${pre}${l}-sms`" label="SMS" kind="sms"
+                          :model-value="field(l, 'sms', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready' || abState === 'writing'"
+                          :locked="locked('sms', 'body')" :compare="compareA(l, 'sms', 'body')" :server-errors="serverErrors(errPath(l, 'sms', 'body'))"
+                          @update:model-value="edit(l, 'sms', 'body', $event)" @validity="local[`${pre}${l}-sms`] = $event" />
+                        <template v-if="channels.includes('email')">
+                          <ChannelEditor :id="`${pre}${l}-subject`" label="Email subject" kind="subject"
+                            :model-value="field(l, 'email', 'subject')" :longest="campaign.longest" :streaming="stage !== 'ready' || abState === 'writing'"
+                            :locked="locked('email', 'subject')" :compare="compareA(l, 'email', 'subject')" :server-errors="serverErrors(errPath(l, 'email', 'subject'))"
+                            @update:model-value="edit(l, 'email', 'subject', $event)" @validity="local[`${pre}${l}-subject`] = $event" />
+                          <ChannelEditor :id="`${pre}${l}-body`" label="Email body" kind="body"
+                            :model-value="field(l, 'email', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready' || abState === 'writing'"
+                            :locked="locked('email', 'body')" :compare="compareA(l, 'email', 'body')" :server-errors="serverErrors(errPath(l, 'email', 'body'))"
+                            @update:model-value="edit(l, 'email', 'body', $event)" @validity="local[`${pre}${l}-body`] = $event" />
+                        </template>
                       </div>
-                      <PreviewStage v-if="lang === l" part="email" :subject="shown('email', 'subject')" :body="shown('email', 'body')" :person="preview" :placeholder="previewEmpty" />
-                    </div>
+                    </template>
                   </div>
-                </template>
+                  <section class="live" aria-labelledby="live-h" data-test="live-preview">
+                    <h3 id="live-h" class="live-t">Live preview</h3>
+                    <UiSegmented v-if="channels.length > 1" v-model="previewCh" class="live-seg" label="Preview channel"
+                      :options="[{ value: 'sms', label: 'SMS' }, { value: 'email', label: 'Email' }]" />
+                    <PreviewStage :part="liveCh" :sms="shown('sms', 'body')" :subject="shown('email', 'subject')" :body="shown('email', 'body')"
+                      :parts="stageParts" :person="preview" :placeholder="previewEmpty" />
+                    <div class="person" data-test="sample-person">
+                      <span>Preview as</span>
+                      <input v-model="preview.first_name" class="input sm" aria-label="Sample first name" />
+                      <span>from</span>
+                      <input v-model="preview.city" class="input sm" aria-label="Sample city" />
+                    </div>
+                  </section>
+                </div>
             </div>
           </UiCard>
         </div>
@@ -948,16 +959,20 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 .ab-err { margin: 0 0 var(--s3); }
 .writing { margin-left: auto; color: var(--accent-ink); font: 12.5px var(--mono); }
 .drafts-wrap { display: flex; flex-direction: column; gap: var(--s4); container-type: inline-size; }
-.drafts { display: flex; flex-direction: column; gap: var(--s5); }
-/* Each preview sits beside the editor it shows: the phone by the SMS, the inbox by the email. */
-.pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
-.eds { display: flex; flex-direction: column; gap: var(--s4); }
-.lang-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); border-bottom: 1px solid var(--line); padding-bottom: 6px; }
-.lang-row .tabs-u { border-bottom: 0; }
-.person { display: flex; align-items: center; gap: 6px; color: var(--text-3); font-size: 13px; white-space: nowrap; }
-.person .input { width: 10ch; }
+.drafts { display: flex; flex-direction: column; gap: var(--s4); }
+/* Editors on the left; one live preview on the right that follows the channel being edited. */
+.draft-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
+.live { display: grid; gap: var(--s3); align-content: start; min-width: 0; }
+.live-t { margin: 0; font-size: 13.5px; font-weight: 600; }
+.live-seg { display: flex; }
+.live-seg :deep(button) { flex: 1; }
+.person { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4px 6px; color: var(--text-3); font-size: 12.5px; }
+.person > span:first-child { grid-column: 1 / -1; }
+.person .input { width: 100%; min-width: 0; }
 @container (min-width: 620px) {
-  .pair { grid-template-columns: minmax(0, 1fr) 250px; gap: var(--s5); align-items: start; }
+  .draft-cols { grid-template-columns: minmax(0, 1fr) 270px; gap: 0; }
+  .eds-col { padding-right: var(--s5); border-right: 1px solid var(--line); }
+  .live { padding-left: var(--s5); position: sticky; top: var(--s4); }
 }
 .write:focus { outline: none; }
 .proof { display: grid; gap: var(--s4); }
