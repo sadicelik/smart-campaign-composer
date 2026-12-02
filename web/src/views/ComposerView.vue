@@ -237,6 +237,9 @@ async function generate() {
     campaign.value = campaign.value
       ? await api.putBrief(campaign.value.id, brief.value, campaign.value.version)
       : await api.create(brief.value)
+    // A reload reopens this draft, and the ?segment= that started it is not applied to another one (#70).
+    // replaceState fires no hashchange, so the view keeps running (the breadcrumb updates on the next navigation).
+    if (isNew) history.replaceState(null, '', `#/compose/${campaign.value.id}`)
     if (isNew && props.params.segment) await applyQueuedSegment(props.params.segment)
     write()
   } catch (e) {

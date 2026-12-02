@@ -53,6 +53,13 @@ describe('Composer', () => {
     expect(w.get('[role=alert] a').attributes('href')).toBe('#/campaigns')
   })
 
+  it('puts the new campaign in the URL, so a reload reopens it (#70)', async () => {
+    history.replaceState(null, '', '#/compose/new?segment=3')
+    const w = await ready()
+    expect(location.hash).toBe('#/compose/7') // the segment query is gone too: a reload must not apply it again
+    w.unmount()
+  })
+
   it('shows a create failure before any campaign exists', async () => {
     api.create.mockRejectedValue(new Error('The server is down'))
     const w = mount(Composer)
