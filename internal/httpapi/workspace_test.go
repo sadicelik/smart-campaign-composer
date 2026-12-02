@@ -193,3 +193,27 @@ func TestListHasChannels(t *testing.T) {
 		t.Fatalf("rows = %v", rows)
 	}
 }
+
+func TestCampaignNameAPI(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	code, c := do(t, "POST", srv.URL+"/api/campaigns", map[string]any{"brief": brief})
+	if code != 201 || c["name"] != "Sepet hatırlatma · İstanbul" {
+		t.Fatalf("create: %d name=%v", code, c["name"])
+	}
+	idURL := srv.URL + "/api/campaigns/" + itoa(num(c["id"]))
+	v := num(c["version"])
+	if code, e := do(t, "PUT", idURL+"/name", map[string]any{"name": " ", "version": v}); code != 400 {
+		t.Fatalf("blank name: %d %v", code, e)
+	}
+	code, out := do(t, "PUT", idURL+"/name", map[string]any{"name": "  Yaz kampanyası ", "version": v})
+	if code != 200 || out["name"] != "Yaz kampanyası" || num(out["version"]) != v+1 {
+		t.Fatalf("rename: %d %v", code, out)
+	}
+	if code, _ := do(t, "PUT", idURL+"/name", map[string]any{"name": "x", "version": v}); code != 409 {
+		t.Fatalf("stale rename: %d", code)
+	}
+	rows := doList(t, srv.URL+"/api/campaigns")
+	if rows[0]["name"] != "Yaz kampanyası" {
+		t.Fatalf("list row = %v", rows[0])
+	}
+}

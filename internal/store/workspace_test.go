@@ -120,7 +120,7 @@ func TestSettingsSingleRow(t *testing.T) {
 func TestDuplicateCampaign(t *testing.T) {
 	ctx := context.Background()
 	db := testutil.DB(t)
-	id, _, err := store.CreateCampaign(ctx, db, "the brief", cityRule("İzmir"))
+	id, _, err := store.CreateCampaign(ctx, db, "", "the brief", cityRule("İzmir"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +151,7 @@ func TestDuplicateCampaign(t *testing.T) {
 func TestMigrationBackfillsSender(t *testing.T) {
 	ctx := context.Background()
 	db := testutil.DB(t)
-	id, _, _ := store.CreateCampaign(ctx, db, "old", cityRule("İzmir"))
+	id, _, _ := store.CreateCampaign(ctx, db, "", "old", cityRule("İzmir"))
 	db.Exec(ctx, `UPDATE campaigns SET status='done', sender=NULL WHERE id=$1`, id)
 	if _, err := db.Exec(ctx, store.BackfillSenderSQL); err != nil {
 		t.Fatal(err)

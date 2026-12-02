@@ -4,6 +4,7 @@ import { api, stream } from '../api.js'
 import ThroughputChart from '../components/ThroughputChart.vue'
 import ABPanel from '../components/ABPanel.vue'
 import { formatIstanbul } from '../lib/time.js'
+import { nameOf } from '../lib/campaign.js'
 import { STATE_TEXT } from '../lib/labels.js'
 import StatusBadge from '../components/ui/StatusBadge.vue'
 import UiCard from '../components/ui/UiCard.vue'
@@ -36,10 +37,10 @@ const channels = computed(() =>
 const n = (x) => (x ?? 0).toLocaleString('en-US')
 // Only the counts that happened; "sent" is already the big number.
 const rows = (c) => order.filter((k) => k !== 'sent' && (c.counts[k] ?? 0) > 0)
-// The brief is the campaign's name: its first line, cut at a word.
+// The campaign's name (older campaigns: the brief's first line), cut at a word.
 const title = computed(() => {
-  const line = (campaign.value?.brief ?? '').split('\n')[0].trim()
-  if (!line) return `Campaign ${props.id}`
+  if (!campaign.value) return `Campaign ${props.id}`
+  const line = nameOf(campaign.value)
   return line.length > 80 ? line.slice(0, 80).replace(/\s+\S*$/, '') + '…' : line
 })
 // Columns for the counts that happened on any channel; a column of zeros is left out.

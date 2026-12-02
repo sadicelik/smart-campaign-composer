@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"context"
+	"errors"
 	"math/rand/v2"
 	"slices"
 	"testing"
@@ -19,7 +20,7 @@ func TestDeleteCampaignsOnlyDraftsAndDone(t *testing.T) {
 	}
 	ids := map[string]int64{}
 	for _, status := range []string{"draft", "done", "scheduled", "sending", "approved"} {
-		id, _, err := store.CreateCampaign(ctx, db, status+" brief", audience.Rule{Channels: []string{"sms"}})
+		id, _, err := store.CreateCampaign(ctx, db, "", status+" brief", audience.Rule{Channels: []string{"sms"}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -63,5 +64,47 @@ func TestDeleteCampaignsOnlyDraftsAndDone(t *testing.T) {
 	db.QueryRow(ctx, `SELECT count(*) FROM messages`).Scan(&msgs)
 	if msgs != 3 {
 		t.Fatalf("messages of live campaigns = %d, want 3", msgs)
+	}
+}
+
+func TestCampaignName(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	rule := audience.Rule{Channels: []string{"sms"}}
+	id, v, err := store.CreateCampaign(ctx, db, "Sepet hatırlatma", "the brief", rule)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c, _ := store.GetCampaign(ctx, db, id); c.Name != "Sepet hatırlatma" {
+		t.Fatalf("name = %q", c.Name)
+	}
+	v, err = store.SetName(ctx, db, id, v, "Kendi adım")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.SetName(ctx, db, id, v-1, "eski"); !errors.Is(err, store.ErrStale) {
+		t.Fatalf("stale rename err = %v", err)
+	}
+	// A new brief proposes a name, but never overwrites one the marketer typed.
+	if _, err := store.SetBrief(ctx, db, id, v, "new brief", rule, "Claude'un adı"); err != nil {
+		t.Fatal(err)
+	}
+	c, _ := store.GetCampaign(ctx, db, id)
+	if c.Name != "Kendi adım" {
+		t.Fatalf("name after new brief = %q", c.Name)
+	}
+	nid, _ := store.DuplicateCampaign(ctx, db, id)
+	if d, _ := store.GetCampaign(ctx, db, nid); d.Name != "Kendi adım" {
+		t.Fatalf("copy name = %q", d.Name)
+	}
+	list, _ := store.ListCampaigns(ctx, db)
+	if len(list) == 0 || list[0].Name == "" {
+		t.Fatalf("list lacks names: %+v", list)
+	}
+	// Campaigns from before names have none; a new brief fills it in.
+	old, ov, _ := store.CreateCampaign(ctx, db, "", "old brief", rule)
+	store.SetBrief(ctx, db, old, ov, "old brief", rule, "Önerilen")
+	if c, _ := store.GetCampaign(ctx, db, old); c.Name != "Önerilen" {
+		t.Fatalf("empty name not filled: %q", c.Name)
 	}
 }

@@ -13,13 +13,13 @@ import (
 
 const brief = "Son 30 günde sepetine ürün ekleyip alışveriş yapmayan İstanbul'daki kullanıcılara %30 indirim hatırlatması gönder. Samimi ama kısa olsun."
 
-const validRule = `{"conditions":[{"field":"city","op":"eq","value":"İstanbul"},{"event":"cart_add","op":"did","within_days":30},{"event":"purchase","op":"did_not","within_days":30}],"channels":["sms","email"],"unsupported":[]}`
+const validRule = `{"conditions":[{"field":"city","op":"eq","value":"İstanbul"},{"event":"cart_add","op":"did","within_days":30},{"event":"purchase","op":"did_not","within_days":30}],"channels":["sms","email"],"unsupported":[],"name":"Sepet hatırlatma · İstanbul"}`
 
 var longest = content.Longest{"first_name": 16, "city": 9}
 
 func TestRuleFirstTry(t *testing.T) {
 	f := llm.NewFake(llm.Reply{Text: validRule})
-	r, err := Generator{LLM: f}.Rule(context.Background(), brief)
+	r, _, err := Generator{LLM: f}.Rule(context.Background(), brief)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,9 +31,34 @@ func TestRuleFirstTry(t *testing.T) {
 	}
 }
 
+// Claude proposes a short campaign name with the rule, so the list is not a column of briefs.
+func TestRuleProposesAName(t *testing.T) {
+	f := llm.NewFake(llm.Reply{Text: validRule})
+	_, name, err := Generator{LLM: f}.Rule(context.Background(), brief)
+	if err != nil || name != "Sepet hatırlatma · İstanbul" {
+		t.Fatalf("name = %q, err = %v", name, err)
+	}
+	if !strings.Contains(string(f.Requests[0].Schema), `"name"`) {
+		t.Fatal("schema does not ask for a name")
+	}
+}
+
+func TestRuleRepairsABadName(t *testing.T) {
+	noName := strings.Replace(validRule, `"name":"Sepet hatırlatma · İstanbul"`, `"name":"  "`, 1)
+	tooLong := strings.Replace(validRule, `"name":"Sepet hatırlatma · İstanbul"`, `"name":"`+strings.Repeat("a", 61)+`"`, 1)
+	f := llm.NewFake(llm.Reply{Text: noName}, llm.Reply{Text: tooLong}, llm.Reply{Text: validRule})
+	_, name, err := Generator{LLM: f}.Rule(context.Background(), brief)
+	if err != nil || name != "Sepet hatırlatma · İstanbul" || len(f.Requests) != 3 {
+		t.Fatalf("name=%q err=%v calls=%d", name, err, len(f.Requests))
+	}
+	if last := f.Requests[1].Turns[len(f.Requests[1].Turns)-1].Text; !strings.Contains(last, "name") {
+		t.Fatalf("repair turn = %q", last)
+	}
+}
+
 func TestRuleRepairsInvalidJSON(t *testing.T) {
 	f := llm.NewFake(llm.Reply{Text: `{"conditions": [`}, llm.Reply{Text: validRule})
-	if _, err := (Generator{LLM: f}).Rule(context.Background(), brief); err != nil {
+	if _, _, err := (Generator{LLM: f}).Rule(context.Background(), brief); err != nil {
 		t.Fatal(err)
 	}
 	if len(f.Requests) != 2 {
@@ -48,7 +73,7 @@ func TestRuleRepairsInvalidJSON(t *testing.T) {
 func TestRuleUnknownFieldGivesUpAfterTwoRepairs(t *testing.T) {
 	bad := `{"conditions":[{"field":"gender","op":"eq","value":"f"}],"channels":["sms"],"unsupported":[]}`
 	f := llm.NewFake(llm.Reply{Text: bad}, llm.Reply{Text: bad}, llm.Reply{Text: bad}, llm.Reply{Text: validRule})
-	_, err := Generator{LLM: f}.Rule(context.Background(), brief)
+	_, _, err := Generator{LLM: f}.Rule(context.Background(), brief)
 	var ve *ValidationError
 	if !errors.As(err, &ve) || len(f.Requests) != 3 {
 		t.Fatalf("err=%v calls=%d, want ValidationError after 3 calls", err, len(f.Requests))
@@ -60,7 +85,7 @@ func TestRuleUnknownFieldGivesUpAfterTwoRepairs(t *testing.T) {
 
 func TestRuleUnsupportedIsRefusedWithoutRepair(t *testing.T) {
 	f := llm.NewFake(llm.Reply{Text: `{"conditions":[],"channels":["sms"],"unsupported":["ayakkabı seven"]}`})
-	_, err := Generator{LLM: f}.Rule(context.Background(), "ayakkabı seven kullanıcılara mesaj at")
+	_, _, err := Generator{LLM: f}.Rule(context.Background(), "ayakkabı seven kullanıcılara mesaj at")
 	var ue *UnsupportedError
 	if !errors.As(err, &ue) || ue.Parts[0] != "ayakkabı seven" || len(f.Requests) != 1 {
 		t.Fatalf("err=%v calls=%d", err, len(f.Requests))
@@ -69,7 +94,7 @@ func TestRuleUnsupportedIsRefusedWithoutRepair(t *testing.T) {
 
 func TestRefusalPropagates(t *testing.T) {
 	f := llm.NewFake(llm.Reply{Err: llm.ErrRefused})
-	if _, err := (Generator{LLM: f}).Rule(context.Background(), brief); !errors.Is(err, llm.ErrRefused) {
+	if _, _, err := (Generator{LLM: f}).Rule(context.Background(), brief); !errors.Is(err, llm.ErrRefused) {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -180,7 +205,7 @@ func TestVariantIdenticalToARejected(t *testing.T) {
 func TestCannedSamplePassesValidators(t *testing.T) {
 	f := llm.NewFake() // no script: canned answers for any brief
 	g := Generator{LLM: f}
-	r, err := g.Rule(context.Background(), "anything at all")
+	r, _, err := g.Rule(context.Background(), "anything at all")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +233,7 @@ func TestCannedSamplePassesValidators(t *testing.T) {
 
 func TestTrailingTextAfterJSONIsRepaired(t *testing.T) {
 	f := llm.NewFake(llm.Reply{Text: validRule + `{"extra":1}`}, llm.Reply{Text: validRule})
-	if _, err := (Generator{LLM: f}).Rule(context.Background(), brief); err != nil {
+	if _, _, err := (Generator{LLM: f}).Rule(context.Background(), brief); err != nil {
 		t.Fatal(err)
 	}
 	if len(f.Requests) != 2 {

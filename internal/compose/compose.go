@@ -12,6 +12,8 @@ import (
 	"io"
 	"strings"
 	"text/template"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/sadicelik/smart-campaign-composer/internal/audience"
 	"github.com/sadicelik/smart-campaign-composer/internal/content"
@@ -40,27 +42,49 @@ func (e *UnsupportedError) Error() string {
 
 type Generator struct{ LLM llm.LLM }
 
-func (g Generator) Rule(ctx context.Context, brief string) (audience.Rule, error) {
-	var r audience.Rule
+// MaxName caps a campaign name, as for segment and template names.
+const MaxName = 60
+
+// Rule turns the brief into an audience rule, and proposes a short campaign name with it.
+func (g Generator) Rule(ctx context.Context, brief string) (audience.Rule, string, error) {
+	var out struct {
+		audience.Rule
+		Name string `json:"name"`
+	}
 	system := render("rule.tmpl", map[string]any{
 		"MinAge": audience.MinAge, "MaxAge": audience.MaxAge,
 		"MinDays": audience.MinDays, "MaxDays": audience.MaxDays,
-		"Events": audience.Events, "Channels": audience.Channels,
+		"Events": audience.Events, "Channels": audience.Channels, "MaxName": MaxName,
 	})
-	req := llm.Request{Kind: "rule", System: system, Schema: audience.Schema(),
+	req := llm.Request{Kind: "rule", System: system, Schema: withName(audience.Schema()),
 		Turns: []llm.Turn{{Role: "user", Text: "<brief>\n" + brief + "\n</brief>"}}}
 
 	err := loop(ctx, g.LLM, req, nil, func(raw string) ([]audience.FieldError, error) {
-		r = audience.Rule{}
-		if errs := strictUnmarshal(raw, &r); errs != nil {
+		out.Rule, out.Name = audience.Rule{}, ""
+		if errs := strictUnmarshal(raw, &out); errs != nil {
 			return errs, nil
 		}
-		if len(r.Unsupported) > 0 {
-			return nil, &UnsupportedError{Parts: r.Unsupported}
+		if len(out.Unsupported) > 0 {
+			return nil, &UnsupportedError{Parts: out.Unsupported}
 		}
-		return audience.Validate(r), nil
+		errs := audience.Validate(out.Rule)
+		out.Name = strings.TrimSpace(out.Name)
+		if n := utf8.RuneCountInString(out.Name); n == 0 || n > MaxName || strings.ContainsFunc(out.Name, unicode.IsControl) {
+			errs = append(errs, audience.FieldError{Path: "name", Msg: fmt.Sprintf("must be 1-%d characters on one line", MaxName)})
+		}
+		return errs, nil
 	})
-	return r, err
+	return out.Rule, out.Name, err
+}
+
+// withName adds the required "name" string to the rule schema.
+func withName(schema json.RawMessage) json.RawMessage {
+	var s map[string]any
+	json.Unmarshal(schema, &s)
+	s["properties"].(map[string]any)["name"] = map[string]any{"type": "string"}
+	s["required"] = append(s["required"].([]any), "name")
+	out, _ := json.Marshal(s)
+	return out
 }
 
 // Content streams the copy for langs. onDelta(attempt, text) lets the UI restart its
