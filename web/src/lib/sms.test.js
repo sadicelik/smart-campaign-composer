@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { encoding, placeholders, expandedLength, partialContent, partialPair } from './sms.js'
+import { encoding, placeholders, expandedLength, partialContent, partialB, variesLabel } from './sms.js'
 
 describe('encoding mirrors the Go implementation', () => {
   const cases = [
@@ -48,16 +48,20 @@ describe('partialContent reads fields out of a half-streamed JSON object', () =>
   })
 })
 
-describe('partialPair splits a streaming {a, b} answer', () => {
-  it('reads A, then B with what it varies', () => {
-    const buf = '{"a":{"tr":{"sms":{"body":"A metni"},"email":{"subject":"S","body":"B"}}},"b":{"varies":"sms_body","content":{"tr":{"sms":{"body":"B met'
-    expect(partialPair(buf)).toEqual({
-      a: { tr: { sms: { body: 'A metni' }, email: { subject: 'S', body: 'B' } } },
-      b: { varies: 'sms_body', content: { tr: { sms: { body: 'B met' } } } },
-    })
+describe('partialB reads a streaming B variant', () => {
+  it('reads the elements it varies and the copy so far', () => {
+    const buf = '{"varies":["sms_body","email_subject"],"content":{"tr":{"sms":{"body":"B met'
+    expect(partialB(buf)).toEqual({ varies: ['sms_body', 'email_subject'], content: { tr: { sms: { body: 'B met' } } } })
   })
-  it('has an empty B while A streams, and ignores an escaped "b" inside copy', () => {
-    const buf = '{"a":{"tr":{"sms":{"body":"say \\"b\\": {x}'
-    expect(partialPair(buf)).toEqual({ a: { tr: { sms: { body: 'say "b": {x}' } } }, b: { varies: '', content: {} } })
+  it('keeps only complete element names while the list streams', () => {
+    expect(partialB('{"varies":["sms_body","email_sub')).toEqual({ varies: ['sms_body'], content: {} })
+  })
+})
+
+describe('variesLabel names what B tests', () => {
+  it('joins the elements in plain words', () => {
+    expect(variesLabel(['sms_body', 'email_subject'])).toBe('SMS text and email subject')
+    expect(variesLabel(['email_body'])).toBe('email body')
+    expect(variesLabel([])).toBe('')
   })
 })

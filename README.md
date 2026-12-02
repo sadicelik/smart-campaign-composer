@@ -65,13 +65,13 @@ The Go integration tests use a real Postgres and the mock provider with high fau
 
 - **`api`** is one Go binary. It serves JSON and SSE and runs the send workers as goroutines.
 - **Audience.** Claude returns a JSON rule over a whitelist of fields: city, age, language, and cart/purchase/view events in the last N days. `internal/audience` validates it and builds parameterized SQL itself. The LLM never writes SQL. Consent filters are added by code. If part of a brief can't be expressed, it is refused (`Bu kısmı anlayamadım: …`), not approximated.
-- **Content.** Claude streams one JSON object with an A/B pair: a control A and a variant B that changes one element (SMS text, email subject or email body), each with SMS and email copy per audience language (TR and EN). Code checks that B differs from A in that element only. `internal/content` checks the limits after filling placeholders with the longest real values, the placeholder whitelist (`{{first_name}}`, `{{city}}`), and unsafe HTML or links. Invalid output goes back to Claude with the exact errors, at most 2 times. The marketer's edits go through the same validator, and approve re-checks everything.
+- **Content.** Claude streams one JSON object with SMS and email copy per audience language (TR and EN). An A/B test is off by default. Turning it on in Drafts asks Claude for a variant B written from the saved copy, changing one element per channel the campaign sends on: the SMS text, and the email subject or body. Code checks that B differs from A in those elements only. `internal/content` checks the limits after filling placeholders with the longest real values, the placeholder whitelist (`{{first_name}}`, `{{city}}`), and unsafe HTML or links. Invalid output goes back to Claude with the exact errors, at most 2 times. The marketer's edits go through the same validator, and approve re-checks everything.
 - **Sending.** Approve is a single transaction with a row lock and version check. It inserts one row per consenting (user, channel), protected by `UNIQUE(campaign_id, user_id, channel)`. Workers claim batches with `FOR UPDATE SKIP LOCKED` and a lease. One token bucket per channel enforces 100 msgs/s. Each provider call carries `Idempotency-Key: msg-<id>`.
 - **Retries:**
   - `429`: wait for `Retry-After`; counted separately, at most 20.
   - `5xx`, timeout or network error: exponential backoff with full jitter (500 ms base, 30 s cap), at most 5 attempts.
   - other `4xx`: fail at once.
-- **A/B test.** Approve splits the audience 50/50 with a stable hash of (campaign, user), so one user gets the same variant on both channels. The mock provider simulates clicks with a fixed rate per variant (2–12%). The API polls them from the mock's `GET /events` into `messages.clicked_at`. The dashboard compares the varied channel's click-through rates with a two-proportion z-test. It names a winner only at p < 0.05 with at least 100 sent per side. "Send A only" skips the test.
+- **A/B test.** Approve splits the audience 50/50 with a stable hash of (campaign, user), so one user gets the same variant on both channels. The mock provider simulates clicks with a fixed rate per variant (2–12%). The API polls them from the mock's `GET /events` into `messages.clicked_at`. The dashboard compares click-through rates on each channel B changed, with a two-proportion z-test per channel. It names a winner only at p < 0.05 with at least 100 sent per side. Changing the channels turns the test off, since B tested the old set.
 - **Tracking.** `GET /api/campaigns/{id}/events` (SSE) feeds the dashboard. `/healthz` checks the DB and that the workers are alive. `/metrics` serves Prometheus text.
 
 ```
@@ -96,12 +96,13 @@ web/               Vue 3 app (composer, dashboard, campaigns list)
 | GET | `/api/campaigns/{id}` | campaign with validation errors |
 | PUT | `/api/campaigns/{id}/rule` `{rule, version}` | marketer edits the rule; re-validated and recounted |
 | PUT | `/api/campaigns/{id}/brief` `{brief, version}` | re-reads an edited brief into the same draft: new rule, old copy cleared; 409 if stale or not a draft, 422 if unsupported |
-| GET | `/api/campaigns/{id}/generate` | SSE: `delta {attempt, text}`, then `done {content, content_b, version, errors}` or `error` |
+| GET | `/api/campaigns/{id}/generate` | SSE: `delta {attempt, text}`, then `done {content, content_b: null, version, errors}` or `error`; new drafts have no A/B test |
+| GET | `/api/campaigns/{id}/variant` | SSE: Claude writes B from the saved copy (one element per channel); `delta`, then `done {content_b, version, errors}` or `error` |
 | PUT | `/api/campaigns/{id}/content` `{content, content_b?, version}` | save edits (invalid edits are saved but block approval); omit `content_b` to send A only |
 | POST | `/api/campaigns/{id}/approve` `{version, send_at?}` | 202 `{created, status}`, with status `approved` or `scheduled`. Or 409 (stale or already approved), or 422 (invalid, empty audience, or `bad_send_at`: `send_at` must be 1 minute to 30 days ahead, RFC 3339) |
 | POST | `/api/campaigns/{id}/cancel` `{version}` | cancels a schedule and returns the campaign to draft; 409 `already_sending` once a message was picked up, or 409 `conflict` if it isn't scheduled or the version is stale |
 | POST | `/api/campaigns/delete` `{ids}` | deletes the listed drafts and finished campaigns (1 to 100 ids) with their messages; 200 `{deleted, kept}`, where `kept` lists the ids that are live or already gone |
-| GET | `/api/campaigns/{id}/events` | SSE: per-channel status counts, recent failures and the A/B result (`ab`, null without B), every second |
+| GET | `/api/campaigns/{id}/events` | SSE: per-channel status counts, recent failures and the A/B result (`ab`: one comparison per channel B changed, null without B), every second |
 | GET | `/api/stats/stream` | SSE: messages per second per channel |
 | POST | `/api/campaigns/{id}/duplicate` | copies brief, rule, copy and A/B into a new draft (no LLM call); 201 campaign |
 | GET, POST | `/api/segments` `{name, rule}` | saved audience rules with live `count {total, sms, email}`; the rule must pass the whitelist (422 `invalid_rule`), names are unique ignoring case (409 `name_taken`) |

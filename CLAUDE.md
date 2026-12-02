@@ -22,7 +22,7 @@ Smart Campaign Composer: a brief goes to Claude, which returns a validated audie
 - `UNIQUE (campaign_id, user_id, channel)` is the dedup guarantee. Don't send outside `send.Workers`, and keep `Idempotency-Key: msg-<id>` on provider calls.
 - Mark* updates only apply while the caller holds the lease (`lease_token`); they return `store.ErrLeaseLost` otherwise. Workers `store.Renew` before each send.
 - Inside a transaction, query through the tx (`audience.Querier`). Taking a second pool connection deadlocked concurrent approvals once.
-- Content limits are measured after placeholders are filled with the longest real value in the audience. Use `content.ValidateChannels` with the rule's channels wherever the rule is known. When a campaign has an A/B variant (`content_b`), also run `content.ValidateB`: B may differ from A only in its `varies` element, and must differ there in every language.
+- Content limits are measured after placeholders are filled with the longest real value in the audience. Use `content.ValidateChannels` with the rule's channels wherever the rule is known. When a campaign has an A/B variant (`content_b`), also run `content.ValidateB`: B names one `varies` element per channel of the rule, may differ from A only in those elements, and must differ in each of them in every language.
 
 ## Working rules
 

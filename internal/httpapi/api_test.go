@@ -311,6 +311,17 @@ func TestRebindingAndCrossSiteFetchRejected(t *testing.T) {
 	if resp.StatusCode != 403 {
 		t.Fatalf("same-site fetch of generate: %d, want 403", resp.StatusCode)
 	}
+	// Writing a B variant also spends a model call and saves: same rule as generate.
+	req, _ = http.NewRequest("GET", api+"/1/variant", nil)
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	resp, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != 403 {
+		t.Fatalf("cross-site fetch of variant: %d, want 403", resp.StatusCode)
+	}
 }
 
 // readyCampaign creates a campaign with generated content and returns its URL and version.
@@ -425,35 +436,97 @@ func TestUpdateBriefAfterApproveConflicts(t *testing.T) {
 	}
 }
 
-func TestGenerateStoresB(t *testing.T) {
+// withB writes a B variant for the campaign and returns the new version.
+func withB(t *testing.T, idURL string) int {
+	t.Helper()
+	_, data := sse(t, idURL+"/variant", "done")
+	return num(data[len(data)-1]["version"])
+}
+
+func TestGenerateWritesNoB(t *testing.T) {
 	srv := newServer(t, llm.NewFake())
 	idURL, _ := readyCampaign(t, srv)
 	_, c := do(t, "GET", idURL, nil)
-	b, _ := c["content_b"].(map[string]any)
-	if b == nil || b["varies"] != "sms_body" || b["content"] == nil || c["content"] == nil {
-		t.Fatalf("campaign = %v", c)
+	if c["content"] == nil || c["content_b"] != nil {
+		t.Fatalf("campaign = %v, want drafts without an A/B variant", c)
 	}
 	if errs := c["errors"].([]any); len(errs) != 0 {
-		t.Fatalf("canned pair has errors: %v", errs)
+		t.Fatalf("canned copy has errors: %v", errs)
 	}
 }
 
-func TestRegenerateDoneErrorsDescribeTheNewPair(t *testing.T) {
+func TestVariantWritesOneElementPerChannel(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	idURL, v := readyCampaign(t, srv)
+	names, data := sse(t, idURL+"/variant", "done")
+	done := data[len(data)-1]
+	if names[0] != "delta" || num(done["version"]) != v+1 || len(done["errors"].([]any)) != 0 {
+		t.Fatalf("events %v, done = %v", names, done)
+	}
+	_, c := do(t, "GET", idURL, nil)
+	b, _ := c["content_b"].(map[string]any)
+	if b == nil || toJSON(b["varies"]) != `["sms_body","email_subject"]` || len(c["errors"].([]any)) != 0 {
+		t.Fatalf("campaign = %v", c)
+	}
+}
+
+func TestVariantStartsFromTheEditedA(t *testing.T) {
 	srv := newServer(t, llm.NewFake())
 	idURL, v := readyCampaign(t, srv)
 	_, c := do(t, "GET", idURL, nil)
-	// Save a valid pair whose shared email body differs from the canned one.
-	a, b := c["content"].(map[string]any), c["content_b"].(map[string]any)
-	for _, side := range []map[string]any{a, b["content"].(map[string]any)} {
-		side["tr"].(map[string]any)["email"].(map[string]any)["body"] = "Merhaba, sepetin seni bekliyor."
+	a := c["content"].(map[string]any)
+	for _, l := range a {
+		l.(map[string]any)["email"].(map[string]any)["body"] = "Benim yazdığım gövde."
 	}
-	code, out := do(t, "PUT", idURL+"/content", map[string]any{"content": a, "content_b": b, "version": v})
-	if code != 200 || len(out["errors"].([]any)) != 0 {
-		t.Fatalf("put: %d errors=%v", code, out["errors"])
+	if code, out := do(t, "PUT", idURL+"/content", map[string]any{"content": a, "version": v}); code != 200 {
+		t.Fatalf("put: %d %v", code, out)
 	}
+	withB(t, idURL)
+	_, c = do(t, "GET", idURL, nil)
+	for _, l := range c["content_b"].(map[string]any)["content"].(map[string]any) {
+		if body := l.(map[string]any)["email"].(map[string]any)["body"]; body != "Benim yazdığım gövde." {
+			t.Fatalf("B email body = %q, want A's edited body", body)
+		}
+	}
+}
+
+func TestVariantNeedsDrafts(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	_, c := do(t, "POST", srv.URL+"/api/campaigns", map[string]any{"brief": brief})
+	names, data := sse(t, srv.URL+"/api/campaigns/"+itoa(num(c["id"]))+"/variant", "error")
+	if names[len(names)-1] != "error" || data[len(data)-1]["error"] != "no_content" {
+		t.Fatalf("events %v %v", names, data)
+	}
+}
+
+func TestRegenerateDropsB(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	idURL, _ := readyCampaign(t, srv)
+	withB(t, idURL)
 	_, data := sse(t, idURL+"/generate", "done")
-	if errs := data[len(data)-1]["errors"].([]any); len(errs) != 0 {
-		t.Fatalf("regenerate done errors = %v, want none for the pair just saved", errs)
+	if done := data[len(data)-1]; done["content_b"] != nil || len(done["errors"].([]any)) != 0 {
+		t.Fatalf("regenerate done = %v", done)
+	}
+}
+
+// A B written for other channels cannot test the new ones; the rule change turns it off.
+func TestChangingChannelsDropsB(t *testing.T) {
+	srv := newServer(t, llm.NewFake())
+	idURL, _ := readyCampaign(t, srv)
+	v := withB(t, idURL)
+	_, c := do(t, "GET", idURL, nil)
+	rule := c["rule"].(map[string]any)
+	rule["channels"] = []any{"email"}
+	code, out := do(t, "PUT", idURL+"/rule", map[string]any{"rule": rule, "version": v})
+	if code != 200 || out["content_b"] != nil || out["content"] == nil {
+		t.Fatalf("put rule: %d content_b=%v", code, out["content_b"])
+	}
+	// The same channels keep B: only the audience changed.
+	v = withB(t, idURL)
+	_, c = do(t, "GET", idURL, nil)
+	code, out = do(t, "PUT", idURL+"/rule", map[string]any{"rule": c["rule"], "version": v})
+	if code != 200 || out["content_b"] == nil {
+		t.Fatalf("same channels: %d content_b=%v", code, out["content_b"])
 	}
 }
 
@@ -469,13 +542,14 @@ func TestPutContentWithoutBMakesAOnly(t *testing.T) {
 
 func TestPutContentBreakingOneVariableShowsErrors(t *testing.T) {
 	srv := newServer(t, llm.NewFake())
-	idURL, v := readyCampaign(t, srv)
+	idURL, _ := readyCampaign(t, srv)
+	v := withB(t, idURL)
 	_, c := do(t, "GET", idURL, nil)
 	b := c["content_b"].(map[string]any)
 	tr := b["content"].(map[string]any)["tr"].(map[string]any)
-	tr["email"].(map[string]any)["subject"] = "Başka bir konu"
+	tr["email"].(map[string]any)["body"] = "Başka bir gövde"
 	code, out := do(t, "PUT", idURL+"/content", map[string]any{"content": c["content"], "content_b": b, "version": v})
-	if code != 200 || !hasPath(out["errors"], "b.content.tr.email.subject") {
+	if code != 200 || !hasPath(out["errors"], "b.content.tr.email.body") {
 		t.Fatalf("put: %d errors=%v", code, out["errors"])
 	}
 }
@@ -490,20 +564,27 @@ func TestPutBriefClearsB(t *testing.T) {
 	}
 }
 
-func TestEventsCarryAB(t *testing.T) {
+// The live view compares A and B on each channel, against the element B changed there.
+func TestEventsCarryABPerChannel(t *testing.T) {
 	srv := newServer(t, llm.NewFake())
-	idURL, v := readyCampaign(t, srv)
+	idURL, _ := readyCampaign(t, srv)
+	v := withB(t, idURL)
 	if code, out := do(t, "POST", idURL+"/approve", map[string]any{"version": v}); code != 202 {
 		t.Fatalf("approve: %d %v", code, out)
 	}
 	_, data := sse(t, idURL+"/events", "status")
-	ab, _ := data[0]["ab"].(map[string]any)
-	if ab == nil || ab["channel"] != "sms" || ab["varies"] != "sms_body" || ab["verdict"] != "not significant yet" {
-		t.Fatalf("ab = %v", data[0]["ab"])
+	ab, _ := data[0]["ab"].([]any)
+	if len(ab) != 2 {
+		t.Fatalf("ab = %v, want one comparison per channel", data[0]["ab"])
 	}
-	vs := ab["variants"].(map[string]any)
-	if vs["a"] == nil || vs["b"] == nil {
-		t.Fatalf("variants = %v", vs)
+	for i, want := range [][2]string{{"sms", "sms_body"}, {"email", "email_subject"}} {
+		r := ab[i].(map[string]any)
+		if r["channel"] != want[0] || r["varies"] != want[1] || r["verdict"] != "not significant yet" {
+			t.Fatalf("ab[%d] = %v", i, r)
+		}
+		if vs := r["variants"].(map[string]any); vs["a"] == nil || vs["b"] == nil {
+			t.Fatalf("variants = %v", vs)
+		}
 	}
 }
 

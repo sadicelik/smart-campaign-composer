@@ -18,7 +18,7 @@ vi.mock('../api.js', () => ({
     segments: { list: vi.fn(async () => []), create: vi.fn() },
     templates: { list: vi.fn(async () => []) },
   },
-  stream: vi.fn((path, h) => { handlers.generate = h; return () => {} }),
+  stream: vi.fn((path, h) => { handlers[path.endsWith('/variant') ? 'variant' : 'generate'] = h; return () => {} }),
 }))
 import { api } from '../api.js'
 import Composer from './ComposerView.vue'
@@ -34,7 +34,7 @@ async function ready(over = {}) {
   await w.get('#brief').setValue('sample')
   await w.findAll('button').find((b) => b.text() === 'Create campaign').trigger('click')
   await flushPromises()
-  handlers.generate.done({ content: structuredClone(content), content_b: over.content_b ?? null, version: 3, errors: [] })
+  handlers.generate.done({ content: structuredClone(content), content_b: null, version: 3, errors: [] })
   await flushPromises()
   return w
 }
@@ -481,39 +481,103 @@ describe('Composer approve', () => {
 
 describe('Composer A/B', () => {
   const contentB = {
-    varies: 'sms_body',
-    content: { tr: { sms: { body: 'Son şans {{first_name}}!' }, email: { subject: 'Sepet', body: 'Merhaba' } } },
+    varies: ['sms_body', 'email_subject'],
+    content: { tr: { sms: { body: 'Son şans {{first_name}}!' }, email: { subject: 'Bugün bitiyor', body: 'Merhaba' } } },
   }
-  const abReady = () => ready({ content_b: structuredClone(contentB) })
+  // A campaign whose B already exists, as a reopened draft.
+  const abReady = async () => {
+    api.get.mockResolvedValue(view({ content: structuredClone(content), content_b: structuredClone(contentB), version: 3 }))
+    const w = mount(Composer, { props: { id: 7 }, global: { provide: { [TOAST_KEY]: (toasts = createToasts()) }, stubs: { teleport: true } } })
+    await flushPromises()
+    return w
+  }
   const tab = (w, text) => w.findAll('[role=tab]').find((b) => b.text().startsWith(text))
+  const toggle = (w) => w.get('[data-test=ab-toggle]')
 
-  it('shows A and B tabs; in B only the varied field is editable', async () => {
+  it('new drafts have no A/B test; it is a switch that starts off', async () => {
+    const w = await ready()
+    expect(toggle(w).attributes('aria-checked')).toBe('false')
+    expect(tab(w, 'B ·')).toBeUndefined()
+    expect(approveButton(w)).toBeTruthy()
+  })
+
+  it('turning A/B on saves pending edits, then asks Claude for B and opens it', async () => {
+    const w = await ready()
+    api.putContent.mockResolvedValue(view({ content, version: 4 }))
+    await w.get('#tr-sms').setValue('Benim metnim {{first_name}}')
+    await toggle(w).trigger('click')
+    await flushPromises()
+    expect(api.putContent).toHaveBeenCalledTimes(1) // the edit is saved before B is written from it
+    const { stream } = await import('../api.js')
+    expect(stream.mock.calls.at(-1)[0]).toBe('/campaigns/7/variant')
+    expect(toggle(w).attributes('aria-checked')).toBe('true')
+    handlers.variant.delta({ attempt: 1, text: '{"varies":["sms_body","email_subject"],"content":{"tr":{"sms":{"body":"Son' })
+    await flushPromises()
+    expect(w.get('[data-test=rendered-sms]').text()).toContain('Son')
+    api.get.mockResolvedValue(view({ content, content_b: contentB, version: 5 }))
+    handlers.variant.done({ content_b: structuredClone(contentB), version: 5, errors: [] })
+    await flushPromises()
+    expect(tab(w, 'B · tests SMS text and email subject').attributes('aria-selected')).toBe('true')
+    expect(w.findAll('button').some((b) => b.text().startsWith('Send A/B test:'))).toBe(true)
+  })
+
+  it('a failed B turns the switch back off and says why', async () => {
+    const w = await ready()
+    await toggle(w).trigger('click')
+    await flushPromises()
+    handlers.variant.error({ message: 'the model could not be reached; try again' })
+    await flushPromises()
+    expect(toggle(w).attributes('aria-checked')).toBe('false')
+    expect(w.get('[data-test=ab-error]').text()).toContain('could not be reached')
+    expect(tab(w, 'B ·')).toBeUndefined()
+  })
+
+  it('in B the element under test on each channel is editable; the rest mirror A', async () => {
     const w = await abReady()
-    expect(tab(w, 'A · control')).toBeTruthy()
-    await tab(w, 'B · tests SMS text').trigger('click')
+    await tab(w, 'B · tests').trigger('click')
     expect(w.get('#b-tr-sms').element.value).toBe('Son şans {{first_name}}!')
     expect(w.get('#b-tr-sms').attributes('readonly')).toBeUndefined()
-    expect(w.get('#b-tr-subject').attributes('readonly')).toBeDefined()
-    expect(approveButton(w)).toBeUndefined()
-    expect(w.findAll('button').some((b) => b.text().startsWith('Send A/B test:'))).toBe(true)
+    expect(w.get('#b-tr-subject').attributes('readonly')).toBeUndefined()
+    expect(w.get('#b-tr-body').attributes('readonly')).toBeDefined()
+    expect(w.findAll('[data-test=compare]').map((x) => x.text())).toEqual(['A: ' + content.tr.sms.body, 'A: ' + content.tr.email.subject])
   })
 
   it('editing a shared field in A mirrors it into B', async () => {
     const w = await abReady()
     api.putContent.mockResolvedValue(view({ content, content_b: contentB, version: 4 }))
-    await w.get('#tr-subject').setValue('Yeni konu')
+    await w.get('#tr-body').setValue('Yeni gövde')
     vi.advanceTimersByTime(600)
     await flushPromises()
     const [, a, b] = api.putContent.mock.calls[0]
-    expect(a.tr.email.subject).toBe('Yeni konu')
-    expect(b.content.tr.email.subject).toBe('Yeni konu')
-    expect(b.content.tr.sms.body).toBe('Son şans {{first_name}}!')
+    expect(a.tr.email.body).toBe('Yeni gövde')
+    expect(b.content.tr.email.body).toBe('Yeni gövde')
+    expect(b.content.tr.email.subject).toBe('Bugün bitiyor')
   })
 
   it('the stage follows the A/B tab', async () => {
     const w = await abReady()
-    await tab(w, 'B · tests SMS text').trigger('click')
+    await tab(w, 'B · tests').trigger('click')
     expect(w.get('[data-test=rendered-sms]').text()).toContain('Son şans Ayşe!')
+  })
+
+  it('turning A/B off drops B', async () => {
+    const w = await abReady()
+    api.putContent.mockResolvedValue(view({ content, version: 4 }))
+    await toggle(w).trigger('click')
+    vi.advanceTimersByTime(600)
+    await flushPromises()
+    expect(api.putContent.mock.calls[0][2]).toBeNull()
+    expect(tab(w, 'B ·')).toBeUndefined()
+  })
+
+  it('changing the channels turns the A/B test off and says so', async () => {
+    const w = await abReady()
+    api.putRule.mockResolvedValue(view({ content, content_b: null, version: 4, rule: { conditions: [], channels: ['email'], unsupported: [] } }))
+    await w.findComponent({ name: 'AudienceBuilder' }).vm.$emit('apply', { conditions: [], channels: ['email'], unsupported: [] })
+    await flushPromises()
+    expect(tab(w, 'B ·')).toBeUndefined()
+    expect(toggle(w).attributes('aria-checked')).toBe('false')
+    expect(toasts.items.value.at(-1).text).toBe('A/B test turned off')
   })
 
   it('streams partial copy into the phone while writing', async () => {
@@ -522,49 +586,21 @@ describe('Composer A/B', () => {
     await w.get('#brief').setValue('sample')
     await w.findAll('button').find((b) => b.text() === 'Create campaign').trigger('click')
     await flushPromises()
-    handlers.generate.delta({ attempt: 1, text: '{"a":{"tr":{"sms":{"body":"Merhaba' })
+    handlers.generate.delta({ attempt: 1, text: '{"tr":{"sms":{"body":"Merhaba' })
     await flushPromises()
     expect(w.get('[data-test=rendered-sms]').text()).toContain('Merhaba')
   })
 
-  it("B shows A's version of the element under test, and Send A only sits outside the tablist", async () => {
-    const w = await abReady()
-    await tab(w, 'B · tests SMS text').trigger('click')
-    expect(w.get('[data-test=compare]').text()).toBe('A: ' + content.tr.sms.body)
-    expect(w.findAll('[data-test=compare]')).toHaveLength(1) // only the varied element
-    expect(w.get('[role=tablist]').text()).not.toContain('Send A only')
-  })
-
-  it('Send A only drops B', async () => {
-    const w = await abReady()
-    api.putContent.mockResolvedValue(view({ content, version: 4 }))
-    await w.findAll('button').find((b) => b.text() === 'Send A only').trigger('click')
-    vi.advanceTimersByTime(600)
-    await flushPromises()
-    expect(api.putContent.mock.calls[0][2]).toBeNull()
-    expect(tab(w, 'B ·')).toBeUndefined()
-  })
-
-  it('reopened draft shows its B', async () => {
-    api.get.mockResolvedValue(view({ content, content_b: contentB, version: 3 }))
-    const w = mount(Composer, { props: { id: 7 } })
-    await flushPromises()
-    expect(tab(w, 'B · tests SMS text')).toBeTruthy()
-  })
-})
-
-describe('Composer A/B regenerate failure', () => {
   it('keeps the saved A and B when writing again fails', async () => {
-    const contentB = { varies: 'sms_body', content: { tr: { sms: { body: 'Son şans!' }, email: { subject: 'Sepet', body: 'Merhaba' } } } }
-    const w = await ready({ content_b: structuredClone(contentB) })
+    const w = await abReady()
     api.putBrief.mockResolvedValue(view({ content, content_b: contentB, version: 4 }))
     await w.findAll('button').find((b) => b.text() === 'Update from brief').trigger('click')
     await flushPromises()
-    handlers.generate.delta({ attempt: 1, text: '{"a":{"tr":{"sms":{"body":"yar' })
+    handlers.generate.delta({ attempt: 1, text: '{"tr":{"sms":{"body":"yar' })
     handlers.generate.error({ message: 'model failed' })
     await flushPromises()
     expect(w.get('#tr-sms').element.value).toBe('Merhaba {{first_name}}')
-    expect(w.findAll('[role=tab]').some((b) => b.text().startsWith('B · tests SMS text'))).toBe(true)
+    expect(tab(w, 'B · tests SMS text and email subject')).toBeTruthy()
   })
 })
 

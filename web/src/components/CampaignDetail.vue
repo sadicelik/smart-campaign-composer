@@ -3,7 +3,7 @@
 import { computed, ref } from 'vue'
 import UiSegmented from './ui/UiSegmented.vue'
 import { formatIstanbul } from '../lib/time.js'
-import { ELEMENT_NAME } from '../lib/sms.js'
+import { variesLabel } from '../lib/sms.js'
 
 const props = defineProps({ c: { type: Object, required: true } })
 const langs = computed(() => Object.keys(props.c.content ?? {}))
@@ -41,7 +41,7 @@ const n = (x) => (x ?? 0).toLocaleString('en-US')
       <dt>Schedule</dt>
       <dd>{{ c.send_at ? formatIstanbul(c.send_at) + ' (Istanbul)' : c.approved_at ? 'Sent on approval' : 'Not approved yet' }}</dd>
       <dt>A/B test</dt>
-      <dd>{{ c.content_b ? ELEMENT_NAME[c.content_b.varies] : 'None' }}</dd>
+      <dd>{{ c.content_b ? variesLabel([c.content_b.varies].flat()) : 'None' }}</dd>
     </dl>
   </div>
 </template>

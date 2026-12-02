@@ -39,6 +39,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/campaigns/{id}/rule", s.putRule)
 	mux.HandleFunc("PUT /api/campaigns/{id}/brief", s.putBrief)
 	mux.HandleFunc("GET /api/campaigns/{id}/generate", s.generate)
+	mux.HandleFunc("GET /api/campaigns/{id}/variant", s.variant)
 	mux.HandleFunc("PUT /api/campaigns/{id}/content", s.putContent)
 	mux.HandleFunc("POST /api/campaigns/{id}/approve", s.approve)
 	mux.HandleFunc("POST /api/campaigns/{id}/cancel", s.cancel)
@@ -93,7 +94,8 @@ func (s *Server) sameOrigin(next http.Handler) http.Handler {
 			fail(w, 403, "unknown_host", "this host name is not served here", nil)
 			return
 		}
-		changes := r.Method != http.MethodGet || strings.HasSuffix(r.URL.Path, "/generate")
+		// GET /generate and /variant call the model and save, so they count as changes too.
+		changes := r.Method != http.MethodGet || strings.HasSuffix(r.URL.Path, "/generate") || strings.HasSuffix(r.URL.Path, "/variant")
 		if changes {
 			o := r.Header.Get("Origin")
 			u, err := url.Parse(o)

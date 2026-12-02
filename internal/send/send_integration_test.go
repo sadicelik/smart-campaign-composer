@@ -537,14 +537,15 @@ func TestSendNowUsesDatabaseClock(t *testing.T) {
 	}
 }
 
-// copyB varies only the SMS body of copyAll.
+// copyB varies one element per channel of copyAll: the SMS body and the email subject.
 var copyB = func() content.B {
 	b := content.Content{}
 	for l, v := range copyAll {
 		v.SMS.Body = "B " + v.SMS.Body
+		v.Email.Subject = "B " + v.Email.Subject
 		b[l] = v
 	}
-	return content.B{Varies: "sms_body", Content: b}
+	return content.B{Varies: []string{"sms_body", "email_subject"}, Content: b}
 }()
 
 func TestABSplit(t *testing.T) {
@@ -567,11 +568,17 @@ func TestABSplit(t *testing.T) {
 	if mixed != 0 {
 		t.Fatalf("%d users got both variants", mixed)
 	}
-	// SMS bodies of B rows start with "B "; email (not varied) is the same for both.
-	db.QueryRow(ctx, `SELECT count(*) FROM messages WHERE campaign_id=$1 AND channel='sms'
-		AND (variant='b') <> (body LIKE 'B %')`, id).Scan(&wrongBody)
+	// B rows carry B's SMS body and B's email subject; the email body is the same for both.
+	db.QueryRow(ctx, `SELECT count(*) FROM messages WHERE campaign_id=$1 AND (
+		channel='sms' AND (variant='b') <> (body LIKE 'B %') OR
+		channel='email' AND (variant='b') <> (subject LIKE 'B %'))`, id).Scan(&wrongBody)
 	if wrongBody != 0 {
-		t.Fatalf("%d SMS rows carry the other variant's body", wrongBody)
+		t.Fatalf("%d rows carry the other variant's copy", wrongBody)
+	}
+	var emailB int
+	db.QueryRow(ctx, `SELECT count(*) FROM messages WHERE campaign_id=$1 AND channel='email' AND variant='b'`, id).Scan(&emailB)
+	if emailB == 0 {
+		t.Fatal("no email went to variant B: the email channel is not tested")
 	}
 	var en string
 	db.QueryRow(ctx, `SELECT m.body FROM messages m JOIN users u ON u.id=m.user_id WHERE m.campaign_id=$1 AND m.channel='sms' AND m.variant='b' AND u.language='en' LIMIT 1`, id).Scan(&en)
@@ -598,7 +605,7 @@ func TestApproveRejectsBrokenB(t *testing.T) {
 	ctx := context.Background()
 	db := testutil.DB(t)
 	id, v, _ := draftCampaign(t, db, 50)
-	bad := content.B{Varies: "sms_body", Content: copyAll} // identical to A
+	bad := content.B{Varies: []string{"sms_body", "email_subject"}, Content: copyAll} // identical to A
 	v, err := store.SetContent(ctx, db, id, v, copyAll, &bad)
 	if err != nil {
 		t.Fatal(err)

@@ -1,6 +1,7 @@
 package content
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 )
@@ -28,49 +29,62 @@ func paths(errs []FieldError) string {
 
 var both = []string{"sms", "email"}
 
-func TestValidatePairOK(t *testing.T) {
-	p := Pair{A: abA(), B: B{Varies: "sms_body", Content: withSMS(abA(), "Merhaba {{first_name}}, %30 indirim bugün bitiyor!")}}
-	if errs := ValidatePair(p, []string{"tr"}, both, Longest{"first_name": 10}, ""); len(errs) != 0 {
-		t.Fatal(paths(errs))
+func withSubject(c Content, subject string) Content {
+	out := Content{}
+	for l, v := range c {
+		v.Email.Subject = subject
+		out[l] = v
+	}
+	return out
+}
+
+func varies(e ...string) []string { return e }
+
+// B tests one element per channel the campaign sends on: both channels get a variant.
+func TestValidateBOneElementPerChannel(t *testing.T) {
+	b := withSubject(withSMS(abA(), "Son şans {{first_name}}: %30 indirim bugün bitiyor!"), "Bugün bitiyor")
+	if errs := ValidateB(abA(), B{Varies: varies("sms_body", "email_subject"), Content: b}, []string{"tr"}, both, Longest{}, ""); len(errs) > 0 {
+		t.Fatalf("valid B rejected:\n%s", paths(errs))
+	}
+	sms := withSMS(abA(), "Son şans {{first_name}}")
+	if errs := ValidateB(abA(), B{Varies: varies("sms_body"), Content: sms}, []string{"tr"}, []string{"sms"}, Longest{}, ""); len(errs) > 0 {
+		t.Fatalf("SMS-only B rejected:\n%s", paths(errs))
 	}
 }
 
-func TestValidateBSecondFieldChanged(t *testing.T) {
-	b := withSMS(abA(), "Başka metin")
+func TestValidateBNeedsExactlyOneElementPerChannel(t *testing.T) {
+	b := withSubject(withSMS(abA(), "Son şans {{first_name}}"), "Bugün bitiyor")
+	for name, tc := range map[string]struct {
+		varies   []string
+		channels []string
+	}{
+		"email channel untested":       {varies("sms_body"), both},
+		"two email elements":           {varies("sms_body", "email_subject", "email_body"), both},
+		"element of an unused channel": {varies("sms_body", "email_subject"), []string{"sms"}},
+		"unknown element":              {varies("sms_body", "cta"), both},
+		"none":                         {nil, both},
+	} {
+		errs := ValidateB(abA(), B{Varies: tc.varies, Content: b}, []string{"tr"}, tc.channels, Longest{}, "")
+		if got := paths(errs); !strings.Contains(got, "b.varies: ") {
+			t.Errorf("%s: want a b.varies error, got:\n%s", name, got)
+		}
+	}
+}
+
+func TestValidateBOnlyVariedElementsDiffer(t *testing.T) {
+	b := withSubject(withSMS(abA(), "Son şans {{first_name}}"), "Sepetin") // subject unchanged
 	v := b["tr"]
-	v.Email.Subject = "Farklı konu"
+	v.Email.Body = "Selam" // body changed but not under test
 	b["tr"] = v
-	errs := ValidateB(abA(), B{Varies: "sms_body", Content: b}, []string{"tr"}, both, Longest{}, "")
-	if got := paths(errs); !strings.Contains(got, "b.content.tr.email.subject: must equal A") {
+	got := paths(ValidateB(abA(), B{Varies: varies("sms_body", "email_subject"), Content: b}, []string{"tr"}, both, Longest{}, ""))
+	if !strings.Contains(got, "b.content.tr.email.subject: must differ from A") || !strings.Contains(got, "b.content.tr.email.body: must equal A") {
 		t.Fatalf("errors:\n%s", got)
-	}
-}
-
-func TestValidateBIdenticalRejected(t *testing.T) {
-	errs := ValidateB(abA(), B{Varies: "sms_body", Content: abA()}, []string{"tr"}, both, Longest{}, "")
-	if got := paths(errs); !strings.Contains(got, "b.content.tr.sms.body: must differ") {
-		t.Fatalf("errors:\n%s", got)
-	}
-}
-
-func TestValidateBVariesOutsideChannels(t *testing.T) {
-	b := abA()
-	v := b["tr"]
-	v.Email.Subject = "Farklı"
-	b["tr"] = v
-	errs := ValidateB(abA(), B{Varies: "email_subject", Content: b}, []string{"tr"}, []string{"sms"}, Longest{}, "")
-	if got := paths(errs); !strings.Contains(got, "b.varies") {
-		t.Fatalf("errors:\n%s", got)
-	}
-	errs = ValidateB(abA(), B{Varies: "cta", Content: b}, []string{"tr"}, both, Longest{}, "")
-	if got := paths(errs); !strings.Contains(got, "b.varies") {
-		t.Fatalf("unknown element accepted:\n%s", got)
 	}
 }
 
 func TestValidateBRunsChannelChecks(t *testing.T) {
-	b := B{Varies: "sms_body", Content: withSMS(abA(), "Merhaba {{last_name}}")}
-	if got := paths(ValidateB(abA(), b, []string{"tr"}, both, Longest{}, "")); !strings.Contains(got, "b.content.tr.sms.body: unknown placeholder") {
+	b := B{Varies: varies("sms_body"), Content: withSMS(abA(), "Merhaba {{last_name}}")}
+	if got := paths(ValidateB(abA(), b, []string{"tr"}, []string{"sms"}, Longest{}, "")); !strings.Contains(got, "b.content.tr.sms.body") {
 		t.Fatalf("errors:\n%s", got)
 	}
 }
@@ -82,8 +96,42 @@ func TestValidateBMustDifferInEveryLanguage(t *testing.T) {
 	v := b["tr"]
 	v.SMS.Body = "Son şans {{first_name}}"
 	b["tr"] = v
-	errs := ValidateB(a, B{Varies: "sms_body", Content: b}, []string{"en", "tr"}, both, Longest{}, "")
+	errs := ValidateB(a, B{Varies: varies("sms_body"), Content: b}, []string{"en", "tr"}, []string{"sms"}, Longest{}, "")
 	if got := paths(errs); !strings.Contains(got, "b.content.en.sms.body: must differ from A") || strings.Contains(got, "b.content.tr.sms.body") {
 		t.Fatalf("errors:\n%s", got)
+	}
+}
+
+// Campaigns saved before per-channel A/B stored one element as a string.
+func TestBReadsTheOldSingleElementShape(t *testing.T) {
+	var b B
+	if err := json.Unmarshal([]byte(`{"varies":"sms_body","content":{}}`), &b); err != nil || len(b.Varies) != 1 || b.Varies[0] != "sms_body" {
+		t.Fatalf("b = %+v, err = %v", b, err)
+	}
+	if err := json.Unmarshal([]byte(`{"varies":["sms_body","email_body"],"content":{}}`), &b); err != nil || len(b.Varies) != 2 {
+		t.Fatalf("b = %+v, err = %v", b, err)
+	}
+	out, _ := json.Marshal(B{Varies: varies("sms_body")})
+	if !strings.Contains(string(out), `"varies":["sms_body"]`) {
+		t.Fatalf("marshal = %s", out)
+	}
+}
+
+// The model is asked for exactly one element per channel, from the whitelist.
+func TestBSchemaAsksForOneElementPerChannel(t *testing.T) {
+	var s struct {
+		Properties struct {
+			Varies struct {
+				MinItems, MaxItems int
+				Items              struct{ Enum []string }
+			}
+		}
+	}
+	if err := json.Unmarshal(BSchema([]string{"tr"}, both), &s); err != nil {
+		t.Fatal(err)
+	}
+	v := s.Properties.Varies
+	if v.MinItems != 2 || v.MaxItems != 2 || strings.Join(v.Items.Enum, ",") != "sms_body,email_subject,email_body" {
+		t.Fatalf("varies schema = %+v", v)
 	}
 }

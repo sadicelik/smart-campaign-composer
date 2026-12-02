@@ -70,14 +70,15 @@ func (s *Server) generate(w http.ResponseWriter, r *http.Request) {
 		out.send("error", apiError{Error: "empty_audience", Message: "Nobody matches this audience. Loosen the rule, then write drafts."})
 		return
 	}
-	pair, err := s.Gen.Content(ctx, c.Brief, c.Rule, langs, longest, func(attempt int, text string) {
+	a, err := s.Gen.Content(ctx, c.Brief, c.Rule, langs, longest, func(attempt int, text string) {
 		out.send("delta", map[string]any{"attempt": attempt, "text": text})
 	})
 	if _, e := s.llmError("content", err); e != nil {
 		out.send("error", e)
 		return
 	}
-	version, err := store.SetContent(ctx, s.DB, id, c.Version, pair.A, &pair.B)
+	// New drafts start without an A/B variant; the marketer turns one on with /variant.
+	version, err := store.SetContent(ctx, s.DB, id, c.Version, a, nil)
 	if errors.Is(err, store.ErrStale) {
 		out.send("error", apiError{Error: "conflict", Message: "campaign changed while generating; reload"})
 		return
@@ -85,13 +86,64 @@ func (s *Server) generate(w http.ResponseWriter, r *http.Request) {
 		out.send("error", apiError{Error: "internal", Message: "could not save content"})
 		return
 	}
-	c.Content, c.ContentB, c.Version = pair.A, &pair.B, version
+	c.Content, c.ContentB, c.Version = a, nil, version
 	v, err := s.view(ctx, c)
 	if err != nil {
 		out.send("error", apiError{Error: "internal", Message: "could not validate content"})
 		return
 	}
-	out.send("done", map[string]any{"content": pair.A, "content_b": pair.B, "version": version, "errors": v.Errors})
+	out.send("done", map[string]any{"content": a, "content_b": nil, "version": version, "errors": v.Errors})
+}
+
+// variant streams an A/B test variant of the saved copy and stores it as B. It starts from
+// A as saved, so the client saves pending edits first.
+func (s *Server) variant(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	out := startSSE(w)
+	ctx := r.Context()
+	c, err := store.GetCampaign(ctx, s.DB, id)
+	if err != nil {
+		out.send("error", apiError{Error: "not_found", Message: "no such campaign"})
+		return
+	}
+	if c.Status != "draft" {
+		out.send("error", apiError{Error: "conflict", Message: "campaign is already approved"})
+		return
+	}
+	if c.Content == nil {
+		out.send("error", apiError{Error: "no_content", Message: "Write the drafts first; version B starts from them."})
+		return
+	}
+	langs, longest, err := audience.Stats(ctx, s.DB, c.Rule)
+	if err != nil || len(langs) == 0 {
+		out.send("error", apiError{Error: "empty_audience", Message: "Nobody matches this audience, so there is nobody to split."})
+		return
+	}
+	b, err := s.Gen.Variant(ctx, c.Brief, c.Rule, langs, c.Content, longest, func(attempt int, text string) {
+		out.send("delta", map[string]any{"attempt": attempt, "text": text})
+	})
+	if _, e := s.llmError("variant", err); e != nil {
+		out.send("error", e)
+		return
+	}
+	version, err := store.SetContent(ctx, s.DB, id, c.Version, c.Content, &b)
+	if errors.Is(err, store.ErrStale) {
+		out.send("error", apiError{Error: "conflict", Message: "the drafts changed while version B was written; turn A/B on again"})
+		return
+	} else if err != nil {
+		out.send("error", apiError{Error: "internal", Message: "could not save version B"})
+		return
+	}
+	c.ContentB, c.Version = &b, version
+	v, err := s.view(ctx, c)
+	if err != nil {
+		out.send("error", apiError{Error: "internal", Message: "could not validate version B"})
+		return
+	}
+	out.send("done", map[string]any{"content_b": b, "version": version, "errors": v.Errors})
 }
 
 // events pushes campaign progress every second until the client leaves.
@@ -113,13 +165,13 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return // client gone or DB down; the browser's EventSource reconnects
 		}
-		ab, err := s.abResult(r.Context(), c)
+		ab, err := s.abResults(r.Context(), c)
 		if err != nil {
 			return
 		}
 		out.send("status", struct {
 			store.Progress
-			AB *abResult `json:"ab"`
+			AB []abResult `json:"ab"`
 		}{st, ab})
 		select {
 		case <-r.Context().Done():
@@ -129,28 +181,33 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// abResult is the live A/B comparison; nil when the campaign has no B.
+// abResult is the live A/B comparison on one channel; B changed one element per channel.
 type abResult struct {
-	Channel  string                       `json:"channel"` // only the varied element's channel is compared
-	Varies   string                       `json:"varies"`
+	Channel  string                       `json:"channel"`
+	Varies   string                       `json:"varies"` // the element B changed on this channel
 	Variants map[string]store.VariantStat `json:"variants"`
 	Lift     float64                      `json:"lift"`
 	P        float64                      `json:"p_value"`
 	Verdict  string                       `json:"verdict"`
 }
 
-func (s *Server) abResult(ctx context.Context, c store.Campaign) (*abResult, error) {
+// abResults compares A and B per varied element; nil when the campaign has no B.
+func (s *Server) abResults(ctx context.Context, c store.Campaign) ([]abResult, error) {
 	if c.ContentB == nil {
 		return nil, nil
 	}
-	ch := content.ChannelOf(c.ContentB.Varies)
-	vs, err := store.VariantTotals(ctx, s.DB, c.ID, ch)
-	if err != nil {
-		return nil, err
+	var out []abResult
+	for _, e := range c.ContentB.Varies {
+		ch := content.ChannelOf(e)
+		vs, err := store.VariantTotals(ctx, s.DB, c.ID, ch)
+		if err != nil {
+			return nil, err
+		}
+		res := abResult{Channel: ch, Varies: e, Variants: vs}
+		res.Lift, res.P, res.Verdict = send.ZTest(vs["a"].Sent, vs["a"].Clicked, vs["b"].Sent, vs["b"].Clicked)
+		out = append(out, res)
 	}
-	res := &abResult{Channel: ch, Varies: c.ContentB.Varies, Variants: vs}
-	res.Lift, res.P, res.Verdict = send.ZTest(vs["a"].Sent, vs["a"].Clicked, vs["b"].Sent, vs["b"].Clicked)
-	return res, nil
+	return out, nil
 }
 
 // statsStream pushes global messages/sec per channel, from the sent counters.

@@ -80,15 +80,14 @@ function unescape(s) {
   }
 }
 
-// partialPair splits a streaming A/B answer {"a": {...}, "b": {"varies": "...", "content": {...}}}.
-// Quotes inside copy arrive escaped (\"), so an unescaped "b": key can only be the B object.
-const B_KEY = /(?<!\\)"b"\s*:\s*\{/
-export function partialPair(buf) {
-  const m = B_KEY.exec(buf)
-  const head = m ? buf.slice(0, m.index) : buf
-  const tail = m ? buf.slice(m.index + m[0].length) : ''
-  return {
-    a: partialContent(head),
-    b: { varies: /"varies"\s*:\s*"([a-z_]*)"/.exec(tail)?.[1] ?? '', content: partialContent(tail) },
-  }
+// partialB reads a streaming B variant {"varies": [...], "content": {...}}: the element
+// names that have fully arrived, and the copy so far.
+export function partialB(buf) {
+  const list = /"varies"\s*:\s*\[([^\]]*)/.exec(buf)?.[1] ?? ''
+  const varies = [...list.matchAll(/"([a-z_]+)"/g)].map((m) => m[1])
+  const at = buf.indexOf('"content"')
+  return { varies, content: at < 0 ? {} : partialContent(buf.slice(at)) }
 }
+
+// variesLabel names what B tests, in plain words: "SMS text and email subject".
+export const variesLabel = (varies) => (varies ?? []).map((e) => ELEMENT_NAME[e] ?? e).join(' and ')

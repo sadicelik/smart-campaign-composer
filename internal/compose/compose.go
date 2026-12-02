@@ -63,28 +63,51 @@ func (g Generator) Rule(ctx context.Context, brief string) (audience.Rule, error
 	return r, err
 }
 
-// Content streams an A/B pair for langs: the control A and a variant B that changes one
-// element. onDelta(attempt, text) lets the UI restart its preview on a repair attempt.
+// Content streams the copy for langs. onDelta(attempt, text) lets the UI restart its
+// preview on a repair attempt. An A/B variant is written later, on request, by Variant.
 func (g Generator) Content(ctx context.Context, brief string, r audience.Rule, langs []string,
-	longest content.Longest, onDelta func(attempt int, text string)) (content.Pair, error) {
-	system := render("content.tmpl", map[string]any{
+	longest content.Longest, onDelta func(attempt int, text string)) (content.Content, error) {
+	req := llm.Request{Kind: "content", System: render("content.tmpl", copyRules(brief, r, langs, longest)),
+		Schema: content.Schema(langs), Turns: []llm.Turn{{Role: "user", Text: "<brief>\n" + brief + "\n</brief>"}}}
+	var c content.Content
+	err := loop(ctx, g.LLM, req, onDelta, func(raw string) ([]audience.FieldError, error) {
+		c = content.Content{}
+		if errs := strictUnmarshal(raw, &c); errs != nil {
+			return errs, nil
+		}
+		return content.ValidateChannels(c, langs, r.Channels, longest, brief), nil
+	})
+	return c, err
+}
+
+// Variant streams an A/B test variant of a: one element changed per channel of r, in every
+// language, everything else copied from a. a is the copy as the marketer left it.
+func (g Generator) Variant(ctx context.Context, brief string, r audience.Rule, langs []string, a content.Content,
+	longest content.Longest, onDelta func(attempt int, text string)) (content.B, error) {
+	data := copyRules(brief, r, langs, longest)
+	data["Elements"] = strings.Join(content.ElementsFor(r.Channels), ", ")
+	data["Channels"] = len(r.Channels)
+	control, _ := json.Marshal(a)
+	req := llm.Request{Kind: "variant", System: render("variant.tmpl", data), Schema: content.BSchema(langs, r.Channels),
+		Turns: []llm.Turn{{Role: "user", Text: "<brief>\n" + brief + "\n</brief>\n<control>\n" + string(control) + "\n</control>"}}}
+	var b content.B
+	err := loop(ctx, g.LLM, req, onDelta, func(raw string) ([]audience.FieldError, error) {
+		b = content.B{}
+		if errs := strictUnmarshal(raw, &b); errs != nil {
+			return errs, nil
+		}
+		return content.ValidateB(a, b, langs, r.Channels, longest, brief), nil
+	})
+	return b, err
+}
+
+// copyRules are the template values shared by the copy and variant prompts.
+func copyRules(brief string, r audience.Rule, langs []string, longest content.Longest) map[string]any {
+	return map[string]any{
 		"Langs": strings.Join(langs, ", "), "MaxSMS": content.MaxSMS, "MaxSubject": content.MaxSubject,
 		"LongestName": longest["first_name"], "AllowLinks": content.BriefLinks(brief) != nil,
 		"Audience": strings.Join(audience.Describe(r), "; "),
-		"Elements": strings.Join(content.ElementsFor(r.Channels), ", "),
-	})
-	req := llm.Request{Kind: "content", System: system, Schema: content.PairSchema(langs, r.Channels),
-		Turns: []llm.Turn{{Role: "user", Text: "<brief>\n" + brief + "\n</brief>"}}}
-
-	var p content.Pair
-	err := loop(ctx, g.LLM, req, onDelta, func(raw string) ([]audience.FieldError, error) {
-		p = content.Pair{}
-		if errs := strictUnmarshal(raw, &p); errs != nil {
-			return errs, nil
-		}
-		return content.ValidatePair(p, langs, r.Channels, longest, brief), nil
-	})
-	return p, err
+	}
 }
 
 // loop calls the model, checks the answer, and asks for a fix until valid or out of repairs.

@@ -14,7 +14,7 @@ type Turn struct {
 }
 
 type Request struct {
-	Kind   string // "rule" | "content"
+	Kind   string // "rule" | "content" | "variant"
 	System string
 	Turns  []Turn
 	Schema json.RawMessage // JSON Schema the output must follow
