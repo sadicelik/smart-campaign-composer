@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"slices"
 	"strings"
@@ -99,6 +100,7 @@ func (s *Server) llmError(kind string, err error) (int, *apiError) {
 		outcome, status = "truncated", 502
 		e = &apiError{Error: "llm_truncated", Message: "the model's answer was too long and got cut off; shorten the brief and try again"}
 	default:
+		log.Printf("llm %s: %v", kind, err) // the answer stays generic; the cause (e.g. an API 400) belongs in the log
 		outcome, status = "error", 502
 		e = &apiError{Error: "llm_error", Message: "the model could not be reached; try again"}
 	}

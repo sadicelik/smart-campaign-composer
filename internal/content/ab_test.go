@@ -131,7 +131,29 @@ func TestBSchemaAsksForOneElementPerChannel(t *testing.T) {
 		t.Fatal(err)
 	}
 	v := s.Properties.Varies
-	if v.MinItems != 2 || v.MaxItems != 2 || strings.Join(v.Items.Enum, ",") != "sms_body,email_subject,email_body" {
+	// "Exactly one per channel" is ValidateB's job: the API allows no maxItems or uniqueItems, and minItems 0 or 1 only.
+	if v.MinItems != 1 || v.MaxItems != 0 || strings.Join(v.Items.Enum, ",") != "sms_body,email_subject,email_body" {
 		t.Fatalf("varies schema = %+v", v)
+	}
+}
+
+// Claude's structured outputs reject an array "maxItems", "uniqueItems" and a "minItems" other than 0 or 1 (400 invalid_request_error),
+// which made every two-channel B fail on the real API. ValidateB enforces one element per channel instead.
+func TestBSchemaStaysInTheAPIsSubset(t *testing.T) {
+	var s struct {
+		Properties struct {
+			Varies map[string]any `json:"varies"`
+		} `json:"properties"`
+	}
+	if err := json.Unmarshal(BSchema([]string{"de", "en"}, []string{"sms", "email"}), &s); err != nil {
+		t.Fatal(err)
+	}
+	if n, ok := s.Properties.Varies["minItems"].(float64); ok && n > 1 {
+		t.Fatalf("varies.minItems = %v; the API accepts only 0 or 1", n)
+	}
+	for _, k := range []string{"maxItems", "uniqueItems"} {
+		if _, ok := s.Properties.Varies[k]; ok {
+			t.Fatalf("varies.%s is set; the API rejects it", k)
+		}
 	}
 }

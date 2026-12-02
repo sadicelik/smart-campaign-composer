@@ -116,13 +116,13 @@ func ValidateB(a Content, b B, langs, channels []string, longest Longest, brief 
 }
 
 // BSchema is the JSON Schema for the model's variant: {varies: [one element per channel], content: copy}.
+// The API accepts no maxItems or uniqueItems and only minItems 0 or 1 for arrays, so "exactly one per channel" is left to ValidateB.
 func BSchema(langs, channels []string) json.RawMessage {
 	var c any
 	json.Unmarshal(Schema(langs), &c)
-	n := len(channels)
 	out, _ := json.Marshal(map[string]any{"type": "object", "additionalProperties": false, "required": []string{"content", "varies"},
 		"properties": map[string]any{
-			"varies":  map[string]any{"type": "array", "minItems": n, "maxItems": n, "uniqueItems": true, "items": map[string]any{"type": "string", "enum": ElementsFor(channels)}},
+			"varies":  map[string]any{"type": "array", "minItems": 1, "items": map[string]any{"type": "string", "enum": ElementsFor(channels)}},
 			"content": c,
 		}})
 	return out
