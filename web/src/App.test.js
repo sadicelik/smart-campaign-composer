@@ -23,6 +23,20 @@ describe('App shell', () => {
     expect(w.text()).toContain('Shop HQ')
   })
 
+  it('counts campaigns, audiences and templates in the sidebar before any is opened', async () => {
+    const { api } = await import('./api.js')
+    api.list.mockResolvedValueOnce([{ id: 1 }, { id: 2 }, { id: 3 }])
+    api.segments.list.mockResolvedValueOnce([{ id: 1 }])
+    api.templates.list.mockResolvedValueOnce([{ id: 1 }, { id: 2 }])
+    location.hash = '#/settings'
+    const w = mount(App, { global: { stubs: { teleport: true } } })
+    await flushPromises()
+    const count = (label) => w.findAll('nav a').find((a) => a.text().includes(label)).find('.count').text()
+    expect(count('Campaigns')).toBe('3')
+    expect(count('Audiences')).toBe('1')
+    expect(count('Templates')).toBe('2')
+  })
+
   it('the theme toggle switches light and dark', async () => {
     localStorage.clear()
     document.documentElement.dataset.theme = 'light'
