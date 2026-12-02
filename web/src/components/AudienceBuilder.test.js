@@ -32,6 +32,15 @@ describe('AudienceBuilder', () => {
     expect(button(w, 'Reset changes')).toBeUndefined() // nothing left to reset
   })
 
+  it('keeps unapplied edits when the same rule comes back from an unrelated save (#65)', async () => {
+    const w = mount(AudienceBuilder, { props: { rule: rule() } })
+    await w.findAll('button.remove')[0].trigger('click')
+    await w.setProps({ rule: rule() }) // e.g. a rename returned the campaign: new object, same rule
+    expect(w.findAll('.cond')).toHaveLength(1)
+    await w.setProps({ rule: { ...rule(), channels: ['sms'] } }) // the rule really changed
+    expect(w.findAll('.cond')).toHaveLength(2)
+  })
+
   it('names the condition each remove button removes', () => {
     const w = mount(AudienceBuilder, { props: { rule: rule() } })
     expect(w.findAll('button.remove').map((b) => b.attributes('aria-label'))).toEqual([
