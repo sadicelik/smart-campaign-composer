@@ -35,12 +35,12 @@ var (
 	FieldOps = map[string][]string{
 		"city":     {"eq", "in"},
 		"age":      {"gte", "lte", "between"},
-		"language": {"eq"},
+		"language": {"eq", "in"},
 	}
 	Events    = []string{"cart_add", "purchase", "product_view"}
 	EventOps  = []string{"did", "did_not"}
 	Channels  = []string{"sms", "email"}
-	Languages = []string{"tr", "en"}
+	Languages = []string{"tr", "en", "de"}
 )
 
 const (
@@ -133,6 +133,16 @@ func checkValue(c Condition) string {
 		var s string
 		if json.Unmarshal(c.Value, &s) != nil || !slices.Contains(Languages, s) {
 			return fmt.Sprintf("must be one of %v", Languages)
+		}
+	case "language.in":
+		var ss []string
+		if json.Unmarshal(c.Value, &ss) != nil || len(ss) == 0 {
+			return fmt.Sprintf("must be a list of languages from %v", Languages)
+		}
+		for i, s := range ss {
+			if !slices.Contains(Languages, s) || slices.Contains(ss[:i], s) {
+				return fmt.Sprintf("must be a list of distinct languages from %v", Languages)
+			}
 		}
 	}
 	return ""

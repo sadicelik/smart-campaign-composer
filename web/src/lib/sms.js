@@ -55,14 +55,14 @@ export function localErrors(text, max, longest) {
 
 // partialContent pulls the fields out of a JSON object that is still streaming in,
 // so drafts appear in their fields as Claude writes them.
-const FIELD = /"(tr|en|sms|email|subject|body)"\s*:\s*(?:"((?:[^"\\]|\\.)*)(")?)?/g
+const FIELD = /"(tr|en|de|sms|email|subject|body)"\s*:\s*(?:"((?:[^"\\]|\\.)*)(")?)?/g
 
 export function partialContent(buf) {
   const out = {}
   let lang, channel
   for (const m of buf.matchAll(FIELD)) {
     const [, key, raw] = m
-    if (key === 'tr' || key === 'en') { lang = key; channel = undefined; continue }
+    if (key === 'tr' || key === 'en' || key === 'de') { lang = key; channel = undefined; continue }
     if (key === 'sms' || key === 'email') { channel = key; continue }
     if (!lang || !channel || raw === undefined) continue
     out[lang] ??= {}

@@ -7,7 +7,7 @@ Return only JSON matching the provided schema.
 What a rule can express (conditions are combined with AND):
 - city: "eq" with one city name, or "in" with a list. Use the proper Turkish spelling, e.g. "İstanbul", "İzmir", "Muğla".
 - age: "gte" / "lte" with an integer, or "between" with [min, max]. Ages {{.MinAge}}-{{.MaxAge}}.
-- language: "eq" with "tr" or "en".
+- language: "eq" with one of "tr", "en", "de" (Turkish, English, German), or "in" with a list of them.
 - events {{.Events}}: "did" or "did_not" within the last N days ({{.MinDays}}-{{.MaxDays}}). "Sepete ekledi" means cart_add; "alışveriş yaptı" or "satın aldı" means purchase; "ürüne baktı" means product_view.
 - channels: which of {{.Channels}} to send on. If the brief names none, use both.
 

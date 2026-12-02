@@ -20,6 +20,8 @@ var (
 		"Doğan", "Kılıç", "Aslan", "Çetin", "Koç", "Kurt", "Özkan", "Şimşek", "Polat", "Güneş"}
 	enFirst = []string{"Emma", "Olivia", "Liam", "Noah", "James", "Sophia", "Lucas", "Mia", "Ethan", "Grace"}
 	enLast  = []string{"Smith", "Brown", "Wilson", "Taylor", "Clark", "Walker", "Hall", "Young"}
+	deFirst = []string{"Lukas", "Jonas", "Felix", "Maximilian", "Paul", "Hannah", "Lena", "Sophie", "Marie", "Jürgen", "Björn", "Käthe"}
+	deLast  = []string{"Müller", "Schmidt", "Schneider", "Fischer", "Weber", "Meyer", "Wagner", "Becker", "Schäfer", "Groß"}
 
 	// Weighted toward İstanbul so the sample brief hits a realistic audience.
 	cities = []struct {
@@ -31,16 +33,28 @@ var (
 	}
 )
 
-// Seed inserts n fake users with events over the last 90 days. It is a no-op when users exist.
+// Seed inserts n fake users with events over the last 90 days, unless users exist,
+// then makes every tenth user German if no one is yet.
 func Seed(ctx context.Context, pool *pgxpool.Pool, n int, rnd *rand.Rand) error {
 	var existing int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM users`).Scan(&existing); err != nil {
 		return err
 	}
-	if existing > 0 {
-		return nil
+	if existing == 0 {
+		if err := insertUsers(ctx, pool, n, rnd); err != nil {
+			return err
+		}
 	}
+	// German came after the first seed. Converting users, rather than generating them, gives a
+	// database seeded before German the same customers as a new one, with ids, consent and events kept.
+	_, err := pool.Exec(ctx, `UPDATE users SET language = 'de',
+			first_name = ($1::text[])[1 + id % cardinality($1::text[])],
+			last_name = ($2::text[])[1 + (id / 10) % cardinality($2::text[])]
+		WHERE id % 10 = 7 AND NOT EXISTS (SELECT 1 FROM users WHERE language = 'de')`, deFirst, deLast)
+	return err
+}
 
+func insertUsers(ctx context.Context, pool *pgxpool.Pool, n int, rnd *rand.Rand) error {
 	totalWeight := 0
 	for _, c := range cities {
 		totalWeight += c.weight

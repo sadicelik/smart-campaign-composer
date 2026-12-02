@@ -46,6 +46,10 @@ describe('partialContent reads fields out of a half-streamed JSON object', () =>
       en: { sms: { body: 'Hi' } },
     })
   })
+  it('reads German', () => {
+    const buf = '{"tr":{"sms":{"body":"a"}},"de":{"sms":{"body":"Hallo'
+    expect(partialContent(buf)).toEqual({ tr: { sms: { body: 'a' } }, de: { sms: { body: 'Hallo' } } })
+  })
 })
 
 describe('partialB reads a streaming B variant', () => {

@@ -1,68 +1,61 @@
 <script setup>
-// What the customer receives, filled in for a sample person: an SMS on a phone and an email in an inbox.
-// The composer passes already-rendered copy, so this follows whichever language and A/B side is on screen.
+// What the customer receives, filled in for a sample person: the SMS on a device, or the email in an mailbox.
+// The composer puts each next to the editor it previews and passes already-rendered copy, so it
+// follows whichever language and A/B side is on screen.
 defineProps({
+  part: { type: String, required: true }, // 'sms' | 'email'
   sms: { type: String, default: '' },
   subject: { type: String, default: '' },
   body: { type: String, default: '' },
-  channels: { type: Array, default: () => [] },
   parts: { type: Number, default: 1 }, // billed SMS parts, worst case (longest real name and city)
   person: { type: Object, required: true }, // { first_name, city }
   placeholder: Boolean, // no drafts yet
 })
-const emit = defineEmits(['update:person'])
 </script>
 
 <template>
-  <section class="stage" :class="{ placeholder }" aria-label="Preview">
-    <template v-if="placeholder">
-      <div class="phone" aria-hidden="true"><div class="screen" /></div>
-      <div class="inbox" aria-hidden="true" />
-      <p class="empty">Drafts appear here</p>
-    </template>
-    <template v-else>
-      <div class="person" data-test="sample-person">
-        <span>Preview as</span>
-        <input :value="person.first_name" aria-label="Sample first name"
-          @input="emit('update:person', { ...person, first_name: $event.target.value })" />
-        <span>from</span>
-        <input :value="person.city" aria-label="Sample city"
-          @input="emit('update:person', { ...person, city: $event.target.value })" />
+  <figure v-if="part === 'sms'" class="device-wrap" :class="{ placeholder }" data-test="rendered-sms">
+    <div class="device">
+      <div class="screen">
+        <p class="sender"><span class="avatar" aria-hidden="true">Y</span>Your store</p>
+        <p v-if="placeholder" class="msg wait">Drafts appear here</p>
+        <p v-else class="msg">{{ sms }}</p>
       </div>
-      <p class="caption">{{ person.first_name }} from {{ person.city }} receives</p>
-      <figure v-if="channels.includes('sms')" class="phone-wrap" data-test="rendered-sms">
-        <div class="phone"><div class="screen"><p class="bubble">{{ sms }}</p></div></div>
-        <figcaption>SMS · {{ parts > 1 ? `up to ${parts} parts` : '1 part' }}</figcaption>
-      </figure>
-      <figure v-if="channels.includes('email')" class="inbox" data-test="rendered-email">
-        <p class="meta">From: Your store · To: {{ person.first_name }}</p>
-        <p class="subject">{{ subject }}</p>
-        <p class="body">{{ body }}</p>
-      </figure>
+    </div>
+    <figcaption>SMS · {{ parts > 1 ? `up to ${parts} parts` : '1 part' }}</figcaption>
+  </figure>
+  <figure v-else class="mailbox" :class="{ placeholder }" data-test="rendered-email">
+    <div class="mail-top">
+      <span class="avatar" aria-hidden="true">Y</span>
+      <span><b>Your store</b><span class="to">to {{ person.first_name }}</span></span>
+    </div>
+    <p v-if="placeholder" class="wait">Drafts appear here</p>
+    <template v-else>
+      <p class="subject">{{ subject }}</p>
+      <p class="body">{{ body }}</p>
     </template>
-  </section>
+  </figure>
 </template>
 
 <style scoped>
-/* Follows the design-20 preview: a dark phone with the SMS bubble, then a mail window. */
-.stage { display: grid; gap: var(--s3); justify-items: center; }
-.person { justify-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--text-3); font-size: 13px; }
-.person input { font: inherit; color: var(--text); width: 10ch; height: 28px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--surface); }
-.caption { justify-self: start; margin: 0; color: var(--text-3); font-size: 12.5px; }
+/* Device surfaces, not cards: a device with the SMS thread, and a mail window on the sunken tone. */
 figure { margin: 0; }
-.phone-wrap { display: grid; gap: 6px; justify-items: center; width: 100%; }
-.phone-wrap figcaption { color: var(--text-3); font: 12px var(--mono); }
-.phone { width: 100%; max-width: 260px; background: #1E1C19; border-radius: 30px; padding: 9px; box-shadow: var(--sh1); }
-.screen { background: #F3F1ED; border-radius: 22px; min-height: 180px; padding: 16px 12px; display: flex; flex-direction: column; justify-content: flex-end; }
+p { margin: 0; }
+.avatar { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-weak); color: var(--accent-ink); font-size: 12px; font-weight: 600; }
+.device-wrap { display: grid; gap: 6px; justify-items: center; }
+.device-wrap figcaption { color: var(--text-3); font: 12px var(--mono); }
+.device { width: 100%; max-width: 250px; background: #1E1C19; border-radius: 28px; padding: 7px; box-shadow: var(--sh1); }
+.screen { background: #F3F1ED; border-radius: 22px; min-height: 168px; padding: 12px 10px 16px; display: flex; flex-direction: column; gap: 10px; }
 :root[data-theme=dark] .screen { background: #2A2825; }
-.bubble { margin: 0; align-self: flex-start; max-width: 92%; background: #fff; color: #1E1C19; border: 1px solid #E2DED6; padding: 8px 11px; border-radius: 16px 16px 16px 4px; font-size: 13px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
-:root[data-theme=dark] .bubble { background: #33302C; color: var(--text); border-color: #3D3A35; }
-.inbox { justify-self: stretch; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r2); padding: 12px 14px; display: grid; gap: 6px; }
-.inbox p { margin: 0; }
-.meta { color: var(--text-3); font-size: 12.5px; }
-.subject { font-size: 15px; font-weight: 600; line-height: 1.35; }
-.body { white-space: pre-wrap; font-size: 13.5px; line-height: 1.55; max-height: 260px; overflow: auto; }
-.placeholder .phone, .placeholder .inbox { opacity: 0.4; }
-.placeholder .inbox { min-height: 120px; }
-.empty { margin: 0; color: var(--text-3); font-size: 13px; }
+.sender { display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--text-3); font-size: 11px; padding-bottom: 8px; border-bottom: 1px solid rgb(0 0 0 / .06); }
+.msg { align-self: flex-start; max-width: 90%; background: #fff; color: #1E1C19; padding: 8px 11px; border-radius: 16px 16px 16px 4px; font-size: 13px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+:root[data-theme=dark] .msg { background: #33302C; color: var(--text); }
+.mailbox { background: var(--sunken); border-radius: var(--r2); padding: 14px 16px; display: grid; gap: 8px; align-content: start; }
+.mail-top { display: flex; gap: 10px; align-items: center; font-size: 13px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.mail-top b { display: block; font-weight: 600; }
+.to { display: block; color: var(--text-3); font-size: 12px; }
+.subject { font-size: 15px; font-weight: 600; line-height: 1.35; text-wrap: pretty; }
+.body { white-space: pre-wrap; font-size: 13.5px; line-height: 1.55; max-height: 280px; overflow: auto; color: var(--text-2); }
+.wait { color: var(--text-3); font-size: 13px; }
+.placeholder .msg.wait { background: transparent; border: 1px dashed var(--line-2); color: var(--text-3); }
 </style>

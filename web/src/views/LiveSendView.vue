@@ -4,7 +4,7 @@ import { api, stream } from '../api.js'
 import ThroughputChart from '../components/ThroughputChart.vue'
 import ABPanel from '../components/ABPanel.vue'
 import { formatIstanbul } from '../lib/time.js'
-import { nameOf } from '../lib/campaign.js'
+import { LANG_NAME as langName, nameOf } from '../lib/campaign.js'
 import { STATE_TEXT } from '../lib/labels.js'
 import StatusBadge from '../components/ui/StatusBadge.vue'
 import UiCard from '../components/ui/UiCard.vue'
@@ -48,7 +48,6 @@ const extraCols = computed(() => order.filter((k) => k !== 'sent' && channels.va
 const live = computed(() => ['approved', 'sending'].includes(status.value?.campaign_status))
 const finished = computed(() => status.value?.campaign_status === 'done')
 const sum = (k) => channels.value.reduce((a, c) => a + (c.counts[k] ?? 0), 0)
-const langName = { tr: 'Turkish', en: 'English' }
 const copies = computed(() => Object.entries(campaign.value?.content ?? {}))
 const sender = computed(() => {
   const x = campaign.value?.sender

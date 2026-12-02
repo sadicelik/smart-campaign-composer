@@ -98,9 +98,29 @@ describe('AudienceBuilder', () => {
     await button(w, 'Update audience').trigger('click')
     expect(sent(w).conditions).toEqual([
       { field: 'age', op: 'between', value: [30, 45] },
-      { field: 'language', op: 'eq', value: 'en' },
+      { field: 'language', op: 'in', value: ['tr', 'en'] },
       { event: 'cart_add', op: 'did_not', within_days: 7 },
     ])
+  })
+
+  it('picks one or more languages, German included', async () => {
+    const w = mount(AudienceBuilder, {
+      props: { rule: { conditions: [{ field: 'language', op: 'eq', value: 'tr' }], channels: ['sms'], unsupported: [] } },
+    })
+    const lang = (n) => w.findAll('.cond button.tog').find((b) => b.text() === n)
+    expect(w.findAll('.cond button.tog').map((b) => b.text())).toEqual(['Turkish', 'English', 'German'])
+    await lang('German').trigger('click')
+    await lang('English').trigger('click')
+    expect(lang('Turkish').attributes('aria-pressed')).toBe('true')
+    await button(w, 'Update audience').trigger('click')
+    expect(sent(w).conditions).toEqual([{ field: 'language', op: 'in', value: ['tr', 'en', 'de'] }])
+    await lang('Turkish').trigger('click')
+    await lang('English').trigger('click')
+    await button(w, 'Update audience').trigger('click')
+    expect(sent(w).conditions).toEqual([{ field: 'language', op: 'eq', value: 'de' }])
+    await lang('German').trigger('click')
+    expect(w.get('.cond-err').text()).toBe('Pick at least one language.')
+    expect(button(w, 'Update audience').attributes('disabled')).toBeDefined()
   })
 
   it('toggles the channels and keeps them in a fixed order', async () => {

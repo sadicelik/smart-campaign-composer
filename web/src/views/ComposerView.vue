@@ -13,7 +13,7 @@ import UiModal from '../components/ui/UiModal.vue'
 import UiSkeleton from '../components/ui/UiSkeleton.vue'
 import UiSwitch from '../components/ui/UiSwitch.vue'
 import { useToast } from '../lib/toast.js'
-import { nameOf } from '../lib/campaign.js'
+import { LANG_NAME as langName, nameOf } from '../lib/campaign.js'
 
 const props = defineProps({
   id: Number, // set when reopening a saved draft
@@ -28,14 +28,6 @@ const brief = ref('')
 const campaign = ref(null) // server view: rule, counts, description, languages, longest, content, errors, version
 const stage = ref('idle') // idle | reading | writing | ready
 const problem = ref('') // last error, shown near the action that caused it
-// On phones the stage sits below every editor; these links jump between the two (#50).
-const writeEl = ref(null)
-const seeEl = ref(null)
-const jump = (el) => {
-  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  el.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' })
-  el.focus({ preventScroll: true })
-}
 const unsupported = ref([])
 const draft = ref({}) // content shown in the editors (streaming or editable)
 const draftB = ref(null) // A/B variant {varies: [one element per channel], content}, or null for A only
@@ -113,11 +105,11 @@ const notFound = ref(false)
 let closeStream = () => {}
 onBeforeUnmount(() => closeStream())
 
-const languages = computed(() => campaign.value?.languages ?? [])
+// Turkish, English, German, whatever order the server lists them in.
+const languages = computed(() => Object.keys(langName).filter((l) => campaign.value?.languages?.includes(l)))
 const channels = computed(() => campaign.value?.rule.channels ?? [])
 const total = computed(() => (campaign.value ? campaign.value.counts.sms + campaign.value.counts.email : 0))
 const serverErrors = (path) => (campaign.value?.errors ?? []).filter((e) => e.path === path).map((e) => e.msg)
-const langName = { tr: 'Turkish', en: 'English' }
 const FIELD_NAME = { 'sms.body': 'SMS', 'email.subject': 'email subject', 'email.body': 'email body' }
 // Validator paths ("b.content.tr.sms.body", "conditions[0].value") in the marketer's words.
 function fieldName(path) {
@@ -589,6 +581,7 @@ const smsFirst = computed(() => {
 
 // The stage shows the language and A/B side on screen, filled in for the sample person.
 const shown = (ch, f) => render(field(lang.value, ch, f), preview)
+const previewEmpty = computed(() => stage.value === 'reading' || (stage.value === 'idle' && !campaign.value?.content))
 const stageParts = computed(() => partsOf(field(lang.value, 'sms', 'body')))
 const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.value)?.[l]?.[ch]?.[f] ?? ''
 </script>
@@ -667,7 +660,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
               <dt>Who gets it</dt>
               <dd>City, age, language, and whether someone added to cart, purchased or viewed a product in the last days.</dd>
               <dt>What they read</dt>
-              <dd>An SMS (up to 160 characters) and an email, in Turkish and English when the audience speaks both. Optionally an A/B test on one element.</dd>
+              <dd>An SMS (up to 160 characters) and an email, in each language the audience speaks: Turkish, English or German. Optionally an A/B test on one element.</dd>
               <dt>Who decides</dt>
               <dd>You. Nothing is sent until you approve, and consent is checked again at send time.</dd>
             </dl>
@@ -721,7 +714,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
                       <thead><tr><th>Name</th><th>City</th><th><span class="sr">SMS</span><UiIcon name="phone" :size="13" /></th><th><span class="sr">Email</span><UiIcon name="mail" :size="13" /></th></tr></thead>
                       <tbody>
                         <tr v-for="(u, i) in people" :key="i">
-                          <td><span class="who-n">{{ u.first_name }} {{ u.last_name }}</span><span class="muted who-m">{{ u.age }} · {{ u.language === 'tr' ? 'Turkish' : 'English' }}</span></td>
+                          <td><span class="who-n">{{ u.first_name }} {{ u.last_name }}</span><span class="muted who-m">{{ u.age }} · {{ langName[u.language] ?? u.language }}</span></td>
                           <td>{{ u.city }}</td>
                           <td><span :class="u.sms ? 'yes' : 'no'"><UiIcon :name="u.sms ? 'check' : 'x'" :size="14" /><span class="sr">SMS: {{ u.sms ? 'opted in' : 'no consent' }}</span></span></td>
                           <td><span :class="u.email ? 'yes' : 'no'"><UiIcon :name="u.email ? 'check' : 'x'" :size="14" /><span class="sr">Email: {{ u.email ? 'opted in' : 'no consent' }}</span></span></td>
@@ -736,19 +729,17 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
         </div>
 
         <div v-show="step === 'drafts'" class="comp-main" data-step="drafts">
-          <UiCard v-if="campaign" id="step-draft" ref="writeEl" class="write" title="Drafts" sub="Edit freely; limits are measured with the longest real name and city filled in." tabindex="-1">
+          <UiCard v-if="campaign" id="step-draft" class="write" title="Drafts" sub="Edit freely; limits are measured with the longest real name and city filled in." tabindex="-1">
             <template #actions>
               <UiSwitch v-if="stage !== 'idle' || campaign.content" data-test="ab-toggle" :model-value="!!draftB" :disabled="stage !== 'ready'"
                 @update:model-value="toggleAB">A/B test<template #sub>{{ abState === 'writing' ? 'Claude is writing B…' : draftB ? 'Half get B' : 'Off' }}</template></UiSwitch>
-              <button type="button" class="btn btn-sm btn-g phone-only" data-test="jump-preview" @click="jump(seeEl)">See the preview</button>
             </template>
             <p v-if="abError" class="notice notice-err ab-err" role="alert" data-test="ab-error">{{ abError }}</p>
             <div v-if="stage === 'idle' && !campaign.content" class="notice">
               <p>No drafts yet. Write them now; if Claude fails again, shorten the brief or change the audience.</p>
               <button type="button" class="btn btn-sm btn-p" @click="write">Write drafts</button>
             </div>
-            <div v-else class="draft-grid">
-              <div class="editor">
+            <div v-else class="drafts-wrap">
                 <div v-if="draftB" class="tabrow">
                   <div class="tabs-u" role="tablist" aria-label="A/B variant" @keydown="tabKeys">
                     <button id="tab-a" role="tab" type="button" :aria-selected="side === 'a'" :aria-controls="panelIds" :tabindex="side === 'a' ? 0 : -1"
@@ -763,38 +754,45 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
                   Half the audience gets A, half gets B. B changes the {{ variesLabel(draftB.varies) }}, one element per channel; the live view compares click rates on each channel.
                 </p>
                 <p v-if="side === 'b' && bVariesErrors.length" class="field-e" role="alert">{{ bVariesErrors.join(' ') }}</p>
-                <div class="tabs-u" role="tablist" aria-label="Language" @keydown="tabKeys">
-                  <button v-for="l in languages" :id="`tab-lang-${l}`" :key="l" role="tab" type="button" :aria-selected="lang === l"
-                    :aria-controls="`panel-${l}`" :tabindex="lang === l ? 0 : -1" :class="{ active: lang === l }" @click="lang = l">{{ langName[l] }}</button>
-                  <span v-if="stage === 'writing'" class="writing" aria-live="polite">
-                    Claude is writing{{ attempt > 1 ? ` (fixing round ${attempt - 1})` : '' }}…
-                  </span>
+                <div class="lang-row">
+                  <div class="tabs-u" role="tablist" aria-label="Language" @keydown="tabKeys">
+                    <button v-for="l in languages" :id="`tab-lang-${l}`" :key="l" role="tab" type="button" :aria-selected="lang === l"
+                      :aria-controls="`panel-${l}`" :tabindex="lang === l ? 0 : -1" :class="{ active: lang === l }" @click="lang = l">{{ langName[l] }}</button>
+                    <span v-if="stage === 'writing'" class="writing" aria-live="polite">
+                      Claude is writing{{ attempt > 1 ? ` (fixing round ${attempt - 1})` : '' }}…
+                    </span>
+                  </div>
+                  <div class="person" data-test="sample-person">
+                    <span>Preview as</span>
+                    <input v-model="preview.first_name" class="input sm" aria-label="Sample first name" />
+                    <span>from</span>
+                    <input v-model="preview.city" class="input sm" aria-label="Sample city" />
+                  </div>
                 </div>
                 <template v-for="l in languages" :key="l">
                   <div v-show="lang === l" :id="`panel-${l}`" class="drafts" role="tabpanel" :aria-labelledby="`tab-lang-${l}`">
-                    <ChannelEditor v-if="channels.includes('sms')" :id="`${pre}${l}-sms`" label="SMS" kind="sms"
-                      :model-value="field(l, 'sms', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready' || abState === 'writing'"
-                      :locked="locked('sms', 'body')" :compare="compareA(l, 'sms', 'body')" :server-errors="serverErrors(errPath(l, 'sms', 'body'))"
-                      @update:model-value="edit(l, 'sms', 'body', $event)" @validity="local[`${pre}${l}-sms`] = $event" />
-                    <template v-if="channels.includes('email')">
-                      <ChannelEditor :id="`${pre}${l}-subject`" label="Email subject" kind="subject"
-                        :model-value="field(l, 'email', 'subject')" :longest="campaign.longest" :streaming="stage !== 'ready' || abState === 'writing'"
-                        :locked="locked('email', 'subject')" :compare="compareA(l, 'email', 'subject')" :server-errors="serverErrors(errPath(l, 'email', 'subject'))"
-                        @update:model-value="edit(l, 'email', 'subject', $event)" @validity="local[`${pre}${l}-subject`] = $event" />
-                      <ChannelEditor :id="`${pre}${l}-body`" label="Email body" kind="body"
-                        :model-value="field(l, 'email', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready' || abState === 'writing'"
-                        :locked="locked('email', 'body')" :compare="compareA(l, 'email', 'body')" :server-errors="serverErrors(errPath(l, 'email', 'body'))"
-                        @update:model-value="edit(l, 'email', 'body', $event)" @validity="local[`${pre}${l}-body`] = $event" />
-                    </template>
+                    <div v-if="channels.includes('sms')" class="pair" data-test="pair-sms">
+                      <ChannelEditor :id="`${pre}${l}-sms`" label="SMS" kind="sms"
+                        :model-value="field(l, 'sms', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready' || abState === 'writing'"
+                        :locked="locked('sms', 'body')" :compare="compareA(l, 'sms', 'body')" :server-errors="serverErrors(errPath(l, 'sms', 'body'))"
+                        @update:model-value="edit(l, 'sms', 'body', $event)" @validity="local[`${pre}${l}-sms`] = $event" />
+                      <PreviewStage v-if="lang === l" part="sms" :sms="shown('sms', 'body')" :parts="stageParts" :person="preview" :placeholder="previewEmpty" />
+                    </div>
+                    <div v-if="channels.includes('email')" class="pair" data-test="pair-email">
+                      <div class="eds">
+                        <ChannelEditor :id="`${pre}${l}-subject`" label="Email subject" kind="subject"
+                          :model-value="field(l, 'email', 'subject')" :longest="campaign.longest" :streaming="stage !== 'ready' || abState === 'writing'"
+                          :locked="locked('email', 'subject')" :compare="compareA(l, 'email', 'subject')" :server-errors="serverErrors(errPath(l, 'email', 'subject'))"
+                          @update:model-value="edit(l, 'email', 'subject', $event)" @validity="local[`${pre}${l}-subject`] = $event" />
+                        <ChannelEditor :id="`${pre}${l}-body`" label="Email body" kind="body"
+                          :model-value="field(l, 'email', 'body')" :longest="campaign.longest" :streaming="stage !== 'ready' || abState === 'writing'"
+                          :locked="locked('email', 'body')" :compare="compareA(l, 'email', 'body')" :server-errors="serverErrors(errPath(l, 'email', 'body'))"
+                          @update:model-value="edit(l, 'email', 'body', $event)" @validity="local[`${pre}${l}-body`] = $event" />
+                      </div>
+                      <PreviewStage v-if="lang === l" part="email" :subject="shown('email', 'subject')" :body="shown('email', 'body')" :person="preview" :placeholder="previewEmpty" />
+                    </div>
                   </div>
                 </template>
-              </div>
-              <div ref="seeEl" class="see" tabindex="-1" aria-label="Preview">
-                <button type="button" class="btn btn-sm btn-g phone-only" data-test="jump-drafts" @click="jump(writeEl?.$el ?? writeEl)">Back to drafts</button>
-                <PreviewStage :sms="shown('sms', 'body')" :subject="shown('email', 'subject')" :body="shown('email', 'body')"
-                  :channels="channels" :parts="stageParts" :person="preview" :placeholder="stage === 'reading' || (stage === 'idle' && !campaign.content)"
-                  @update:person="Object.assign(preview, $event)" />
-              </div>
             </div>
           </UiCard>
         </div>
@@ -829,10 +827,10 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
                 <legend class="sr">When to send</legend>
                 <label class="radio"><input id="when-now" v-model="mode" type="radio" name="when" value="now" />Send now</label>
                 <label class="radio"><input id="when-schedule" v-model="mode" type="radio" name="when" value="schedule" />Schedule</label>
-                <label v-if="mode === 'schedule'" class="field at">
-                  <span class="field-h">Send at (Istanbul time), between 1 minute and 30 days from now</span>
-                  <input id="send-at" v-model="sendAtLocal" class="input sm" type="datetime-local" />
-                </label>
+                <span v-if="mode === 'schedule'" class="at">
+                  <input id="send-at" v-model="sendAtLocal" class="input sm" type="datetime-local" aria-label="Send at" aria-describedby="send-at-h" />
+                  <span id="send-at-h" class="field-h">Istanbul time, 1 minute to 30 days from now</span>
+                </span>
               </fieldset>
             </UiCard>
           </template>
@@ -949,8 +947,19 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 .tabs-u button.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
 .ab-err { margin: 0 0 var(--s3); }
 .writing { margin-left: auto; color: var(--accent-ink); font: 12.5px var(--mono); }
-.drafts { display: flex; flex-direction: column; gap: var(--s4); }
-.see:focus, .write:focus { outline: none; }
+.drafts-wrap { display: flex; flex-direction: column; gap: var(--s4); container-type: inline-size; }
+.drafts { display: flex; flex-direction: column; gap: var(--s5); }
+/* Each preview sits beside the editor it shows: the phone by the SMS, the inbox by the email. */
+.pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+.eds { display: flex; flex-direction: column; gap: var(--s4); }
+.lang-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.lang-row .tabs-u { border-bottom: 0; }
+.person { display: flex; align-items: center; gap: 6px; color: var(--text-3); font-size: 13px; white-space: nowrap; }
+.person .input { width: 10ch; }
+@container (min-width: 620px) {
+  .pair { grid-template-columns: minmax(0, 1fr) 250px; gap: var(--s5); align-items: start; }
+}
+.write:focus { outline: none; }
 .proof { display: grid; gap: var(--s4); }
 .proof-lang dl { margin: 0; display: grid; gap: var(--s3); }
 .proof-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: var(--s3); }
@@ -973,9 +982,11 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 .summary dl { margin: 0; }
 .summary .num small { font-weight: 400; }
 .sum-f { flex-direction: column; align-items: stretch; gap: var(--s3); }
-.when { border: 0; margin: 0; padding: 0; display: flex; gap: var(--s2) var(--s4); flex-wrap: wrap; align-items: center; }
+.when { border: 0; margin: 0; padding: 0; display: flex; gap: var(--s3) var(--s4); flex-wrap: wrap; align-items: center; }
 .radio { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; cursor: pointer; }
-.at { flex-basis: 100%; max-width: 320px; }
+.at { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s3); }
+.at .input { width: auto; }
+.at .field-h { margin: 0; }
 .who { margin: 0; font-size: 13px; color: var(--text); background: var(--accent-weak); padding: 8px 10px; border-radius: var(--r1); overflow-wrap: anywhere; }
 .status { font-size: 13px; color: var(--text-3); }
 .status p { margin: 0; }
@@ -984,9 +995,7 @@ const field = (l, ch, f) => (side.value === 'b' ? draftB.value?.content : draft.
 .acts { display: flex; flex-direction: column; gap: var(--s2); }
 .acts .btn { width: 100%; white-space: normal; height: auto; min-height: 38px; padding: 8px 14px; justify-content: center; }
 .sum-f.armed { box-shadow: inset 0 2px 0 var(--accent); }
-.phone-only { display: none; }
 @media (max-width: 900px) {
-  .phone-only { display: inline-flex; }
   .how { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .how dd { margin-bottom: 8px; }
 }

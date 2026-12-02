@@ -31,7 +31,7 @@ type Variant struct {
 	Email Email `json:"email"`
 }
 
-// Content holds one Variant per audience language ("tr", "en").
+// Content holds one Variant per audience language ("tr", "en", "de").
 type Content map[string]Variant
 
 type FieldError = audience.FieldError

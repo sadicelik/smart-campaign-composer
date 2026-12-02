@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import UiSegmented from './ui/UiSegmented.vue'
 import { formatIstanbul } from '../lib/time.js'
 import { variesLabel } from '../lib/sms.js'
+import { LANG_NAME } from '../lib/campaign.js'
 
 const props = defineProps({ c: { type: Object, required: true } })
 const langs = computed(() => Object.keys(props.c.content ?? {}))
@@ -27,7 +28,7 @@ const n = (x) => (x ?? 0).toLocaleString('en-US')
       <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px">
         <h3 class="sec-t" style="margin: 0">Copy</h3>
         <span v-if="langs.length > 1" style="margin-left: auto">
-          <UiSegmented v-model="lang" label="Copy language" :options="langs.map((l) => ({ value: l, label: l.toUpperCase() }))" />
+          <UiSegmented v-model="lang" label="Copy language" :options="langs.map((l) => ({ value: l, label: LANG_NAME[l] ?? l }))" />
         </span>
       </div>
       <div style="display: flex; flex-direction: column; gap: 8px">

@@ -227,15 +227,20 @@ describe('Composer layout', () => {
     expect(update()).toBeTruthy()
   })
 
-  it('lets a phone jump from the drafts to the preview and back (#50)', async () => {
+  it('puts each preview next to the editor it shows', async () => {
     const w = await ready()
-    const scroll = vi.fn()
-    Element.prototype.scrollIntoView = scroll
-    await w.get('[data-test=jump-preview]').trigger('click')
-    expect(scroll).toHaveBeenCalledTimes(1)
-    expect(scroll.mock.contexts[0].classList.contains('see')).toBe(true)
-    await w.get('[data-test=jump-drafts]').trigger('click')
-    expect(scroll.mock.contexts[1].classList.contains('write')).toBe(true)
+    const sms = w.get('[data-test=pair-sms]')
+    expect(sms.find('textarea[id$=tr-sms]').exists()).toBe(true)
+    expect(sms.find('[data-test=rendered-sms]').exists()).toBe(true)
+    const email = w.get('[data-test=pair-email]')
+    expect(email.find('textarea[id$=tr-subject]').exists()).toBe(true)
+    expect(email.find('[data-test=rendered-email]').exists()).toBe(true)
+  })
+
+  it('lists languages Turkish, English, German whatever order the server sends', async () => {
+    const w = await ready({ languages: ['de', 'en', 'tr'], content: { ...content, en: content.tr, de: content.tr } })
+    const tabs = w.findAll('[role=tablist][aria-label=Language] [role=tab]').map((t) => t.text())
+    expect(tabs).toEqual(['Turkish', 'English', 'German'])
   })
 
   it('demotes Update from brief once a campaign exists', async () => {
@@ -258,12 +263,12 @@ describe('Composer accessibility', () => {
   it('wires tabs to their panels and moves between them with arrow keys', async () => {
     const w = await ready({ languages: ['en', 'tr'], content: { ...content, en: content.tr } })
     const tabs = w.findAll('[role=tablist][aria-label=Language] [role=tab]')
-    expect(tabs[1].attributes('aria-controls')).toBe('panel-tr')
+    expect(tabs[0].attributes('aria-controls')).toBe('panel-tr')
     expect(w.get('#panel-tr').attributes('aria-labelledby')).toBe('tab-lang-tr')
-    expect(tabs[1].attributes('tabindex')).toBe('0') // Turkish is selected first
-    expect(tabs[0].attributes('tabindex')).toBe('-1')
-    await tabs[1].trigger('keydown', { key: 'ArrowLeft' })
-    expect(tabs[0].attributes('aria-selected')).toBe('true')
+    expect(tabs[0].attributes('tabindex')).toBe('0') // Turkish is listed and selected first
+    expect(tabs[1].attributes('tabindex')).toBe('-1')
+    await tabs[0].trigger('keydown', { key: 'ArrowRight' })
+    expect(tabs[1].attributes('aria-selected')).toBe('true')
   })
 
   it('names the condition each remove button removes', async () => {
@@ -481,7 +486,7 @@ describe('Composer approve', () => {
     expect(w.get('[data-test=rendered-email]').text()).toContain('Sepet')
     await w.get('input[aria-label="Sample first name"]').setValue('Mehmet')
     expect(w.get('[data-test=rendered-sms]').text()).toContain('Merhaba Mehmet')
-    expect(w.get('.stage').text()).toContain('Mehmet from İstanbul receives')
+    expect(w.get('[data-test=rendered-email]').text()).toContain('to Mehmet')
   })
 
   it('needs a second click to send', async () => {

@@ -3,7 +3,7 @@
 // "Update audience"; the server validates again and recounts.
 import { computed, ref, watch } from 'vue'
 import UiIcon from './ui/UiIcon.vue'
-import UiSegmented from './ui/UiSegmented.vue'
+import { LANG_NAME } from '../lib/campaign.js'
 
 const props = defineProps({ rule: Object, disabled: Boolean, busy: Boolean })
 const emit = defineEmits(['apply', 'dirty'])
@@ -22,12 +22,14 @@ function clone(r) {
 }
 
 const keyOf = (c) => (c.event ? 'Activity' : { city: 'City', age: 'Age', language: 'Language' }[c.field] ?? c.field)
-const cities = (c) => (Array.isArray(c.value) ? c.value : c.value ? [c.value] : [])
-const cityChoices = (c) => [...CITIES, ...cities(c).filter((x) => !CITIES.includes(x))]
-function toggleCity(c, city) {
-  const now = cities(c)
-  const next = now.includes(city) ? now.filter((x) => x !== city) : [...now, city]
-  // One city is "eq", more are "in": both shapes the whitelist accepts.
+const picked = (c) => (Array.isArray(c.value) ? c.value : c.value ? [c.value] : [])
+const cityChoices = (c) => [...CITIES, ...picked(c).filter((x) => !CITIES.includes(x))]
+// Toggles a city or language. One value is "eq", more are "in": both shapes the whitelist
+// accepts. Languages keep the whitelist's order, so the same choice always compares equal.
+function toggle(c, v, order) {
+  const now = picked(c)
+  let next = now.includes(v) ? now.filter((x) => x !== v) : [...now, v]
+  if (order) next = order.filter((x) => next.includes(x))
   Object.assign(c, next.length === 1 ? { op: 'eq', value: next[0] } : { op: 'in', value: next })
 }
 // Switching between one age and a range keeps the number already typed.
@@ -40,7 +42,8 @@ const ageOK = (a) => Number.isInteger(a) && a >= MIN_AGE && a <= MAX_AGE
 
 // The checks the server makes, said before the click.
 function problem(c) {
-  if (c.field === 'city' && !cities(c).length) return 'Pick at least one city.'
+  if (c.field === 'city' && !picked(c).length) return 'Pick at least one city.'
+  if (c.field === 'language' && !picked(c).length) return 'Pick at least one language.'
   if (c.field === 'age') {
     const v = c.op === 'between' ? c.value : [c.value]
     if (!v.every(ageOK)) return `Ages run from ${MIN_AGE} to ${MAX_AGE}.`
@@ -58,9 +61,9 @@ function describe(c) {
     const what = c.op === 'did_not' ? `did not ${EVENT_BASE[c.event] ?? c.event}` : (EVENTS[c.event] ?? c.event)
     return `${what} in the last ${c.within_days} days`
   }
-  if (c.field === 'city') return `city ${c.op === 'in' ? 'is one of' : 'is'} ${cities(c).join(', ')}`
+  if (c.field === 'city') return `city ${c.op === 'in' ? 'is one of' : 'is'} ${picked(c).join(', ')}`
   if (c.field === 'age') return c.op === 'between' ? `age ${c.value[0]} to ${c.value[1]}` : `age ${c.op === 'gte' ? 'at least' : 'at most'} ${c.value}`
-  if (c.field === 'language') return `language is ${c.value === 'tr' ? 'Turkish' : 'English'}`
+  if (c.field === 'language') return `language ${c.op === 'in' ? 'is one of' : 'is'} ${picked(c).map((l) => LANG_NAME[l] ?? l).join(', ')}`
   return `${c.field} ${c.op}`
 }
 
@@ -106,7 +109,7 @@ watch(dirty, (d) => emit('dirty', d), { immediate: true })
           <div class="cond-v">
             <template v-if="c.field === 'city'">
               <button v-for="city in cityChoices(c)" :key="city" type="button" class="tog" :disabled="disabled"
-                :aria-pressed="cities(c).includes(city)" @click="toggleCity(c, city)">{{ city }}</button>
+                :aria-pressed="picked(c).includes(city)" @click="toggle(c, city)">{{ city }}</button>
             </template>
             <template v-else-if="c.field === 'age'">
               <select class="select sm" aria-label="Age rule" :value="c.op" :disabled="disabled" @change="setAgeOp(c, $event.target.value)">
@@ -122,8 +125,8 @@ watch(dirty, (d) => emit('dirty', d), { immediate: true })
               <input v-else v-model.number="c.value" class="input sm n num" type="number" :min="MIN_AGE" :max="MAX_AGE" aria-label="Age" :disabled="disabled" />
             </template>
             <template v-else-if="c.field === 'language'">
-              <UiSegmented v-model="c.value" label="Language" :options="[{ value: 'tr', label: 'Turkish' }, { value: 'en', label: 'English' }]"
-                :class="{ off: disabled }" :inert="disabled || null" />
+              <button v-for="(name, l) in LANG_NAME" :key="l" type="button" class="tog" :disabled="disabled"
+                :aria-pressed="picked(c).includes(l)" @click="toggle(c, l, Object.keys(LANG_NAME))">{{ name }}</button>
             </template>
             <template v-else-if="c.event">
               <select v-model="c.op" class="select sm" aria-label="Did or did not" :disabled="disabled">
@@ -163,7 +166,6 @@ watch(dirty, (d) => emit('dirty', d), { immediate: true })
 @media (max-width: 600px) { .chan, .cond { grid-template-columns: minmax(0, 1fr) 32px; } .chan .cond-k, .cond .cond-k { grid-column: 1 / -1; padding-top: 0; } }
 .tog { display: inline-flex; align-items: center; gap: 6px; }
 .tog:disabled { cursor: not-allowed; opacity: .6; }
-.off { pointer-events: none; opacity: .6; }
 .grp { display: inline-flex; gap: var(--s2); align-items: center; white-space: nowrap; }
 .everyone { margin: 0; padding: var(--s3) 0; font-size: 13.5px; }
 .add-l { font-size: 13px; align-self: center; }

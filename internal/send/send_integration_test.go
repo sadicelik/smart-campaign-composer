@@ -28,6 +28,8 @@ var copyAll = content.Content{
 		Email: content.Email{Subject: "{{first_name}}, sepetine %30 indirim", Body: "Merhaba {{first_name}}, {{city}} için indirim."}},
 	"en": {SMS: content.SMS{Body: "Hi {{first_name}}, 30% off is waiting."},
 		Email: content.Email{Subject: "{{first_name}}, 30% off your cart", Body: "Hi {{first_name}}, a deal for {{city}}."}},
+	"de": {SMS: content.SMS{Body: "Hallo {{first_name}}, 30% Rabatt warten."},
+		Email: content.Email{Subject: "{{first_name}}, 30% auf deinen Warenkorb", Body: "Hallo {{first_name}}, ein Angebot für {{city}}."}},
 }
 
 // approvedCampaign seeds n users, creates a campaign for everyone on both channels and returns its id/version.

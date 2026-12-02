@@ -15,6 +15,8 @@ var eventWords = map[string][2]string{
 	"product_view": {"viewed a product", "view a product"},
 }
 
+var langNames = map[string]string{"tr": "Turkish", "en": "English", "de": "German"}
+
 var opWords = map[string]string{"eq": "is", "in": "is one of", "gte": "is at least", "lte": "is at most", "between": "is between"}
 
 // Describe renders a validated rule as plain-English lines for the UI.
@@ -40,12 +42,18 @@ func Describe(r Rule) []string {
 			parts := make([]string, len(list))
 			for i, x := range list {
 				parts[i] = fmt.Sprint(x)
+				if c.Field == "language" {
+					parts[i] = langNames[parts[i]]
+				}
 			}
 			sep := ", "
 			if c.Op == "between" {
 				sep = " and "
 			}
 			val = strings.Join(parts, sep)
+		}
+		if c.Field == "language" && c.Op == "eq" {
+			val = langNames[val]
 		}
 		out = append(out, fmt.Sprintf("%s %s %s", c.Field, opWords[c.Op], val))
 	}
