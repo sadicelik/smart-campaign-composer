@@ -45,6 +45,7 @@ Each entry gives what was decided, the alternatives, and why. "Builder's call" m
 - **Model:** `claude-opus-5-5` (override with `ANTHROPIC_MODEL`).
 - **Effort:** `low`, because the outputs are short and tightly specified. Thinking is left at the model's adaptive default.
 - **Refusals:** server-side `fallbacks: "default"` re-serves a safety-classifier refusal on another model. A remaining `stop_reason: refusal` returns `502 llm_refused`, and `max_tokens` returns its own `502 llm_truncated` ("shorten the brief"), not the generic "could not be reached".
+- **Schema subset (found by the first live run, 2026-12-02):** structured outputs reject `maxItems`, `uniqueItems` and a `minItems` other than 0 or 1 on arrays (400 `invalid_request_error`), so every two-channel A/B variant failed on real Claude while the mock passed. The B schema now says only `minItems: 1` with the element enum; "exactly one element per channel" is enforced by `content.ValidateB`, and a failure goes back to the model as a repair. Rejected: one schema property per channel (a different B shape for the UI and the database). Generic LLM errors are now logged with their cause, which is how this one was found.
 
 ### Refuse cross-site requests *(found in pre-PR review)*
 - With no auth, any page the marketer visits could POST `text/plain` (no CORS preflight) and create, generate and approve a real send.
