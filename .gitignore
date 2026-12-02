@@ -6,3 +6,6 @@ docs/2026-11-25-mail.md
 
 # Playwright MCP test screenshots
 .playwright-mcp/
+
+# design explorations: kept locally, not in the repo
+design-lab/
