@@ -65,7 +65,7 @@ The Go integration tests use a real Postgres and the mock provider with high fau
 
 - **`api`** is one Go binary. It serves JSON and SSE and runs the send workers as goroutines.
 - **Audience.** Claude returns a JSON rule over a whitelist of fields: city, age, language, and cart/purchase/view events in the last N days. `internal/audience` validates it and builds parameterized SQL itself. The LLM never writes SQL. Consent filters are added by code. If part of a brief can't be expressed, it is refused (`Bu kısmı anlayamadım: …`), not approximated.
-- **Content.** Claude streams one JSON object with SMS and email copy per audience language (TR and EN). An A/B test is off by default. Turning it on in Drafts asks Claude for a variant B written from the saved copy, changing one element per channel the campaign sends on: the SMS text, and the email subject or body. Code checks that B differs from A in those elements only. `internal/content` checks the limits after filling placeholders with the longest real values, the placeholder whitelist (`{{first_name}}`, `{{city}}`), and unsafe HTML or links. Invalid output goes back to Claude with the exact errors, at most 2 times. The marketer's edits go through the same validator, and approve re-checks everything.
+- **Content.** Claude streams one JSON object with SMS and email copy per audience language (Turkish, English and German). An A/B test is off by default. Turning it on in Drafts asks Claude for a variant B written from the saved copy, changing one element per channel the campaign sends on: the SMS text, and the email subject or body. Code checks that B differs from A in those elements only. `internal/content` checks the limits after filling placeholders with the longest real values, the placeholder whitelist (`{{first_name}}`, `{{city}}`), and unsafe HTML or links. Invalid output goes back to Claude with the exact errors, at most 2 times. The marketer's edits go through the same validator, and approve re-checks everything.
 - **Sending.** Approve is a single transaction with a row lock and version check. It inserts one row per consenting (user, channel), protected by `UNIQUE(campaign_id, user_id, channel)`. Workers claim batches with `FOR UPDATE SKIP LOCKED` and a lease. One token bucket per channel enforces 100 msgs/s. Each provider call carries `Idempotency-Key: msg-<id>`.
 - **Retries:**
   - `429`: wait for `Retry-After`; counted separately, at most 20.
@@ -116,7 +116,7 @@ web/               Vue 3 app (composer, dashboard, campaigns list)
 
 ## Known limits and what I left out
 
-- **All bonus items done:** scheduled sending, A/B variants, per-language content (TR/EN) and CI.
+- **All bonus items done:** scheduled sending, A/B variants, per-language content (TR/EN/DE) and CI.
 - **A/B clicks are simulated,** and the test is demo-sized: 100 sent per variant, with no fixed test window. Real SMS tests want thousands per variant, and often send the winner to the rest of the list afterwards. That is not built.
 - **One API process.** The rate limiter lives in memory, so two `api` replicas would send 200/s per channel. Next step: a Postgres- or Redis-backed token bucket.
 - **No fairness between campaigns.** Workers claim in `next_attempt_at` order, so a large campaign can delay a small one that starts later.

@@ -43,8 +43,14 @@ func TestSeed(t *testing.T) {
 		t.Errorf("%d users with wrong city_fold", n)
 	}
 	tr := float64(count(`SELECT count(*) FROM users WHERE language = 'tr'`)) / 5000
-	if tr < 0.80 || tr > 0.90 {
-		t.Errorf("tr share = %.2f, want 0.80-0.90", tr)
+	if tr < 0.72 || tr > 0.82 {
+		t.Errorf("tr share = %.2f, want 0.72-0.82", tr)
+	}
+	if de := count(`SELECT count(*) FROM users WHERE language = 'de'`); de != 500 {
+		t.Errorf("de users = %d, want every tenth (500)", de)
+	}
+	if count(`SELECT count(*) FROM users WHERE language = 'de' AND first_name ~ '[äöüß]'`) == 0 {
+		t.Error("no German first_name with umlauts")
 	}
 	if count(`SELECT count(*) FROM users WHERE first_name ~ '[şğıİçöüŞĞÇÖÜ]'`) == 0 {
 		t.Error("no first_name with Turkish characters")

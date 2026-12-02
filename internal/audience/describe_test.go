@@ -20,6 +20,18 @@ func TestDescribe(t *testing.T) {
 	}
 }
 
+func TestDescribeLanguagesByName(t *testing.T) {
+	r := Rule{Conditions: []Condition{
+		{Field: "language", Op: "eq", Value: json.RawMessage(`"de"`)},
+		{Field: "language", Op: "in", Value: json.RawMessage(`["tr","en"]`)},
+	}, Channels: []string{"sms"}}
+	got := Describe(r)[:2]
+	want := []string{"language is German", "language is one of Turkish, English"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("Describe = %q, want %q", got, want)
+	}
+}
+
 func TestSchemaUsesWhitelist(t *testing.T) {
 	raw := Schema()
 	var v map[string]any

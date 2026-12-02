@@ -90,18 +90,27 @@ var cannedVariants = map[string]any{
 			"body":    "Hi {{first_name}},\n\nYou left something in your cart. Complete your order today and get 30% off.\n\nHappy shopping!",
 		},
 	},
+	"de": map[string]any{
+		"sms": map[string]string{"body": "Hallo {{first_name}}, dein Warenkorb wartet! Schließ deine Bestellung heute mit 30% Rabatt ab."},
+		"email": map[string]string{
+			"subject": "{{first_name}}, 30% Rabatt auf deinen Warenkorb",
+			"body":    "Hallo {{first_name}},\n\ndu hast noch etwas im Warenkorb. Schließ deine Bestellung heute ab und spare 30%.\n\nViel Spaß beim Einkaufen!",
+		},
+	},
 }
 
 // cannedSMSB is the B variant's SMS: same offer as A, a different call to action.
 var cannedSMSB = map[string]string{
 	"tr": "{{first_name}}, %30 indirim sadece bugün! Sepetindekiler tükenmeden siparişini şimdi tamamla.",
 	"en": "{{first_name}}, 30% off today only! Complete your order before the items in your cart sell out.",
+	"de": "{{first_name}}, nur heute 30% Rabatt! Bestell jetzt, bevor die Artikel in deinem Warenkorb weg sind.",
 }
 
 // cannedSubjectB is used when the rule has no SMS channel.
 var cannedSubjectB = map[string]string{
 	"tr": "Son şans {{first_name}}: sepetine %30 indirim bugün bitiyor",
 	"en": "Last chance {{first_name}}: 30% off your cart ends today",
+	"de": "Letzte Chance {{first_name}}: 30% Rabatt auf deinen Warenkorb endet heute",
 }
 
 // canned returns the sample answer: the rule, the copy (A) for the languages the schema

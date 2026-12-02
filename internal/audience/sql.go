@@ -47,6 +47,10 @@ func Where(r Rule) (clause string, args []any) {
 			var s string
 			json.Unmarshal(c.Value, &s)
 			parts = append(parts, "u.language = "+arg(s))
+		case "language.in":
+			var ss []string
+			json.Unmarshal(c.Value, &ss)
+			parts = append(parts, "u.language = ANY("+arg(ss)+")")
 		}
 		if c.Event != "" {
 			not := ""

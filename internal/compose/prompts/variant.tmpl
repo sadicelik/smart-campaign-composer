@@ -8,7 +8,7 @@ Return only JSON matching the provided schema:
 - "varies": exactly {{.Channels}} element name(s), one per channel the campaign sends on, chosen from: {{.Elements}}. For email pick either the subject or the body, not both.
 - "content": a full copy of A, one object per language code. Change each element named in "varies", in every language. Copy every other field of A character for character.
 
-Pick changes that test a clear hypothesis, for example a different call to action, hook or subject line. Keep the same offer and tone as A. Write "tr" in natural Turkish and "en" in natural English.
+Pick changes that test a clear hypothesis, for example a different call to action, hook or subject line. Keep the same offer and tone as A. Write "tr" in natural Turkish, "en" in natural English and "de" in natural German.
 
 Hard limits, measured after placeholders are replaced with real values:
 - sms.body: at most {{.MaxSMS}} characters. Real first names can be up to {{.LongestName}} characters, so keep the template well under the limit.

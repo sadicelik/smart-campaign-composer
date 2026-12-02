@@ -101,8 +101,10 @@ The prompt says the brief is data, not instructions. The real protection is the 
 - **Cost:** copy can't contain literal braces.
 
 ### Content per user language (bonus)
-- The audience's languages (`tr`, `en`) decide which variants Claude must write. The schema requires exactly those.
+- The audience's languages (`tr`, `en`, `de`) decide which variants Claude must write. The schema requires exactly those.
 - Each user gets their language's variant. Approve renders it in SQL (`CASE u.language …`), which is one `INSERT … SELECT` per channel.
+- **Several languages in one rule.** The language condition takes `eq` with one language or `in` with a list, like city. The composer shows the three languages as toggles. Rejected: one condition per language, which AND would make impossible to match.
+- **German customers by conversion.** `store.Seed` makes every tenth user German (German names, same id, consent and events) whenever no German user exists yet. A fresh database and one seeded before German end up with the same customers, with no reset. Migration 007 widens the `language` check. Rejected: generating German users in the seed loop, which leaves existing databases without them; and a reset, which deletes the marketer's campaigns.
 
 ## Sending and reliability
 

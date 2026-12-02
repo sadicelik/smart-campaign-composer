@@ -3,6 +3,7 @@ package audience_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
 	"time"
 
@@ -81,6 +82,34 @@ func TestCount(t *testing.T) {
 	}
 	if got.Email != 0 || got.SMS != 3 {
 		t.Fatalf("sms-only Count = %+v, want SMS 3 Email 0", got)
+	}
+}
+
+func TestCountLanguages(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.DB(t)
+	fixture(t, db, []fxUser{
+		{"İstanbul", "tr", true, true, nil},
+		{"İstanbul", "en", true, true, nil},
+		{"İstanbul", "de", true, true, nil},
+	})
+	r := audience.Rule{
+		Conditions: []audience.Condition{{Field: "language", Op: "in", Value: json.RawMessage(`["tr","de"]`)}},
+		Channels:   []string{"sms"},
+	}
+	got, err := audience.Count(ctx, db, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Total != 2 {
+		t.Fatalf("Count = %+v, want Total 2 (tr and de)", got)
+	}
+	langs, _, err := audience.Stats(ctx, db, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fmt.Sprint(langs) != "[de tr]" {
+		t.Fatalf("Stats languages = %v, want [de tr]", langs)
 	}
 }
 

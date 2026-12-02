@@ -7,3 +7,5 @@ export const totalCount = (t) => Object.values(t ?? {}).reduce((a, b) => a + b, 
 export const plural = (n, word) => `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`
 const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short', year: 'numeric' })
 export const formatDay = (iso) => (iso ? day.format(new Date(iso)) : '')
+// Audience languages, in the order the whitelist in internal/audience/rule.go lists them.
+export const LANG_NAME = { tr: 'Turkish', en: 'English', de: 'German' }
