@@ -90,7 +90,7 @@ Recipients are 5,000 seeded fake users. Sends go to a mock provider that injects
 
 **Name:** Smart Campaign Composer.
 
-**Identity:** a calm B2B console after `design-lab/20-enterprise-console.html` (decided by the user on 2026-12-01, replacing the Insider-aligned "Registered post" look). Warm-grey neutrals with one İznik-tile teal accent, Albert Sans with Fragment Mono for figures, light and dark themes. The interface is English only; message copy stays Turkish and English per recipient. Insider One's logo, name and trademarks are never used, and the product must not claim to be an official Insider One product.
+**Identity:** a calm B2B console, the enterprise-console direction chosen from the design explorations (`docs/superpowers/specs/2026-12-01-enterprise-console-redesign-design.md`; decided by the user on 2026-12-01, replacing the Insider-aligned "Registered post" look). Warm-grey neutrals with one İznik-tile teal accent, Albert Sans with Fragment Mono for figures, light and dark themes. The interface is English only; message copy stays Turkish and English per recipient. Insider One's logo, name and trademarks are never used, and the product must not claim to be an official Insider One product.
 
 ## Evidence on Hand
 
