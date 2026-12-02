@@ -179,6 +179,15 @@ func TestBadRequests(t *testing.T) {
 	}
 }
 
+// A cut-off answer (max_tokens) is not a network failure: say so, so the marketer shortens the brief (#71).
+func TestTruncatedAnswerIsNamed(t *testing.T) {
+	srv := newServer(t, llm.NewFake(llm.Reply{Err: llm.ErrTruncated}))
+	code, out := do(t, "POST", srv.URL+"/api/campaigns", map[string]any{"brief": brief})
+	if code != 502 || out["error"] != "llm_truncated" {
+		t.Fatalf("%d %v", code, out)
+	}
+}
+
 func TestRuleEditRecounts(t *testing.T) {
 	srv := newServer(t, llm.NewFake())
 	_, c := do(t, "POST", srv.URL+"/api/campaigns", map[string]any{"brief": brief})

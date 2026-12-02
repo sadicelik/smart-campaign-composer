@@ -95,6 +95,9 @@ func (s *Server) llmError(kind string, err error) (int, *apiError) {
 	case errors.Is(err, llm.ErrRefused):
 		outcome, status = "refused", 502
 		e = &apiError{Error: "llm_refused", Message: "the model declined this brief"}
+	case errors.Is(err, llm.ErrTruncated):
+		outcome, status = "truncated", 502
+		e = &apiError{Error: "llm_truncated", Message: "the model's answer was too long and got cut off; shorten the brief and try again"}
 	default:
 		outcome, status = "error", 502
 		e = &apiError{Error: "llm_error", Message: "the model could not be reached; try again"}
