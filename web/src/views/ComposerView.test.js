@@ -134,6 +134,28 @@ describe('Composer', () => {
     expect(api.putContent.mock.calls[1][3]).toBe(4)
   })
 
+  it('waits for an in-flight save before changing the rule or the name, and uses its version (#75)', async () => {
+    const w = await ready()
+    let resolveSave
+    api.putContent.mockImplementationOnce(() => new Promise((r) => (resolveSave = r)))
+    await w.get('#tr-sms').setValue('Merhaba {{first_name}}!')
+    vi.advanceTimersByTime(600) // the save is on the wire with version 3
+    await flushPromises()
+    const rule = { conditions: [], channels: ['sms'], unsupported: [] }
+    api.putRule.mockResolvedValue(view({ content, version: 5, rule }))
+    api.putName.mockResolvedValue(view({ content, version: 6, rule, name: 'Yaz' }))
+    await w.findComponent({ name: 'AudienceBuilder' }).vm.$emit('apply', rule)
+    await w.get('#camp-name').setValue('Yaz')
+    await w.get('#camp-name').trigger('change')
+    await flushPromises()
+    expect(api.putRule).not.toHaveBeenCalled() // version 3 now would be a false "changed in another tab"
+    expect(api.putName).not.toHaveBeenCalled()
+    resolveSave(view({ content, version: 4 }))
+    await flushPromises()
+    expect(api.putRule).toHaveBeenCalledWith(7, rule, 4)
+    expect(api.putName).toHaveBeenCalledWith(7, 'Yaz', 5)
+  })
+
   it('does not let hidden email editors block an SMS-only approve', async () => {
     const w = await ready()
     api.putRule.mockResolvedValue(view({ content, version: 4, rule: { conditions: [], channels: ['sms'], unsupported: [] }, counts: { total: 10, sms: 5, email: 0 } }))
