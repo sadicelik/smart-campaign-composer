@@ -191,6 +191,21 @@ describe('CampaignsView', () => {
     expect(location.hash).toBe('#/compose/42')
   })
 
+  it('a slow reply for the previous row never replaces the open campaign (#68)', async () => {
+    let resolveFirst
+    const camp = (id, city) => ({ id, brief: 'b', status: 'done', version: 3, rule: { channels: ['sms'] }, description: [`city is ${city}`],
+      counts: { total: 1, sms: 1, email: 0 }, languages: ['tr'], content: null, content_b: null, sender: null })
+    api.get.mockImplementationOnce(() => new Promise((r) => (resolveFirst = r)))
+    api.get.mockImplementationOnce(async () => camp(8, 'Ankara'))
+    const w = mountView({ id: 7 })
+    await flushPromises()
+    await w.setProps({ id: 8 })
+    await flushPromises()
+    resolveFirst(camp(7, 'İstanbul')) // the reply for row 7 lands last
+    await flushPromises()
+    expect(w.get('[data-test=detail]').text()).toContain('city is Ankara')
+  })
+
   it('opens the details drawer for a campaign id', async () => {
     const w = mountView({ id: 7 })
     await flushPromises()

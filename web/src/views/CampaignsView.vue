@@ -93,8 +93,10 @@ watch(() => props.id, async (id) => {
   detail.value = null
   if (!id) return
   try {
-    detail.value = await api.get(id)
+    const d = await api.get(id)
+    if (props.id === id) detail.value = d // a slower reply for an earlier row must not replace this one (#68)
   } catch (e) {
+    if (props.id !== id) return
     toast.push({ text: `Campaign ${id} could not be opened`, body: e.message, tone: 'error' })
   }
 }, { immediate: true })
