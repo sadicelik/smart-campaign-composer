@@ -21,9 +21,9 @@ defineProps({
           <span>9:41</span>
           <span class="island" />
           <span class="sys">
-            <svg viewBox="0 0 17 11" width="15"><rect x="0" y="7" width="3" height="4" rx="1" /><rect x="4.5" y="5" width="3" height="6" rx="1" /><rect x="9" y="2.5" width="3" height="8.5" rx="1" /><rect x="13.5" y="0" width="3" height="11" rx="1" /></svg>
-            <svg viewBox="0 0 16 12" width="13"><path d="M8 2.2c2.3 0 4.4.9 6 2.4l1.2-1.3A10.4 10.4 0 0 0 8 .4C5.2.4 2.7 1.5.8 3.3L2 4.6a8.6 8.6 0 0 1 6-2.4Zm0 3.6c1.4 0 2.6.5 3.5 1.4l1.3-1.3A6.8 6.8 0 0 0 8 4a6.8 6.8 0 0 0-4.8 1.9l1.3 1.3C5.4 6.3 6.6 5.8 8 5.8Zm0 3.6c-.5 0-1 .2-1.3.5L8 11.6l1.3-1.7c-.3-.3-.8-.5-1.3-.5Z" /></svg>
-            <svg viewBox="0 0 25 12" width="21"><rect x=".5" y=".5" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4" /><rect x="2" y="2" width="18" height="8" rx="2" /><path d="M23 4v4c.8-.3 1.3-1.1 1.3-2S23.8 4.3 23 4Z" opacity=".4" /></svg>
+            <svg viewBox="0 0 17 11" width="13"><rect x="0" y="7" width="3" height="4" rx="1" /><rect x="4.5" y="5" width="3" height="6" rx="1" /><rect x="9" y="2.5" width="3" height="8.5" rx="1" /><rect x="13.5" y="0" width="3" height="11" rx="1" /></svg>
+            <svg viewBox="0 0 16 12" width="12"><path d="M8 2.2c2.3 0 4.4.9 6 2.4l1.2-1.3A10.4 10.4 0 0 0 8 .4C5.2.4 2.7 1.5.8 3.3L2 4.6a8.6 8.6 0 0 1 6-2.4Zm0 3.6c1.4 0 2.6.5 3.5 1.4l1.3-1.3A6.8 6.8 0 0 0 8 4a6.8 6.8 0 0 0-4.8 1.9l1.3 1.3C5.4 6.3 6.6 5.8 8 5.8Zm0 3.6c-.5 0-1 .2-1.3.5L8 11.6l1.3-1.7c-.3-.3-.8-.5-1.3-.5Z" /></svg>
+            <svg viewBox="0 0 25 12" width="19"><rect x=".5" y=".5" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4" /><rect x="2" y="2" width="18" height="8" rx="2" /><path d="M23 4v4c.8-.3 1.3-1.1 1.3-2S23.8 4.3 23 4Z" opacity=".4" /></svg>
           </span>
         </div>
         <div class="thread-h">
@@ -72,9 +72,10 @@ p { margin: 0; }
   background: linear-gradient(140deg, #E4E1DB, #9C978F 38%, #D6D2CB 62%, #8E8A83);
   box-shadow: 0 1px 2px rgb(0 0 0 / .12), 0 12px 28px -8px rgb(0 0 0 / .28); font-family: -apple-system, system-ui, sans-serif; }
 .screen { position: relative; height: 100%; display: flex; flex-direction: column; overflow: hidden; border: 6px solid #0B0B0C; border-radius: 39px; background: #fff; color: var(--ios-ink); }
-.status { display: flex; justify-content: space-between; align-items: center; padding: 9px 16px 0 20px; height: 26px; font-size: 11px; font-weight: 600; }
-.island { position: absolute; top: 6px; left: 50%; width: 64px; height: 18px; margin-left: -32px; border-radius: 10px; background: #000; }
-.sys { display: inline-flex; gap: 4px; align-items: center; }
+/* As on iOS, the time and the system icons are centred in the two ears beside the island, never under it. */
+.status { display: grid; grid-template-columns: minmax(0, 1fr) 58px minmax(0, 1fr); gap: 6px; align-items: center; justify-items: center; padding: 8px 6px 0; height: 26px; font-size: 11px; font-weight: 600; }
+.island { width: 58px; height: 17px; margin-top: -2px; border-radius: 10px; background: #000; }
+.sys { display: inline-flex; gap: 3px; align-items: center; }
 .sys svg { fill: currentColor; }
 .thread-h { position: relative; display: grid; justify-items: center; gap: 3px; padding: 6px 0 8px; background: var(--ios-bar); border-bottom: 1px solid #E3E3E6; }
 .back { position: absolute; left: 12px; top: 16px; color: var(--ios-blue); }
