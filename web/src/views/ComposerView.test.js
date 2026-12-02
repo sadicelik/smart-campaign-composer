@@ -91,6 +91,17 @@ describe('Composer', () => {
     expect(w.text()).toContain('not saved')
   })
 
+  it('saves text typed in a language the drafts do not have yet (#62)', async () => {
+    // The audience gained German after the drafts were written: the tab shows, the copy has no "de" yet.
+    const w = await ready({ languages: ['tr', 'de'] })
+    api.putContent.mockResolvedValue(view({ content, version: 4, languages: ['tr', 'de'] }))
+    await w.get('#de-sms').setValue('Hallo {{first_name}}')
+    vi.advanceTimersByTime(600)
+    await flushPromises()
+    expect(api.putContent).toHaveBeenCalledTimes(1)
+    expect(api.putContent.mock.calls[0][1].de.sms.body).toBe('Hallo {{first_name}}')
+  })
+
   it('never runs two saves at once and uses the latest version', async () => {
     const w = await ready()
     let resolveFirst
